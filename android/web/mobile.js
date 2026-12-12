@@ -1,7 +1,7 @@
 // Before anything: window.localStorage never reads as null (storage-guard.js, Discord Dec 9).
 import './storage-guard.js';
 // Before anything else: the enabled mods are read and merged into the game's files as they load (mod-loader.js).
-import {modsReleased,modsActive,modsInfo,modSave,uploadAllowed,resultsAllowed,refreshContentFromPython,startCodeMods,deckBuilderCode,routeScreenCode,addModProblems,bootFinished,modEvents,modTestScenario} from './mod-loader.js';
+import {modsReleased,modsActive,modsInfo,modSave,uploadAllowed,resultsAllowed,refreshContentFromPython,startCodeMods,deckBuilderCode,routeScreenCode,addModProblems,bootFinished,modEvents,modTestScenario,cloudSlot} from './mod-loader.js';
 // Full-screen pages and duels for code mods (mod-pages.js, user 2026-12-11).
 import {registerPage,openPage,currentPage,drawPage,duelSetup,duelResult} from './mod-pages.js';
 import {setRouteScreenHost,startRouteScreenMods,drawRouteAddons,routeChooseAllowed,hasRouteAddons,hasRouteChooseHooks} from './mod-opponent-select.js';
@@ -3696,7 +3696,7 @@ if(a==='difficulty-mode'){confirmModeRun(content,el.dataset.mode,{dialog,btn});r
 
  if(a==='cloud-restore-find'){if(el.disabled)return;const status=modal.querySelector('.cloud-restore-status');el.disabled=true;status.classList.add('muted');status.textContent='Looking for your save…';try{cloudRestore=await deviceBackup.fetchSave(modal.querySelector('#cloud-restore-code')?.value);dialog('Restore from code',cloudFoundMarkup(cloudRestore,btn,esc))}catch(error){const reason=await explainNetworkError(error);if(status.isConnected){status.classList.remove('muted');status.textContent=reason}}finally{el.disabled=false}return}
 
- if(a==='cloud-restore-confirm'){const found=cloudRestore;if(!found||el.disabled)return;el.disabled=true;deviceBackup.destroy();try{await restoreRecovery(found.recovery,{loadSave:loadDeviceSave,storeSave:storeDeviceSave});if(!found.replaced)deviceBackup.adopt(found.code,found);location.reload()}catch(error){deviceBackup.resume();dialog('Restore from code',`<p>${esc(error.message)}</p>`)}return}
+ if(a==='cloud-restore-confirm'){const found=cloudRestore;if(!found||el.disabled)return;el.disabled=true;deviceBackup.destroy();try{await restoreRecovery(found.recovery,{loadSave:loadPlayedSave,storeSave:storePlayedSave});if(!found.replaced)deviceBackup.adopt(found.code,found);location.reload()}catch(error){deviceBackup.resume();dialog('Restore from code',`<p>${esc(error.message)}</p>`)}return}
 
  if(a==='cloud-first-on'){localStorage.setItem(CLOUD_ASKED,'true');deviceBackup.setEnabled(true);queueCloudSave();showCloudCode('Cloud save is on. Your code:');return}
 
@@ -3932,7 +3932,7 @@ async function boot(){try{
 
  await installDesktopStorage();
  // Cloud save on two devices (2026-12-01): compare with the cloud save while the game loads (cloudSyncBeforeLoad).
- const cloudSyncCheck=SB_MODE||!uploadAllowed('backup')||new URLSearchParams(location.search).has('desktop')?null:deviceBackup.syncCheck(loadDeviceSave);
+ const cloudSyncCheck=SB_MODE||!uploadAllowed('backup')||new URLSearchParams(location.search).has('desktop')?null:deviceBackup.syncCheck(loadPlayedSave);
 
  const [files,meta]=await Promise.all([fetch('campaign-files.json',{cache:'no-store'}).then(r=>r.json()),fetch('content.json',{cache:'no-store'}).then(r=>r.json())]);content=meta;attachContent(content,displayCardText);juice.setDefeatVoices(content.loseVoices);for(const c of [...content.cards,...(content.tokenCards||[])])if(!cardsById.has(c.id))cardsById.set(c.id,c);setupRandomCards({content,cardsById,cardImages});
 
@@ -4813,6 +4813,10 @@ function startDeviceSync(){
 
 const loadDeviceSave=async()=>window.ShadowNative?await ShadowNative.load():localStorage.getItem('shadow-run-mobile')||'{}';
 const storeDeviceSave=async data=>{if(window.ShadowNative){if(!await ShadowNative.store(data))throw Error('Could not save recovered progress.')}else localStorage.setItem('shadow-run-mobile',data)};
+// The save this play uses: a mod's own save while it is on (mod-loader.js modSave), else the device's save. Cloud restores
+// and the "saves are different" check use it, so a modded cloud save never lands in the normal save (user, 2026-12-12).
+const loadPlayedSave=async()=>modSave.active()?await modSave.load():await loadDeviceSave();
+const storePlayedSave=async data=>{if(modSave.active())await modSave.store(data);else await storeDeviceSave(data)};
 
 // Cloud save (device-backup.js): the first-start question is asked once, and the code dialog is the one place
 // that explains it. cloudRestore holds a found save until the player confirms.
@@ -4865,7 +4869,7 @@ async function cloudSyncBeforeLoad(check){
  try{if(choice)await deviceBackup.resolveSync(choice,cloudSyncReplace)}catch(error){console.warn('Cloud save:',error.message)}
 }
 // "Use cloud save": this device's save is replaced as Restore from code does (device link kept).
-const cloudSyncReplace=found=>restoreRecovery(found.recovery,{loadSave:loadDeviceSave,storeSave:storeDeviceSave});
+const cloudSyncReplace=found=>restoreRecovery(found.recovery,{loadSave:loadPlayedSave,storeSave:storePlayedSave});
 // Resolves 'cloud', 'device', or null when the window closed without an answer (nothing uploads this session then).
 function cloudSyncAsk(found){return new Promise(resolve=>{
  dialog('Cloud save',cloudSyncMarkup(found,esc),false);
@@ -5068,7 +5072,7 @@ document.addEventListener('change',e=>{if(e.target.matches('[data-preload-visual
 
 // Cloud save uploads after every duel (user, 2026-11-29: server usage is no longer a worry): a finished duel uploads at once,
 // even while its end screen is still up; only a duel in progress waits.
-deviceBackup.setUploadGuard(()=>(screen!=='duel'||duelEnding||!!engine?.finished)&&tagUI?.view?.phase!=='duel');
+deviceBackup.setSlot(cloudSlot);deviceBackup.setUploadGuard(()=>(screen!=='duel'||duelEnding||!!engine?.finished)&&tagUI?.view?.phase!=='duel');
 
 document.addEventListener('change',e=>{if(e.target.id!=='cloud-saves-enabled')return;deviceBackup.setEnabled(e.target.checked);localStorage.setItem(CLOUD_ASKED,'true');renderSettings();if(e.target.checked){queueCloudSave();showCloudCode('Cloud save is on. Your code:')}});
 

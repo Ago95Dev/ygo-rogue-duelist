@@ -348,8 +348,14 @@ export const modsInfo=()=>({active:state.active,restored:state.restored||null,mo
 // Rooms pair only players with the same mods (developer, 2026-12-01). The rooms Worker accepts versions up to 24
 // characters (/^\d[\w.+-]{0,23}$/), so the mark is "+m" and 12 hex digits of the mod-set hash.
 export const roomVersion=version=>state.active?`${version}+m${state.hash.slice(0,12)}`:version;
-// Modded play uploads only global stats (developer, 2026-12-01); the rest stays on the device. A test uploads nothing.
-export const uploadAllowed=kind=>!state.test&&(!state.active||kind==='stats');
+// Modded play uploads global stats (developer, 2026-12-01) and, since 2026-12-12, its cloud save (user: "make cloud saves
+// work when modded too (but only if modded with the ingame modloader)"), which goes to its own cloud copy (cloudSlot). The
+// rest stays on the device. A Mod Maker test uploads nothing.
+export const uploadAllowed=kind=>!state.test&&(!state.active||kind==='stats'||kind==='backup');
+// The cloud copy modded play backs up to (device-backup.js setSlot): null without mods or in a Mod Maker test; else
+// "mods:normal" when the mods play on the normal save, or "mods:<ids>" for the set of mods on their own save (state.saveKey,
+// so a new mod version keeps its cloud copy). own and mods mark the copy for the restore and "saves are different" windows.
+export const cloudSlot=()=>state.test||!state.active?null:{key:state.separateSave?'mods:'+String(state.saveKey).replace(/^save:/,''):'mods:normal',own:!!state.separateSave,mods:state.mods.map(m=>({name:String(m.manifest.name||m.id),version:String(m.manifest.version||'')}))};
 // Results that name a duelist, an opponent or a relic (Character, CPU and relic stats) only when no mod changes play
 // (user, 2026-12-08: "anything related to specific opponents, duels, etc. should not merge with the vanilla stats",
 // except mods that don't touch duelists). Looks-only mods (mod-format.js looksOnly) keep them.
