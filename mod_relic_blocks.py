@@ -272,7 +272,9 @@ CATALOGUE = {
         'gain_lp_per_monster': dict(text='gain {n} LP for each monster you control', params={'n': N(1, 10000)}),
         'damage_per_monster': dict(text='inflict {n} damage to your opponent for each monster you control', params={'n': N(1, 10000)}),
         'damage_per_opponent_hand': dict(text='inflict {n} damage to your opponent for each card in their hand', params={'n': N(1, 10000)}),
-        'token': dict(text='Special Summon {n} Token{s} (Beast/EARTH/Level 1/ATK 0/DEF 0) in Defense Position', params={'n': N(1, 5)}),
+        # A Token the modder makes (user, Dec 12: "allow for modifying the individual stats and effects and attributes etc.
+        # of tokens ... connect it to a token card ... different ways to select how they get their stats"): TOKEN_PARAMS.
+        'token': dict(text='Special Summon {n} Token{s} (its card, Type, Attribute, Level, ATK and DEF are yours to choose)', params={}),
         'boost_atk_turn': dict(text='{monster} monsters you control gain {n} ATK until the end of this turn', params={'monster': 'monster', 'n': N(1, 10000)}),
         'weaken_atk_turn': dict(text='monsters your opponent controls lose {n} ATK until the end of this turn', params={'n': N(1, 10000)}),
         'negate_attack': dict(text='negate the attack', params={}),
@@ -347,6 +349,157 @@ IT_ACTIONS = {'it_unaffected', 'it_gain_atk', 'it_gain_def', 'it_pierce', 'it_in
 # Moments with a summoned monster for the "it" blocks.
 SUMMON_WHENS = PROCEDURES | {'summon', 'normal_summon', 'special_summon', 'tribute_summon', 'fusion_summon', 'ritual_summon', 'flipped'}
 USES_PER_TURN = 20
+
+# ---- Tokens ----------------------------------------------------------------------------------------------------------
+# The "token" block: which Token card (a mod's own Token card keeps its effects; none: a plain Sheep Token, Beast/EARTH
+# Level 1 0/0), its Type, Attribute and Level ("own" keeps the card's), and where its ATK and DEF come from, times a
+# multiplier. {"k": "token", "n": 2} alone is the plain 0/0 Token in Defense Position, as before.
+PLAIN_TOKEN = 73915052
+STAT_FROM = {'own': ("its card's own {stat}", None), 'number': ('a number', None),
+             'opp_highest': ('the highest {stat} among monsters your opponent controls', 'opp'),
+             'own_highest': ('the highest {stat} among monsters you control', 'me'),
+             'choose': ('the {stat} of a face-up monster you choose', None),
+             'gy_highest': ('the highest {stat} among monsters in your Graveyard', None),
+             'event': ("that monster's {stat}", None)}
+MULTIPLIERS = {'equal': ('equal to', None), 'half': ('equal to half', 'math.ceil(v/2)'), 'double': ('equal to double', 'v*2'),
+               'triple': ('equal to triple', 'v*3')}
+TOKEN_CHOICES = {
+    'race': [('own', "its card's Type")] + [(r, r) for r in RACE_CONST],
+    'attr': [('own', "its card's Attribute")] + [(a, a) for a in ATTRIBUTES],
+    'atk_from': [(k, v[0].format(stat='ATK')) for k, v in STAT_FROM.items()],
+    'def_from': [(k, v[0].format(stat='DEF')) for k, v in STAT_FROM.items()] + [('atk', 'its ATK')],
+    'atk_mult': [(k, v[0]) for k, v in MULTIPLIERS.items()], 'def_mult': [(k, v[0]) for k, v in MULTIPLIERS.items()],
+    'position': [('defense', 'Defense Position'), ('attack', 'Attack Position')],
+}
+TOKEN_PARAMS = {'n': N(1, 5), 'token': 'token', 'position': 'choice', 'race': 'choice', 'attr': 'choice', 'level': N(0, 12),
+                'atk_from': 'choice', 'atk_mult': 'choice', 'atk': N(0, 100000),
+                'def_from': 'choice', 'def_mult': 'choice', 'def': N(0, 100000)}
+TOKEN_DEFAULTS = dict(n=1, token=0, position='defense', race='own', attr='own', level=0, atk_from='own', atk_mult='equal', atk=0,
+                      def_from='own', def_mult='equal', def_=0)
+# "that monster": the summoned or attacking monster of the moment.
+EVENT_SOURCE_WHENS = {'summon', 'normal_summon', 'special_summon', 'tribute_summon', 'fusion_summon', 'ritual_summon', 'flipped',
+                      'attack_declared', 'direct_attack', 'attack_targeted'}
+
+
+def _token(block):
+    """The token block with every setting filled in (TOKEN_DEFAULTS)."""
+    out = {k.rstrip('_'): v for k, v in TOKEN_DEFAULTS.items()} | {k: v for k, v in block.items() if v not in (None, '')}
+    try:
+        out['token'] = int(out['token'] or 0)
+    except (TypeError, ValueError):
+        raise ValueError(f'"token": {out["token"]!r} is not a Token card ID')
+    return out
+
+
+def _token_name(t):
+    """The Token's name for the text: the Maker writes token_name; the game's tokens are found by ID."""
+    if not t['token']:
+        return None
+    if t.get('token_name'):
+        return str(t['token_name'])
+    try:
+        import json
+        from pathlib import Path
+        for row in json.loads((Path(__file__).parent / 'data/tokens.json').read_text(encoding='utf8')):
+            if row['id'] == t['token']:
+                return row['name']
+    except (OSError, ValueError, KeyError):
+        pass
+    return f'Token {t["token"]}'
+
+
+def _token_text(block):
+    t = _token(block)
+    n, name = t['n'], _token_name(t)
+    plain = not t['token']
+    props = []
+    race = t['race'] if t['race'] != 'own' else ('Beast' if plain else None)
+    attr = t['attr'] if t['attr'] != 'own' else ('EARTH' if plain else None)
+    level = t['level'] or (1 if plain else None)
+    props += [x for x in (race, attr) if x] + ([f'Level {level}'] if level else [])
+    dynamic = []
+    for stat in ('atk', 'def'):
+        word = stat.upper()
+        src, mult = t[f'{stat}_from'], t[f'{stat}_mult']
+        if src == 'number':
+            props.append(f'{word} {t[stat]:,}')
+        elif src == 'own':
+            if plain:
+                props.append(f'{word} 0')
+        elif src == 'atk':
+            dynamic.append(f'DEF {MULTIPLIERS[mult][0]} its ATK')
+        else:
+            dynamic.append(f'{word} {MULTIPLIERS[mult][0]} {STAT_FROM[src][0].format(stat=word)}')
+    what = f'{n} Token{"" if n == 1 else "s"}' if plain else f'{n} "{name}"'
+    out = f'Special Summon {what}' + (f' ({"/".join(props)})' if props else '')
+    out += ' in Attack Position' if t['position'] == 'attack' else ' in Defense Position'
+    if dynamic:
+        out += ' with ' + ' and '.join(dynamic)
+    return out
+
+
+def _token_stat(t, stat, me, op):
+    """Lua: the value a Token's ATK or DEF takes (v), or nil to keep the card's own."""
+    src, mult = t[f'{stat}_from'], t[f'{stat}_mult']
+    get = 'Card.GetAttack' if stat == 'atk' else 'Card.GetDefense'
+    if src == 'own':
+        return 'nil'
+    if src == 'number':
+        return str(t[stat])
+    if src == 'atk':
+        v = 'atk or tk:GetBaseAttack()'
+    elif src in ('opp_highest', 'own_highest'):
+        who = op if src == 'opp_highest' else me
+        v = (f'(function() local g=Duel.GetMatchingGroup(Card.IsFaceup,{who},LOCATION_MZONE,0,nil) if #g==0 then return 0 end '
+             f'local _,x=g:GetMaxGroup({get}) return x or 0 end)()')
+    elif src == 'gy_highest':
+        v = (f'(function() local g=Duel.GetMatchingGroup(function(c) return c:IsType(TYPE_MONSTER) end,{me},LOCATION_GRAVE,0,nil) '
+             f'if #g==0 then return 0 end local _,x=g:GetMaxGroup({get}) return x or 0 end)()')
+    elif src == 'choose':
+        v = f'(src and {get}(src) or 0)'
+    else:  # event
+        v = f'(evc and {get}(evc) or 0)'
+    expr = MULTIPLIERS[mult][1]
+    return f'(function(v) return math.max(0,{expr or "v"}) end)({v})'
+
+
+def _token_lua(block, me, op):
+    t = _token(block)
+    code = t['token'] or PLAIN_TOKEN
+    pos = 'POS_FACEUP_ATTACK' if t['position'] == 'attack' else 'POS_FACEUP_DEFENSE'
+    choose = 'choose' in (t['atk_from'], t['def_from'])
+    event = 'event' in (t['atk_from'], t['def_from'])
+    sets = []
+    if t['race'] != 'own':
+        sets.append(f'set(tk,EFFECT_CHANGE_RACE,{RACE_CONST[t["race"]]})')
+    if t['attr'] != 'own':
+        sets.append(f'set(tk,EFFECT_CHANGE_ATTRIBUTE,ATTRIBUTE_{t["attr"]})')
+    if t['level']:
+        sets.append(f'set(tk,EFFECT_CHANGE_LEVEL,{t["level"]})')
+    return ('do local ft=math.min(' + str(t['n']) + f',Duel.GetLocationCount({me},LOCATION_MZONE)) if ft>0 then '
+            'local function set(c,code,v) local x=Effect.CreateEffect(c) x:SetType(EFFECT_TYPE_SINGLE) x:SetCode(code) '
+            'x:SetProperty(EFFECT_FLAG_CANNOT_DISABLE) x:SetValue(v) x:SetReset(RESET_EVENT+RESETS_STANDARD-RESET_TOFIELD) c:RegisterEffect(x,true) end '
+            + (f'local src=nil if Duel.IsExistingMatchingCard(Card.IsFaceup,{me},LOCATION_MZONE,LOCATION_MZONE,1,nil) then '
+               f'Duel.Hint(HINT_SELECTMSG,{me},HINTMSG_FACEUP) local g=Duel.SelectMatchingCard({me},Card.IsFaceup,{me},LOCATION_MZONE,LOCATION_MZONE,1,1,nil) '
+               f'src=g:GetFirst() Duel.HintSelection(g) end ' if choose else '')
+            + ('local evc=(eg and eg:Filter(function(c) return c:IsFaceup() and c:IsLocation(LOCATION_MZONE) end,nil):GetFirst()) or Duel.GetAttacker() '
+               if event else '')
+            + f'for i=1,ft do local tk=Duel.CreateToken({me},{code}) '
+            f'if Duel.SpecialSummonStep(tk,0,{me},{me},false,false,{pos}) then '
+            f'local atk={_token_stat(t, "atk", me, op)} if atk then set(tk,EFFECT_SET_BASE_ATTACK,atk) end '
+            f'local def={_token_stat(t, "def", me, op)} if def then set(tk,EFFECT_SET_BASE_DEFENSE,def) end '
+            + ' '.join(sets) + ' end end Duel.SpecialSummonComplete() end end')
+
+
+def _check_token(block):
+    t = _token(block)
+    for key, kind in TOKEN_PARAMS.items():
+        if isinstance(kind, tuple):
+            _number(t, key, kind)
+        elif kind == 'choice' and t[key] not in dict(TOKEN_CHOICES[key]):
+            raise ValueError(f'"token": {key} must be one of {", ".join(dict(TOKEN_CHOICES[key]))}')
+    if t['token'] < 0:
+        raise ValueError('"token": token must be a Token card ID')
 # "negate the attack" needs an attack going on.
 ATTACK_WHENS = {'attack_declared', 'direct_attack', 'attack_targeted'}
 LIMITS = LIMITS + ('you_choose',)
@@ -455,6 +608,8 @@ def _check(block, part):
     if not isinstance(block, dict) or block.get('k') not in CATALOGUE[part]:
         raise ValueError(f'unknown {part} block {block.get("k") if isinstance(block, dict) else block!r}')
     spec = CATALOGUE[part][block['k']]
+    if block['k'] == 'token':
+        _check_token(block)
     for key, kind in spec['params'].items():
         if isinstance(kind, tuple):
             _number(block, key, kind)
@@ -546,7 +701,11 @@ def text(effects):
 
 
 def _part_text(block, part):
-    return _card_text(block, part) if _is_card(block) else _fill(CATALOGUE[part][block['k']]['text'], block)
+    if _is_card(block):
+        return _card_text(block, part)
+    if part == 'do' and block.get('k') == 'token':
+        return _token_text(block)
+    return _fill(CATALOGUE[part][block['k']]['text'], block)
 
 
 def _procedure_text(e):
@@ -747,10 +906,7 @@ def _action(block, me, op):
     if k == 'damage_per_opponent_hand':
         return f'local ct=Duel.GetFieldGroupCount({op},LOCATION_HAND,0) if ct>0 then Duel.Damage({op},ct*{n},REASON_EFFECT) end'
     if k == 'token':
-        # Sheep Token (73915052): a Beast/EARTH Level 1 Token with 0 ATK/0 DEF.
-        return (f'local ft=math.min({n},Duel.GetLocationCount({me},LOCATION_MZONE)) '
-                f'if ft>0 and Duel.IsPlayerCanSpecialSummonMonster({me},73915052,0,TYPES_TOKEN,0,0,1,RACE_BEAST,ATTRIBUTE_EARTH) then '
-                f'for i=1,ft do Duel.SpecialSummonStep(Duel.CreateToken({me},73915052),0,{me},{me},false,false,POS_FACEUP_DEFENSE) end Duel.SpecialSummonComplete() end')
+        return _token_lua(block, me, op)
     if k == 'boost_atk_turn':
         return _stat('EFFECT_UPDATE_ATTACK', n, me, flt, 'RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END')
     if k == 'weaken_atk_turn':
@@ -888,6 +1044,8 @@ def check(effects):
             raise ValueError('costs ("send ... to the GY", "pay ... LP"...) only go with "You can Special Summon"')
         if 'redirect_attack' in acts and not (k == 'attack_declared' and e['when'].get('side') == 'opponent'):
             raise ValueError('"change the attack target" needs the moment "When your opponent\'s monster declares an attack"')
+        if any(b['k'] == 'token' and 'event' in (b.get('atk_from'), b.get('def_from')) for b in e['do']) and k not in EVENT_SOURCE_WHENS:
+            raise ValueError('a Token with "that monster\'s ATK/DEF" needs a moment with a summoned or attacking monster')
         if 'negate_attack' in acts and k not in ATTACK_WHENS:
             raise ValueError('"negate the attack" needs a moment with an attack ("When ... declares an attack", "... is targeted for an attack")')
         if acts & IT_ACTIONS and k not in SUMMON_WHENS:
@@ -1125,7 +1283,19 @@ def catalogue():
         return out
     # The card blocks a relic can use (data/relic-card-blocks.json): the Maker offers them under "Card actions" and
     # "Card conditions" and saves them as "c:<key>".
-    return {part: [dict(key=k, text=v['text'], params=params(k, v)) for k, v in blocks.items()] for part, blocks in CATALOGUE.items()} | dict(
+    def token_params():
+        out = {}
+        for key, kind in TOKEN_PARAMS.items():
+            if isinstance(kind, tuple):
+                out[key] = dict(kind='number', min=kind[1], max=kind[2])
+            elif kind == 'choice':
+                out[key] = dict(kind='choice', options=[[label, value] for value, label in TOKEN_CHOICES[key]])
+            else:
+                out[key] = dict(kind=kind)
+        return out
+    blocks_out = {part: [dict(key=k, text=v['text'], params=token_params() if k == 'token' else params(k, v)) for k, v in blocks.items()]
+                  for part, blocks in CATALOGUE.items()}
+    return blocks_out | dict(
         cardActs=sorted(card_blocks()['do']), cardConds=sorted(card_blocks()['if']), procedures=sorted(PROCEDURES),
         races=sorted(RACE_CONST), attributes=ATTRIBUTES, archetypes=sorted(_game_archetypes(), key=str.lower), always=sorted(ALWAYS_ACTIONS), campaignWhens=sorted(CAMPAIGN_WHENS),
         campaignActions=sorted(CAMPAIGN_ACTIONS), continuousOnly=sorted(CONTINUOUS_ONLY), passive=sorted(PASSIVE_ACTIONS))

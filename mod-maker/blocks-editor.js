@@ -4,7 +4,7 @@ import {toast} from './ui.js';
 //   Relic effects: the relic blocks (game-data.json "relicBlocks", mod_relic_blocks.py in the game), saved as relic.blocks.
 // Nothing here makes code: the game turns these blocks into its own Lua.
 import {el} from './form.js';
-import {setTokenGame,tokenSpec,tokenList,tokenOf,applyToken,tokenKeys} from './tokens.js';
+import {setTokenGame,tokenSpec,tokenList,tokenOf,applyToken,tokenKeys,findToken} from './tokens.js';
 import {project} from './store.js';
 import {archetypeName,cardArchetypes,ownArchetypes,readArchetype} from './archetypes.js';
 // Blocks whose text names cards ({name}, {names}, {names_or}: "you control face-up {names}") get a "cards" box: names or
@@ -165,7 +165,9 @@ function relicField(k,spec){
  // the game report a name no card has.
  if(spec.kind==='card')return {type:'field_input',name,text:'Blue-Eyes White Dragon',spellcheck:false};
  // Where a named card goes (mod_relic_blocks.NAMED_TO): only what makes sense from that place.
- if(spec.kind==='to')return {type:'field_dropdown',name,options:spec.options};
+ if(spec.kind==='to'||spec.kind==='choice')return {type:'field_dropdown',name,options:spec.options};
+ // The relic "token" block's Token card: a plain Token, the mod's own Token cards (they keep their effects), the game's.
+ if(spec.kind==='token')return {type:'field_dropdown',name,options:()=>[['a plain Token (Beast/EARTH/Level 1, 0/0)','0']].concat(tokenList().map(t=>[`"${t.name}"${t.mod?' (this mod)':''} · ${[t.race,t.attr].filter(Boolean).join('/')} ${t.atk}/${t.defense}`,String(t.id)]))};
  const options={from:FROM.map(([v,t])=>[t,v]),from_field:FROM_FIELD.map(([v,t])=>[t,v]),whose:[['your','you'],["your opponent's",'opponent'],['each','each']],side:[['your','you'],["your opponent's",'opponent']],
   // Archetypes (player question, Dec 10: "all Harpie monsters gain XX"): "set:<name>", checked by set code in the game.
   // A menu made each time it opens: the mod's own archetypes and those its cards are in come first (user, Dec 11).
@@ -182,9 +184,23 @@ const cardRelicBlocks=part=>{const keys=new Set(game.relicBlocks[part==='do'?'ca
 // are"): a summon procedure is a rule a relic gives a card, not a moment, so it has its own category and says so. To
 // Special Summon a card as an action, a "do" block does it ("Special Summon 1 ... from your Deck").
 const isRule=b=>(game.relicBlocks.procedures||['summon_procedure','summon_procedure_ignoring']).includes(b.key);
+// The relic "token" block (user, Dec 12: "allow for modifying the individual stats and effects and attributes etc. of
+// tokens ... connect it to a token card ... different ways to select how they get their stats"): one row each for the
+// Token, its Type/Attribute/Level, its ATK and its DEF (mod_relic_blocks TOKEN_PARAMS). The number after ATK/DEF counts
+// only with "a number".
+function tokenBlock(colour){
+ const p=game.relicBlocks.do.find(b=>b.key==='token').params,f=k=>relicField(k,p[k]);
+ return {type:'ygo_relic_do__token',colour,previousStatement:RELIC_LINK.do,nextStatement:RELIC_LINK.do,
+  message0:'Special Summon %1 %2 in %3',args0:[f('n'),f('token'),f('position')],
+  message1:'Type %1 Attribute %2 Level %3 (0: its own)',args1:[f('race'),f('attr'),f('level')],
+  message2:'ATK %1 %2 %3',args2:[f('atk_mult'),f('atk_from'),f('atk')],
+  message3:'DEF %1 %2 %3',args3:[f('def_mult'),f('def_from'),f('def')],
+  tooltip:'Makes Tokens. Pick one of your mod\'s Token cards to give them its picture, name and effects, or a plain Token. "Its own" keeps the card\'s Type, Attribute, Level, ATK or DEF. ATK and DEF can be a number, or equal to (or half, double, triple) the highest ATK on a field or in your GY, a monster you choose, or the monster of the moment ("that monster": only with a "Summoned" or attack moment).'};
+}
 function defineRelicBlocks(){
  const defs=[];
  for(const [part,,colour] of RELIC_PARTS)for(const b of game.relicBlocks[part]){
+  if(part==='do'&&b.key==='token'){defs.push(tokenBlock(colour));continue}
   const args=[];
   let msg=b.text.replace(/%/g,'%%').replace(/\{(\w+)\}/g,(all,k)=>{if(k==='s'||k==='dest')return '';if(k==='move'&&b.params.to){args.push(relicField('to',b.params.to));return `%${args.length}`}
    const spec=b.params[k];if(!spec)return '';args.push(relicField(k,spec));return `%${args.length}`});
@@ -297,6 +313,8 @@ function readChain(block,prefix,relic=false){
     const v=typeof raw==='string'?parse(raw):raw;if(v!==undefined)item[f.name.slice(2)]=v}
   }
   const token=b.getField('TOKEN')?.getValue();if(token)applyToken(item,token);
+  // The relic "token" block keeps its Token card's name for the relic text.
+  if(b.type==='ygo_relic_do__token'){item.token=Number(item.token)||0;if(item.token)item.token_name=findToken(item.token)?.name;else delete item.token_name}
   if(item.setcode!=null&&!String(item.filter??'').trim())archetypeFilter(item);
   if(b.getInput('TAILS')){const t=readChain(b.getInputTargetBlock('TAILS'));if(t.length)item.tails_acts=t;else delete item.tails_acts}
   if(b.getInput('BANDS')){const bands=[];for(let r=b.getInputTargetBlock('BANDS');r;r=r.getNextBlock()){
@@ -323,7 +341,7 @@ function readChain(block,prefix,relic=false){
 function buildState(kind,owner){
  const state={blocks:{languageVersion:0,blocks:[]}};
  if(kind==='card')(owner.effects||[]).forEach((e,i)=>{const inputs={};for(const [cat] of CATS){const c=chain(e[cat]||[],x=>blockType(cat,x.k),cardFields,cat==='others'?wrapInputs:undefined);if(c)inputs[cat]=c}state.blocks.blocks.push({type:'ygo_effect',x:20,y:20+i*260,fields:{KIND:e.kind||'activated'},inputs})});
- else{let y=20;(owner.blocks||[]).forEach((e,i)=>{const inputs={};const rf=x=>Object.fromEntries(Object.entries(x).filter(([k])=>k!=='k').map(([k,v])=>['P_'+k,v]));
+ else{let y=20;(owner.blocks||[]).forEach((e,i)=>{const inputs={};const rf=x=>Object.fromEntries(Object.entries(x).filter(([k])=>k!=='k'&&k!=='token_name').map(([k,v])=>['P_'+k,k==='token'?String(v||0):v]));
   const isCard=x=>String(x.k||'').startsWith('c:'),typeOf=part=>x=>isCard(x)?blockType(CARD_PART[part],x.k.slice(2)):`ygo_relic_${part}__${x.k}`;
   const fieldsOf=(x,type)=>isCard(x)?cardFields({...x,k:x.k.slice(2)},type):rf(x);
   const rule=PROCEDURES.includes(e.when?.k);
@@ -419,11 +437,25 @@ function cardBlockText(b,part){
  const put=t=>String(t||'').replace(/\{s\}/g,Number(vals.n)===1?'':'s').replace(/\{(\w+)\}/g,(all,k)=>{const v=vals[k]??vals[k.replace(/s$/,'')];return v==null||typeof v==='object'?(Array.isArray(v)?v.join(', '):'…'):String(v)}).replace(/\s+/g,' ').trim();
  return meta.tclause?`${put(meta.tclause)}; ${put(meta.text)}`:put(meta.text);
 }
+// The "token" block's text (mod_relic_blocks._token_text).
+function relicTokenText(b){
+ const t={n:1,token:0,position:'defense',race:'own',attr:'own',level:0,atk_from:'own',atk_mult:'equal',atk:0,def_from:'own',def_mult:'equal',def:0,...b};
+ const plain=!Number(t.token),name=plain?'':(t.token_name||findToken(t.token)?.name||`Token ${t.token}`);
+ const label=(key,v)=>(game.relicBlocks.do.find(x=>x.key==='token').params[key].options.find(o=>o[1]===v)||[v])[0];
+ const props=[t.race!=='own'?t.race:plain?'Beast':'',t.attr!=='own'?t.attr:plain?'EARTH':'',t.level?`Level ${t.level}`:plain?'Level 1':''].filter(Boolean),dynamic=[];
+ for(const stat of ['atk','def']){const W=stat.toUpperCase(),from=t[stat+'_from'],mult=label(stat+'_mult',t[stat+'_mult']);
+  if(from==='number')props.push(`${W} ${Number(t[stat]).toLocaleString('en-US')}`);
+  else if(from==='own'){if(plain)props.push(`${W} 0`)}
+  else if(from==='atk')dynamic.push(`DEF ${mult} its ATK`);
+  else dynamic.push(`${W} ${mult} ${label(stat+'_from',from)}`)}
+ const n=Number(t.n)||1;
+ return `Special Summon ${plain?`${n} Token${n===1?'':'s'}`:`${n} "${name}"`}${props.length?` (${props.join('/')})`:''} in ${t.position==='attack'?'Attack':'Defense'} Position${dynamic.length?' with '+dynamic.join(' and '):''}`;
+}
 export function relicText(effects){
  const W={you:'your',opponent:"your opponent's",each:'each'},cat=part=>Object.fromEntries(game.relicBlocks[part].map(b=>[b.key,b.text]));
  const named=(text,b)=>{if(!b.k?.startsWith('named_from_'))return text;const to=b.to||game.relicBlocks.do.find(x=>x.key===b.k)?.params.to?.options?.[0]?.[1]||'hand';
   const [verb,dest]=TO_WORDS[to];return text.replace('{move}',verb).replace('{dest}',b.k==='named_from_extra'&&to==='summon'?', ignoring its Summoning conditions':dest)};
- const fill=(text,b,always)=>named(text,b).replace('{card}',`"${b.card||''}"`).replace('{from_field}',(FROM_FIELD.find(x=>x[0]===(b.from_field||'hand_field'))||FROM_FIELD[0])[1])
+ const fill=(text,b,always)=>b.k==='token'?relicTokenText(b):named(text,b).replace('{card}',`"${b.card||''}"`).replace('{from_field}',(FROM_FIELD.find(x=>x[0]===(b.from_field||'hand_field'))||FROM_FIELD[0])[1])
   .replace('{from}',(FROM.find(x=>x[0]===(b.from||'hand'))||FROM[0])[1]).replace('{whose}',W[b.whose||'you']).replace('{side} draws',(b.side||'you')==='you'?'you draw':'your opponent draws').replace('{side}',(b.side||'you')==='you'?'your':"your opponent's")
   .replace('{monster} monsters',!b.monster||b.monster==='any'?'monsters':`${monsterWord(b.monster)} monsters`).replace(' {monster} monster',!b.monster||b.monster==='any'?' monster':` ${monsterWord(b.monster)} monster`)
   .replace('{duration}','').replace('{n}',Number(b.n??0).toLocaleString('en-US')).replace('{s}',b.n===1?'':'s').replace(b.n===1?/\b1 (additional )?coins/:/$^/,'1 $1coin');

@@ -657,9 +657,27 @@ Example: `examples/relic-sample`.
   - The player chooses (not a target): `destroy_choose`, `destroy_spell_trap_choose`, `bounce_choose`, `banish_choose`
     (the opponent's cards); `search_choose`, `recover_gy_choose`, `revive_choose` (`monster`); `search_spell_choose`,
     `search_trap_choose`. Also `destroy_highest_atk`, `destroy_all_monsters`, `draw_until` (`n` cards in the hand),
-    `gain_lp_per_monster`, `damage_per_monster`, `damage_per_opponent_hand` (`n` each), `token` (`n` Beast/EARTH
-    Level 1 Tokens, 0/0, in Defense Position), `boost_atk_turn` (`monster`, `n`), `weaken_atk_turn` (`n`) until the end
+    `gain_lp_per_monster`, `damage_per_monster`, `damage_per_opponent_hand` (`n` each), `token` (see below),
+    `boost_atk_turn` (`monster`, `n`), `weaken_atk_turn` (`n`) until the end
     of the turn, and `negate_attack` (only with `attack_declared`, `direct_attack` or `attack_targeted`).
+  - `token` Special Summons `n` (1-5) Tokens made to measure. Every setting is optional:
+    - `token`: the ID of a Token card. Use one of your mod's own Token cards to give the Tokens its name, picture and
+      effects (its card script runs as on any Token); a game Token works too. Leave it out (or 0) for a plain Token:
+      Beast/EARTH, Level 1, 0 ATK/0 DEF.
+    - `position`: `defense` (the default) or `attack`.
+    - `race`, `attr`, `level`: a Type, an Attribute and a Level (1-12) the Tokens take instead of their card's. `own`
+      (or level 0) keeps the card's.
+    - `atk_from` and `def_from`: where the ATK and DEF come from. `own` (the card's own, the default), `number` (the
+      number in `atk` / `def`), `opp_highest` / `own_highest` (the highest ATK or DEF among face-up monsters your
+      opponent / you control), `gy_highest` (the highest in your Graveyard), `choose` (a face-up monster you choose
+      when the relic acts) or `event` ("that monster": the monster Summoned, attacking or attacked at that moment; only
+      with a Summoned, flipped or attack moment). `def_from` can also be `atk`: DEF equal to the Token's ATK.
+    - `atk_mult` and `def_mult`: `equal` (the default), `half` (rounded up), `double` or `triple`.
+
+    For example, `{"k": "token", "n": 1, "token": 900000001, "position": "attack", "atk_from": "opp_highest",
+    "atk_mult": "half", "def_from": "atk"}` makes 1 of your mod's Token 900000001 in Attack Position with ATK equal to
+    half the highest ATK among your opponent's monsters, and the same DEF. In the Mod Maker, the "Special Summon ...
+    Token" block has a row for each: its Token card menu lists your mod's Token cards first.
   - Only under `always` (they last as long as the relic is owned): `pierce`, `extra_attack`,
     `indestructible_battle`, `indestructible_effect`, `extra_normal_summon` (`monster`); `halve_battle_damage`,
     `no_battle_damage`, `double_battle_damage`, `no_effect_damage`; `cannot_be_targeted` (by the opponent's card

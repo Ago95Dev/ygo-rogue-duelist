@@ -139,4 +139,30 @@ const basic=async(effects,you,opponent={})=>{const r=await duel(effects,you,oppo
  r=await basic([{when:{k:'always'},do:[{k:'extra_draw',n:1}]}],{hand:[KURIBOH],deck:DECK});
  assert.equal(r.zone(0,L.HAND).length,baseline.zone(0,L.HAND).length+1,'extra draw');
 }
-console.log('PASS mod relic card blocks: texts, checks, card actions and conditions, targeting, lasting effects, named cards from every place, "you choose to", the picture');
+// Tokens made to measure (user, Dec 12: "allow for modifying the individual stats and effects and attributes etc. of tokens
+// ... connect it to a token card ... different ways to select how they get their stats").
+{
+ const TRICKY=75622825,RACE_DRAGON=0x2000,RACE_BEAST=0x4000,ATTRIBUTE_DARK=0x20,ATTRIBUTE_EARTH=0x1;
+ const tk=(r,code)=>r.e.query(0,L.MZONE).filter(c=>c?.code===code);
+ // A game Token card, made a DARK Dragon Level 4 in Attack Position, ATK half the opponent's best (Blue-Eyes: 1500), DEF its ATK.
+ let r=await basic([{when:MAIN,do:[{k:'token',n:1,token:TRICKY,race:'Dragon',attr:'DARK',level:4,position:'attack',atk_from:'opp_highest',atk_mult:'half',def_from:'atk'}]}],{deck:DECK},{monsters:[BEWD]});
+ let [c]=tk(r,TRICKY);
+ assert.ok(c,'the chosen Token card');
+ assert.deepEqual([c.attack,c.defense,c.level,Number(c.race),Number(c.attribute)],[1500,1500,4,RACE_DRAGON,ATTRIBUTE_DARK],'stats, Type, Attribute, Level');
+ assert.equal(c.position&0x1,0x1,'Attack Position');
+ // A plain Token: ATK double a monster we choose (Dark Magician: 5000), DEF a number.
+ r=await basic([{when:MAIN,do:[{k:'token',n:1,atk_from:'choose',atk_mult:'double',def_from:'number',def:1234}]}],{monsters:[DM],deck:DECK});
+ [c]=tk(r,73915052);
+ assert.deepEqual([c.attack,c.defense,c.level,Number(c.race),Number(c.attribute)],[5000,1234,1,RACE_BEAST,ATTRIBUTE_EARTH],'plain Token, chosen and fixed stats');
+ // Triple the highest ATK in our GY (Dark Magician 2500 -> 7500), 2 of them.
+ r=await basic([{when:MAIN,do:[{k:'token',n:2,atk_from:'gy_highest',atk_mult:'triple'}]}],{gy:[DM],deck:DECK});
+ assert.deepEqual(tk(r,73915052).map(x=>x.attack),[7500,7500],'GY source, 2 Tokens');
+ // Texts, and "that monster" only with a moment that has one.
+ assert.equal(py([{when:MAIN,do:[{k:'token',n:1,token:TRICKY,race:'Dragon',attr:'DARK',level:4,position:'attack',atk_from:'opp_highest',atk_mult:'half',def_from:'atk'}]}]).text,
+  'At the start of your Main Phase 1: Special Summon 1 "Tricky Token" (Dragon/DARK/Level 4) in Attack Position with ATK equal to half the highest ATK among monsters your opponent controls and DEF equal to its ATK.');
+ assert.equal(py([{when:MAIN,do:[{k:'token',n:2}]}]).text,'At the start of your Main Phase 1: Special Summon 2 Tokens (Beast/EARTH/Level 1/ATK 0/DEF 0) in Defense Position.');
+ assert.ok(refused([{when:MAIN,do:[{k:'token',atk_from:'event'}]}]),'"that monster" needs a moment with one');
+ assert.ok(!refused([{when:{k:'summon',side:'opponent'},do:[{k:'token',atk_from:'event'}]}]));
+ assert.ok(refused([{when:MAIN,do:[{k:'token',race:'Cat'}]}]),'unknown Type');
+}
+console.log('PASS mod relic card blocks: texts, checks, card actions and conditions, targeting, lasting effects, named cards from every place, "you choose to", the picture, Tokens made to measure');
