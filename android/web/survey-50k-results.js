@@ -330,11 +330,13 @@ function diverging(favKey,leastKey,all=false){
 }
 // Relic podiums: names and votes only (fused relic recipes stay secret).
 // Relic votes as numbers, not shares (user, 2026-12-12: "make the results for the relic votes absolute numbers not %").
+// Top 3 on a podium, then places 4-27 as a grid of relic pictures with their vote counts (user, 2026-12-12: "use a grid
+// of icons for the relic votes instead of a list of names under the top 3"); the name shows on hover and to screen readers.
+const GRID_LAST=27;
 function podium(key,title){
- const q=data.questions[key],top=q.counts.slice(0,10),[a,b,c]=top;
+ const q=data.questions[key],top=q.counts.slice(0,GRID_LAST),[a,b,c]=top;
  const step=(x,cls,place)=>x?`<div class="svr-step ${cls}">${img(x[0])}<span class="svr-nm">${esc(x[0])}</span><div class="svr-plinth">${place} · ${esc(votes(x[1]))}</div></div>`:'<div></div>';
- const max=top[0]?.[1]||1;
- return `<div class="svr-card"><h3>${esc(title)}</h3><p class="svr-sub">${esc(t(`${num(q.answered)} answers`))}</p><div class="svr-podium">${step(b,'second',2)}${step(a,'first',1)}${step(c,'third',3)}</div>${top.slice(3).map(([n,v])=>`<div class="svr-hbar"><span class="svr-t">${esc(n)}</span><span class="svr-track"><i style="width:${v/max*100}%"></i><em>${num(v)}</em></span></div>`).join('')}</div>`;
+ return `<div class="svr-card"><h3>${esc(title)}</h3><p class="svr-sub">${esc(t(`${num(q.answered)} answers`))}</p><div class="svr-podium">${step(b,'second',2)}${step(a,'first',1)}${step(c,'third',3)}</div>${top.length>3?`<div class="svr-icons">${top.slice(3).map(([n,v],i)=>`<div class="svr-icon" title="${esc(`${i+4}. ${n} · ${votes(v)}`)}" aria-label="${esc(`${i+4}. ${n}, ${votes(v)}`)}">${img(n)}<b>${num(v)}</b></div>`).join('')}</div>`:''}</div>`;
 }
 function results(){
  const q=data.questions,modes=q.fav_online_mode,colors=['var(--svr-s1)','var(--svr-s2)','var(--svr-s3)','var(--svr-s4)'];
