@@ -91,14 +91,15 @@ export function sha256Stream(){
  return {update,hex:hexOut};
 }
 
-// Order: "loadAfter" first, then the player's order. A missing "requires" mod is reported, not guessed.
+// Order: required mods and "loadAfter" mods first, then the player's order (a mod that needs another changes what that
+// one adds, Dec 12). A missing "requires" mod is reported, not guessed.
 // installed: every installed mod ({manifest}, on or off), so a missing mod is named and the player told whether to turn
 // it on or get it (Discord, Dec 12: "needs the mod 'rd-era-relics-gx', which is not on" left players guessing).
 export function loadOrder(mods,installed=[]){
  const byId=new Map(mods.map(m=>[m.manifest.id,m])),done=new Set(),out=[],problems=[];
  const visit=(m,stack=new Set())=>{
   const id=m.manifest.id;if(done.has(id))return;if(stack.has(id)){problems.push(`${m.manifest.name}: its load order loops.`);return}
-  stack.add(id);for(const dep of m.manifest.loadAfter)if(byId.has(dep))visit(byId.get(dep),stack);stack.delete(id);
+  stack.add(id);for(const dep of [...m.manifest.requires,...m.manifest.loadAfter])if(byId.has(dep))visit(byId.get(dep),stack);stack.delete(id);
   done.add(id);out.push(m);
  };
  for(const m of mods)visit(m);

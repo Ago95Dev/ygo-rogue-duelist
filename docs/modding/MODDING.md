@@ -39,7 +39,8 @@ game starts (see [README.md](README.md) for where it is). Everything below is op
 - `separateSave`: `true` suggests a separate save. Players choose when they turn on a mod that changes the game (Mods
   window: "A separate save" or "My normal save", and "Change save…" later); this sets which button is suggested. A
   separate save never touches the normal save, and each set of mods on separate saves has its own.
-- `loadAfter`: ids of mods this one must load after (it wins over them). `requires`: mods that must be on too.
+- `loadAfter`: ids of mods this one must load after (it wins over them). `requires` (the Mod Maker's "Required mods"):
+  mods that must be on too. Turning this mod on in the Mods window turns them on as well, and they load before it.
 - `options` (up to 20): settings players change with the Mod Manager's "Options…" button. Each has an `id` (lowercase
   letters, digits and `_`), a `label`, a `type` (`bool`, `choice` with its `choices`, or `number` with `min` and
   `max`), a `default` and an optional `hint`. Entries that break these rules are dropped. New values apply after a
@@ -1488,7 +1489,9 @@ end
   check, then paying.
 - **Once per turn:** `SetCountLimit(1)` is once per turn for this copy; `SetCountLimit(1,id)` is "You can only use
   this effect of ... once per turn" (all copies). `aux.Stringid(id,0)` is the effect's label in the menus: the
-  first of the card's `strings` in `cards/cards.json` (`"strings": ["Add a WIND monster"]`).
+  first of the card's `strings` in `cards/cards.json` (`"strings": ["Add a WIND monster"]`), written in the Mod Maker
+  under the script (Effect names). A card with several effects needs one per effect, or every Activate button and the
+  window that asks which effect to use can only say "Activate effect".
 - **Archetypes:** `c:IsSetCard(code)`. EDOPro's codes are the `!setname` lines of its `strings.conf`; the codes of
   a mod's own archetypes are listed in the README of the Mod Maker's "Export the cards for EDOPro".
 - **Duel rules that belong to no card** (`relics/<key>.lua`, `curses/<key>.lua`, `code/lua/*.lua`) use

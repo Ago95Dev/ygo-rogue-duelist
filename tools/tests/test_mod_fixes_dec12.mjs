@@ -6,8 +6,9 @@
 //   2. mod-manager.js: Turn on/off, Trust and Update automatically on a mod that is gone redraw the window (TypeError).
 //   3. mod_hooks.item_bought: a bought pack fires pack_opened once (it never did), one level deep like a reward pack.
 //   4. mod_events: card ids from mods may be names; anything else is a Mods-window problem, not a raw ValueError.
-//   4b. A duelist whose starting relic is missing keeps its number; a missing required mod is named as off or not installed.
-//   5. Mod Maker: the icon size check works on an ArrayBuffer, the CPU hint summary takes unknown values, relic text
+//   4b. A duelist whose starting relic is missing keeps its number; a missing required mod is named as off or not installed;
+//       turning a mod on turns its required mods on (and they load first).
+//   5. Mod Maker (and effect names for Lua cards): the icon size check works on an ArrayBuffer, the CPU hint summary takes unknown values, relic text
 //      says "1 coin", one more copy of a card stays next to its other copies, and mod-maker/lib is the game's files.
 //   runtime/ai/node.exe tools/tests/test_mod_fixes_dec12.mjs      (android/web/campaign-files.json must be current)
 import assert from 'node:assert/strict';
@@ -155,8 +156,46 @@ const missing=loadOrder([needer]).problems;
 assert.equal(missing.length,1);
 assert.equal(missing[0],'Era GX needs the mod "era-core", which is not installed: get it where you got Era GX.');
 
+// Required mods (user, Dec 12: "forces the other mod as well if players try to turn it on"): turning a mod on turns on
+// the mods it needs and the mods those need, on its save; missing and untrusted ones are named; they load before it.
+const fake=new Map([['era-core',{id:'era-core',manifest:{name:'Era Core',requires:['era-art']},enabled:false}],
+ ['era-art',{id:'era-art',manifest:{name:'Era Art',requires:[]},enabled:false,code:['code/main.js'],trusted:false}]]);
+const said=[],updates=[];
+const turned=await M.turnOnRequired({id:'era-gx',manifest:{name:'Era GX',requires:['era-core','era-missing','era-gx']},saveChoice:'own'},
+ {info:async id=>fake.get(id)||null,update:async(id,change)=>{updates.push([id,change]);Object.assign(fake.get(id),change)},toast:t=>said.push(t)});
+assert.deepEqual(turned.turned,['Era Core','Era Art']);
+assert.deepEqual(updates,[['era-core',{enabled:true,saveChoice:'own'}],['era-art',{enabled:true,saveChoice:'own'}]]);
+assert.deepEqual(said,['Era GX needs Era Core and Era Art, so they are on too.','Era GX needs "era-missing", which is not installed: get it where you got Era GX.',
+ 'Era Art has code: choose Trust… on it to use Era GX.']);
+assert.deepEqual(loadOrder([needer,{id:'era-core',manifest:{id:'era-core',name:'Era Core',requires:[],loadAfter:[]}}]).order.map(m=>m.manifest.id),['era-core','era-gx'],'a required mod loads first');
+// The same through the Mods window: two looks-only mods, the one that needs the other turned on with a click.
+for(const [id,requires] of [['look-base',[]],['look-needs',['look-base']]]){
+ const f=new Map([['mod.json',enc({format:1,id,name:id,version:'1.0.0',requires})],['sound/music/a.mp3',new Uint8Array(9)]]);
+ await S.installMod({files:f,...await inspectMod(f)});await S.updateMod(id,{enabled:false});
+}
+await click('toggle','look-needs');
+assert.equal((await S.getModInfo('look-needs')).enabled,true);
+assert.equal((await S.getModInfo('look-base')).enabled,true,'the required mod turned on with it');
+assert.ok(toasts.includes('look-needs needs look-base, so it is on too.'),toasts.join(' | '));
+
 // ---- 5. Mod Maker ---------------------------------------------------------------------------------------------------------
 const store=await import('../../mod-maker/store.js');
+// Effect names for a Lua card (B7, user Dec 12: "Fix the activate effect thing"): the Maker writes card.strings, which
+// aux.Stringid(id,n) reads, the game keeps them on the card (mod-merge normalizeCard) and the duel engine shows them.
+const studio=await import('../../mod-maker/card-studio.js');
+assert.deepEqual(studio.usedStrings('e1:SetDescription(aux.Stringid(id,0))\ne2:SetDescription(aux.Stringid( id , 2 ))\naux.Stringid(id,0) aux.Stringid(id,16)'),[0,2]);
+const named={id:201000123,name:'Two Ways'};
+studio.setEffectName(named,1,'Destroy 1 monster');
+assert.deepEqual(named.strings,['','Destroy 1 monster']);
+studio.setEffectName(named,0,'Draw 1 card');studio.setEffectName(named,1,' ');
+assert.deepEqual(named.strings,['Draw 1 card'],'empty names at the end are dropped');
+studio.setEffectName(named,0,'');
+assert.equal(named.strings,undefined,'no names: no strings');
+const {normalizeCard}=await import('../../android/web/mod-merge.js');
+assert.deepEqual(normalizeCard({id:201000123,name:'Two Ways',type:'Effect Monster',race:'Warrior',attribute:'DARK',strings:['Draw 1 card','Destroy 1 monster']}).card.strings,['Draw 1 card','Destroy 1 monster']);
+const engineSource=fs.readFileSync(path.join(WEB,'engine.js'),'utf8');
+assert.match(engineSource,/modern\.strings\?\.\[Number\(n&0xfffffn\)\]/,'the engine reads a card\'s strings for aux.Stringid');
+assert.match(fs.readFileSync(path.join(ROOT,'mod-maker/card-studio.js'),'utf8'),/e1:SetDescription\(aux\.Stringid\(id,0\)\)/,'the Lua template names its effect');
 const game=readJson(path.join(ROOT,'mod-maker/data/game-data.json'));
 store.project.files={'mod.json':{format:1,id:'icon-test',name:'Icon Test',version:'1.0.0',icon:'icon.png'}};
 store.project.text={};

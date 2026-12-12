@@ -78,6 +78,8 @@ async function loadMods(){
  const listed=installed.filter(m=>m.enabled&&(!m.code.length||m.trusted));
  if(!listed.length)return;
  if(crashed){state.skipped=listed.map(m=>m.manifest.name);try{localStorage.removeItem(BOOTING)}catch{}return}
+ // Start modded or vanilla (below): vanilla plays this start without mods and leaves them as they are in Mods.
+ if(!await askStart(listed)){state.vanilla=true;state.problems.push('This start is vanilla: your mods are off until you restart the game.');return}
  const enabled=[];
  for(const m of listed){
   const mod=await Promise.race([getMod(m.id).catch(()=>null),late(60000,null)]);
@@ -86,6 +88,46 @@ async function loadMods(){
  if(!enabled.length)return;
  await activate(enabled);
  if(state.active)try{localStorage.setItem(BOOTING,String(Date.now()))}catch{}
+}
+// "Start modded" or "Start vanilla" at every start with mods on (tKwNw on Discord, Dec 12: a "Safe mode" startup that
+// forces the game to start with all mods off; user: "Give the option to any game that has mods enabled on startup").
+// Plain DOM, as the game's screens are not up yet. Enter or a controller's A starts modded, Escape or B vanilla.
+// "?mods=on" starts modded and "?nomods" vanilla without asking (tests, the Mod Maker's test duels never ask).
+export function askStart(mods){
+ if(params.get('mods')==='on')return Promise.resolve(true);
+ const doc=globalThis.document;
+ if(!doc?.body||typeof doc.createElement!=='function')return Promise.resolve(true);
+ return new Promise(resolve=>{
+  let frame=0,box=null;
+  const done=modded=>{if(!box)return;box.remove();box=null;doc.removeEventListener('keydown',onKey,true);globalThis.cancelAnimationFrame?.(frame);resolve(modded)};
+  const onKey=event=>{if(event.key==='Enter'){event.preventDefault();done(true)}else if(event.key==='Escape'){event.preventDefault();done(false)}};
+  // A controller: A (button 0) or B (button 1), pressed after the window opened.
+  const held=new Set();
+  const poll=()=>{
+   for(const pad of navigator.getGamepads?.()||[])for(const [i,modded] of [[0,true],[1,false]]){
+    const id=`${pad?.index}:${i}`,down=!!pad?.buttons?.[i]?.pressed;
+    if(down&&!held.has(id)){done(modded);return}if(!down)held.delete(id);
+   }
+   if(box)frame=requestAnimationFrame(poll);
+  };
+  try{
+   for(const pad of navigator.getGamepads?.()||[])for(const i of [0,1])if(pad?.buttons?.[i]?.pressed)held.add(`${pad.index}:${i}`);
+   box=doc.createElement('div');
+   box.className='mod-start-choice';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-labelledby','mod-start-title');
+   box.style.cssText='position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(3,10,18,.86);font:16px system-ui,sans-serif;color:#fff';
+   const button='min-width:150px;padding:11px 18px;border-radius:9px;border:1px solid #bcdff6;font:600 16px system-ui,sans-serif;cursor:pointer';
+   box.innerHTML=`<div style="width:min(92vw,440px);padding:22px 24px;border:1px solid #bcdff6;border-radius:12px;background:#0f2133;text-align:center;box-sizing:border-box">
+<h2 id="mod-start-title" style="margin:0 0 8px;font-size:21px;color:#bcdff6">Start with mods?</h2><p style="margin:0 0 18px;line-height:1.45;color:#dfeaf3"></p>
+<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><button type="button" data-start="modded" style="${button};background:#bcdff6;color:#0f2133">Start modded</button>
+<button type="button" data-start="vanilla" style="${button};background:transparent;color:#bcdff6">Start vanilla</button></div></div>`;
+   const names=mods.map(m=>m.manifest.name),shown=names.slice(0,5).join(', ')+(names.length>5?` and ${names.length-5} more`:'');
+   box.querySelector('p').textContent=`On: ${shown}. Start vanilla plays this start without mods; they stay on in Mods for the next start.`;
+   box.addEventListener('click',event=>{const choice=event.target.closest?.('[data-start]')?.dataset.start;if(choice)done(choice==='modded')});
+   doc.addEventListener('keydown',onKey,true);
+   doc.body.append(box);box.querySelector('[data-start="modded"]').focus();
+   frame=requestAnimationFrame(poll);
+  }catch(error){console.warn('Mods',error);box?.remove();box=null;resolve(true)}
+ });
 }
 // Every installed mod without files (mod-store.js listMods): loadOrder names a required mod that is off or missing.
 let installedMods=[];

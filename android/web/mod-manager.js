@@ -30,6 +30,28 @@ function icon(files,manifest,stored=null){
 }
 function freeIcons(){for(const url of iconURLs)URL.revokeObjectURL(url);iconURLs=[]}
 
+// Required mods (mod.json "requires", the Mod Maker's "Required mods") turn on with the mod that needs them, and
+// the mods those need (user, 2026-12-12: "forces the other mod as well if players try to turn it on"). They play on
+// the save the mod plays on. A required mod that is not installed, or has code the player has not trusted, is named.
+export async function turnOnRequired(mod,{info=getModInfo,update=updateMod,toast=text=>ui?.toast(text)}={}){
+ const seen=new Set([mod.id]),turned=[],missing=[],untrusted=[];
+ const visit=async needer=>{
+  for(const dep of needer.manifest?.requires||[]){
+   if(seen.has(dep))continue;seen.add(dep);
+   const required=await info(dep);if(!required){missing.push(`"${dep}"`);continue}
+   if(!required.enabled){await update(dep,{enabled:true,...(!required.saveChoice&&mod.saveChoice?{saveChoice:mod.saveChoice}:{})});turned.push(required.manifest.name)}
+   if(required.code?.length&&!required.trusted)untrusted.push(required.manifest.name);
+   await visit(required);
+  }
+ };
+ await visit(mod);
+ const name=mod.manifest.name,list=names=>names.length>1?`${names.slice(0,-1).join(', ')} and ${names.at(-1)}`:names[0];
+ if(turned.length)toast(`${name} needs ${list(turned)}, so ${turned.length>1?'they are':'it is'} on too.`);
+ if(missing.length)toast(`${name} needs ${list(missing)}, which ${missing.length>1?'are':'is'} not installed: get ${missing.length>1?'them':'it'} where you got ${name}.`);
+ if(untrusted.length)toast(`${list(untrusted)} ${untrusted.length>1?'have':'has'} code: choose Trust… on ${untrusted.length>1?'them':'it'} to use ${name}.`);
+ return {turned,missing,untrusted};
+}
+
 // game: {dialog(title, html), toast(text), close()}
 export async function openModManager(game){ui=game;await render()}
 
@@ -143,11 +165,13 @@ document.addEventListener('click',async e=>{
   if(act==='install-confirm'&&pending){const {files,info,update}=pending;pending=null;const old=await getModInfo(info.manifest.id);await installMod({files,...info},{trusted:info.code.length>0});if(update)updateInstalled(update);changed=true;ui.toast(`${info.manifest.name} installed.`);
    // A new mod that changes the game asks which save it plays on (an update keeps the choice made before).
    const mod=await getModInfo(info.manifest.id);if(mod?.enabled&&!old?.saveChoice&&!mod.looksOnly){chooseSave(mod,'install');return}
+   if(mod?.enabled)await turnOnRequired(mod);
    await render();return}
   if((act==='save-own'||act==='save-normal')&&saveFor?.id===id){const {then}=saveFor;saveFor=null;const choice=act==='save-own'?'own':'normal';
    const mod=await getModInfo(id);if(!mod){await render();return}
    if(then==='toggle'||mod.saveChoice!==choice||usesOwnSave(mod)!==(choice==='own'))changed=true;
    await updateMod(id,{saveChoice:choice,...(then==='toggle'?{enabled:true}:{})});
+   if(then==='toggle'||then==='install')await turnOnRequired({...mod,saveChoice:choice});
    if(then==='change')ui.toast('Restart the game to use this save.');
    await render();return}
   if(act==='save-choice'){const mod=await getModInfo(id);if(mod)chooseSave(mod,'change');return}
@@ -155,7 +179,7 @@ document.addEventListener('click',async e=>{
   if(act==='update'){ui.toast('Downloading the update…');const {files,info,old}=await downloadUpdate(id);pending={files,info,update:id};confirmInstall(info,files,old);return}
   if(act==='auto-update'){const mod=await getModInfo(id);if(!mod){await render();return}await setAutoUpdate(id,!mod.autoUpdate);await render();return}
   if(act==='check-updates'){ui.toast('Checking for updates…');const result=await checkModUpdates({force:true});for(const p of result.problems)ui.toast(p);for(const n of result.installed)ui.toast(`${n} installed. Restart the game to use it.`);if(result.installed.length)changed=true;if(!result.problems.length&&!Object.keys(result.offers).length)ui.toast('Your mods are up to date.');await render();return}
-  if(act==='toggle'){const mod=await getModInfo(id);if(!mod){await render();return}if(!mod.enabled&&!mod.looksOnly){chooseSave(mod,'toggle');return}await updateMod(id,{enabled:!mod.enabled});changed=true;await render();return}
+  if(act==='toggle'){const mod=await getModInfo(id);if(!mod){await render();return}if(!mod.enabled&&!mod.looksOnly){chooseSave(mod,'toggle');return}await updateMod(id,{enabled:!mod.enabled});if(!mod.enabled)await turnOnRequired(mod);changed=true;await render();return}
   if(act==='trust'){const mod=await getMod(id);if(!mod){await render();return}confirmInstall({manifest:mod.manifest,code:mod.code,size:mod.size},mod.files,null);pending={files:mod.files,info:{manifest:mod.manifest,code:mod.code,hash:mod.hash,size:mod.size}};return}
   if(act==='up'||act==='down'){await moveMod(id,act==='up'?-1:1);changed=true;await render();return}
   if(act==='export'){await exportMod(id);return}

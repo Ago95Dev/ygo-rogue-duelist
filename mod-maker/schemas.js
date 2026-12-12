@@ -721,7 +721,7 @@ export const EDITORS=[
   ...updateFields({changed:()=>changed()}),
   {type:'section',label:'Saves and other mods',icon:'save'},
   {key:'separateSave',label:'Suggest a separate save (players choose when they turn the mod on)',type:'bool',wide:true},
-  {key:'requires',label:'Needs these mods on (IDs)',type:'strings'},{key:'loadAfter',label:'Loads after these mods (IDs)',type:'strings'},
+  {key:'requires',label:'Required mods (IDs)',type:'strings',hint:'Mods this mod needs. Players who turn this mod on get them turned on too, and they load before it. A required mod\'s ID is on its Mod info page.'},{key:'loadAfter',label:'Loads after these mods (IDs)',type:'strings'},
   {type:'section',label:'Code for the whole mod (optional)',icon:'code'},
   fixedCode('code/main.js','JavaScript: runs when the game starts','Can show texts, play sounds and react to events (Guide › Code).'),
   fixedCode('code/deck-builder.js','JavaScript: the deck builder screen','Adds buttons, Sort options, tabs and sections to "Build your deck". The only screen code can change (Guide › Code).'),

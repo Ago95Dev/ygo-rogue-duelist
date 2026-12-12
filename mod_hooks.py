@@ -399,6 +399,12 @@ def content_loaded(content):
         apply_characters(content)
     except Exception:
         problems.append('The characters of a mod could not be added.\n' + traceback.format_exc(limit=3))
+    # Mod duelists' progress follows them to this start's numbers (mod_saves.py).
+    try:
+        import mod_saves
+        mod_saves.remap(content)
+    except Exception:
+        problems.append('The progress of mod duelists could not be moved to their numbers.\n' + traceback.format_exc(limit=3))
     try:
         curses_loaded(content)
     except Exception:
