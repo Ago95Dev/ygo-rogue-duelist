@@ -121,7 +121,7 @@ import {duelLogMarkup} from './duel-log-ui.js';
 import {equippedTarget} from './equip-target.js';
 
 import {rememberedLevel,hasReliclessClear,alternateUnlocked,sharedStart,sharedBeaten,unlockedLevel} from './difficulty-preference.js';
-import {loadoutCharacter,loadoutUnlocked,loadoutSelector} from './loadouts.js';
+import {loadoutCharacter,loadoutUnlocked,loadoutSelector,randomDuelist} from './loadouts.js';
 
 import {encounterCard,swordsIcon,bossBanner,bossControls,bossRerollPrice,playEncounterReveal,playPortraitReveal,revealCost,revealCostLabel,hasSpyglass} from './encounter-reveal.js';
 
@@ -3524,7 +3524,8 @@ async function action(a,el={dataset:{}},silent=false){
  if(a==='duel-options'&&(tagUI?.isCollector||tagUI?.spectating)){dialog('Options',`<div class="duel-options-grid">${btn('Log','log')}${btn('Settings','duel-settings')}${btn('Exit','pause')}${tagUI.spectating?'':btn('Surrender','surrender')}${tagUI.pauseButton?.()||''}</div>`);return}if(a==='duel-options'){dialog('Options',`<div class="duel-options-grid">${btn('Relics','relic-ledger')}${btn('Curses','active-curses')}${btn('Log','log')}${btn('Coin bonuses','coin-bonuses')}${btn('Flag behaviour','flag-behaviour')}${btn('Settings','duel-settings')}${btn(tagUI?'Exit':'Save / Menu','pause')}${btn('Surrender','surrender')}</div>`);return}
 
  if(a==='duel-settings'){dialog('Settings',duelSettingsMarkup());return}
- if(a==='random-character'){const pool=content.playable.filter(i=>state.profile.unlocked.includes(i)),others=pool.filter(i=>i!==selected),list=others.length?others:pool;if(!list.length)return;selected=list[Math.floor(Math.random()*list.length)];copycatTaps=0;effect();renderCharacters();app.querySelector(`.character-select-page .roster .portrait[data-character="${selected}"]`)?.scrollIntoView({block:'nearest'});return}
+ // Random: a duelist, one of its unlocked loadouts and its highest open Challenge Level (loadouts.js randomDuelist).
+ if(a==='random-character'){const pick=randomDuelist(state.profile,content,selected);if(!pick)return;selected=pick.character;selectedVariants[selected]=pick.variant;copycatTaps=0;effect();if(rememberedLevel(state.profile,selected)!==pick.level)await command('remember-level',{character:selected,level:pick.level});renderCharacters();app.querySelector(`.character-select-page .roster .portrait[data-character="${selected}"]`)?.scrollIntoView({block:'nearest'});return}
  if(a==='character-settings'){openCharacterSettings(selected);return}
  if(a==='char-marks-edit'){openMarksEditor(+el.dataset.charIndex);return}
  if(a==='char-marks-clear'){const i=+el.dataset.charIndex;clearSavedMarks(state.settings,i);refreshCharacterPanes(i);void saveCharacterSettings();return}
