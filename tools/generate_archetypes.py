@@ -24,8 +24,10 @@ FUSION=0x46  # The Polymerization/Fusion set names spells, not a monster family.
 # EDOPro version (tools/card_scripts.py), Horus' Servant's script counts as support for it; the list stays as it was.
 NOT_FOR_NAME_CHANGER={0x1003}
 # Game modules that build relic, loadout and fused-relic Lua (scanned for IsSetCard checks).
+# relics_dec9b (Discord, Dave, 2026-12-12: "Is it intended for the name changer to not consider the Agents an archetype?"):
+# the Dec 9 batch's Ninja, Knight and Agent relics check their archetypes there, so it is scanned too.
 RELIC_MODULES=('approved_relic_effects','artifact_effects','passives','relic_fusions','variant_relics','feedback_update',
- 'artifact_expansion','approved_relics','choice_relics')
+ 'artifact_expansion','approved_relics','choice_relics','relics_dec9b')
 CHECK=re.compile(r'Is\w*SetCard\w*\s*(?:\(|,)\s*(\{[^}]*\}|[^\n)]*)')
 TOKEN=re.compile(r'\b0x[0-9a-fA-F]+\b|\b[A-Za-z_][A-Za-z0-9_]*\b')
 
