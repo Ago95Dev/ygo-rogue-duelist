@@ -218,6 +218,73 @@ export function deckImportText({decks,added,got,unknown,missing},what='deck'){
   missing.length?`Not found: ${missing.slice(0,5).join(', ')}${missing.length>5?'…':''}.`:''].filter(Boolean).join(' ');
 }
 
+// ---- Packs from .ydk files ---------------------------------------------------------------------------------------------
+// Easterling on Discord, Dec 12: cards can be added by ID, but a whole pack could not; the user approved "if you have a
+// .ydk file you can add entire packs and such directly and make it auto-add cards that aren't in the game or mod yet".
+// Each .ydk becomes a pack (or fills a pack picked here). Its cards that the game or the mod has are used as they are;
+// EDOPro cards join the mod as the deck import adds them (readDeckFiles: picture, and script when the game has none).
+// A .ydk has no rarities: by default its Main Deck is Common and its Extra and Side Deck cards Rare.
+const RARE_PARTS={split:['extra','side'],common:[],rare:['main','extra','side']};
+export function packIdFor(name,taken){
+ const base='MOD-'+(String(name).toUpperCase().replace(/[^A-Z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,24)||'PACK');
+ let id=base;for(let n=2;taken.has(id);n++)id=`${base}-${n}`;
+ return id;
+}
+// The packs' card lists from read decks: [{name, common: [ids], rare: [ids]}], each card once (Rare wins).
+export function ydkPackLists(decks,mode='split'){
+ const rareParts=RARE_PARTS[mode]||RARE_PARTS.split;
+ return decks.map(d=>{const rare=new Set(rareParts.flatMap(k=>d[k]||[]));
+  const common=[...new Set([...d.main,...d.extra,...d.side])].filter(id=>!rare.has(id));
+  return {name:d.name,common,rare:[...rare]}});
+}
+export async function openYdkPacks(rerender,changed){
+ const picked=[];
+ const chosen=el('small',{class:'muted',text:'No files picked.'});
+ const open=async()=>{const files=await pickFiles();if(!files.length)return;picked.push(...files);
+  chosen.textContent=`${picked.length} file${picked.length===1?'':'s'}: ${picked.map(f=>f.name).join(', ')}`};
+ const text=el('textarea',{rows:6,placeholder:'Or paste one .ydk (or a card list like "3x Dark Magician") here.','aria-label':'.ydk text',spellcheck:'false'});
+ const name=el('input',{type:'text',placeholder:'Name of the pack from the pasted text','aria-label':'Pack name'});
+ const into=el('select',{'aria-label':'Pack'},el('option',{value:'',text:'A new pack for each file'}),...packChoices().slice(1).map(([v,t])=>el('option',{value:v,text:`Into ${t}`})));
+ const mode=el('select',{'aria-label':'Rarities'},...[['split','Main Deck cards Common, Extra and Side Deck cards Rare'],['common','Every card Common'],['rare','Every card Rare']].map(([v,t])=>el('option',{value:v,text:t})));
+ const body=el('div',{class:'stack'},
+  el('p',{class:'hint',text:'Each .ydk becomes a pack of its cards. Cards the game or this mod has are used as they are; cards only EDOPro has are added to the mod with their official picture and script. Tip: put a pack\'s rare cards under !side.'}),
+  el('div',{class:'row wrap'},el('button',{type:'button',onclick:open},icon('open'),el('span',{text:'Open .ydk files (many at once)…'}))),chosen,
+  text,name,
+  el('div',{class:'row wrap'},el('label',{text:'Put the cards in'}),into),
+  el('div',{class:'row wrap'},el('label',{text:'Rarities'}),mode));
+ const go=await ask({title:'Make packs from .ydk files',icon:'pack',text:body,buttons:[{label:'Make the packs',value:true,kind:'primary'},{label:'Cancel',value:null}]});
+ if(!go)return;
+ const files=[...picked];
+ if(text.value.trim()){const t=text.value;files.push({name:(name.value.trim()||'Pasted pack')+'.ydk',text:async()=>t})}
+ if(!files.length){toast('Open a .ydk file or paste one first.',{level:'error'});return}
+ const before=new Set((file('cards/cards.json').add||[]).map(c=>Number(c.id)));
+ const r=await readDeckFiles(files);
+ const packs=file('packs.json');packs.add??=[];
+ const taken=new Set([...game.packs.map(p=>p.id),...packs.add.map(p=>p.id)]),made=[];
+ for(const l of ydkPackLists(r.decks,mode.value)){
+  if(!l.common.length&&!l.rare.length)continue;
+  let id=into.value,label=packChoices().find(([v])=>v===id)?.[1];
+  if(!id){id=packIdFor(l.name,taken);taken.add(id);packs.add.push({name:l.name,id});label=`${l.name} (${id})`}
+  putInPack(id,'Common',l.common);putInPack(id,'Rare',l.rare);
+  made.push({label,cards:l.common.length+l.rare.length,common:l.common.length,rare:l.rare.length,isNew:!into.value});
+ }
+ changed();rerender();
+ const names=new Map([...game.cards.map(c=>[c[0],c[1]]),...(file('cards/cards.json').add||[]).map(c=>[Number(c.id),c.name])]);
+ const added=(file('cards/cards.json').add||[]).filter(c=>!before.has(Number(c.id))).map(c=>c.name||String(c.id));
+ const notFound=[...r.unknown.map(id=>`ID ${id}`),...r.missing];
+ const few=made.filter(m=>m.isNew&&m.cards<9);
+ const list=(items,max=40)=>el('p',{class:'muted',text:items.slice(0,max).join(', ')+(items.length>max?`, and ${items.length-max} more`:'')+'.'});
+ const summary=el('div',{class:'stack'},
+  made.length?el('div',{},el('strong',{text:`${made.some(m=>m.isNew)?'Made':'Filled'} ${made.length} pack${made.length===1?'':'s'}`}),
+   el('ul',{},...made.map(m=>el('li',{text:`${m.label}: ${m.cards} card${m.cards===1?'':'s'} (${m.common} Common, ${m.rare} Rare)`})))):el('p',{text:'No pack was made: no card in the files was found.'}),
+  added.length?el('div',{},el('strong',{text:`Added to the mod from EDOPro (${added.length})`}),list(added)):el('p',{class:'muted',text:'Every card was already in the game or this mod.'}),
+  r.got.failed.length?el('p',{class:'hint',text:`${r.got.failed.length} picture${r.got.failed.length===1?'':'s'} or script${r.got.failed.length===1?'':'s'} could not be fetched: the Maker drew those cards. Use the files again to retry.`}):'',
+  notFound.length?el('div',{},el('strong',{text:`Not found, left out (${notFound.length})`}),list(notFound),el('small',{class:'hint',text:'Not in the game, this mod or EDOPro\'s card list.'})):'',
+  few.length?el('p',{class:'hint',text:`${few.map(m=>m.label).join(', ')}: fewer than 9 different cards, so ${few.length===1?'it':'they'} cannot open in the shop yet. Add some on the pack's page.`}):'',
+  made.some(m=>m.isNew)?el('small',{class:'hint',text:'Give each new pack a picture on its page below. Change single cards\' rarities there too.'}):'');
+ await ask({title:'Packs from .ydk files',icon:'pack',text:summary,buttons:[{label:'OK',value:true,kind:'primary'}]});
+}
+
 // ---- Export for EDOPro ----------------------------------------------------------------------------------------------------
 // randomizer._lua: Lua table text, keys in order, UTF-8 strings as JSON.
 const lua=v=>typeof v==='boolean'?String(v):typeof v==='number'?String(v):typeof v==='string'?JSON.stringify(v):Array.isArray(v)?'{'+v.map(lua).join(',')+'}':'{'+Object.entries(v).map(([k,x])=>`${k}=${lua(x)}`).join(',')+'}';

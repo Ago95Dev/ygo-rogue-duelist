@@ -746,6 +746,10 @@ export const EDITORS=[
   fixedCode('code/lua/global.lua','Lua: runs in every duel','EDOPro Lua, loaded at the start of every duel.')]},
  {id:'cards',title:'Cards',icon:'card',file:'cards/cards.json',studio:true},
  {id:'packs',title:'Packs',icon:'pack',file:'packs.json',fields:[
+  // Whole packs from .ydk files (Discord, Dec 12; edopro.js openYdkPacks).
+  {key:'_ydk',label:'Make packs from .ydk files',type:'custom',render:(obj,rerender)=>el('div',{class:'field wide'},
+   el('div',{class:'row wrap'},el('button',{type:'button',class:'add',onclick:async()=>{const {openYdkPacks}=await import('./edopro.js');await openYdkPacks(rerender,changed)}},icon('open'),el('span',{text:'Make packs from .ydk files…'}))),
+   el('small',{class:'hint',text:'Each .ydk becomes a pack, or fills one of your packs. Cards the game does not have come from EDOPro with their picture and script.'}))},
   {key:'add',label:'New packs',icon:'pack',type:'list',itemLabel:'Pack',addLabel:'Add a pack',thumb:p=>p.id?thumbOf(`assets/packs/${p.id}.jpg`):null,itemIcon:'pack',fields:[
    {key:'name',label:'Name',type:'text'},{key:'id',label:'Pack ID',type:'text',placeholder:'MOD-SKY',after:(p,old)=>{if(old&&old!==p.id){moveAsset(`assets/packs/${old}.jpg`,`assets/packs/${p.id}.jpg`);followed(followKey(old,p.id,{skip:p}));changed()}}},
    {key:'_pic',label:'Pack picture',type:'asset',kind:'image',own:true,fixed:p=>`assets/packs/${p.id||'?'}.jpg`,suggest:p=>p.id?`assets/packs/${p.id}.jpg`:null,need:'Give the pack an ID first.'},

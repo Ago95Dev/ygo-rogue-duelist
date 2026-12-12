@@ -147,6 +147,11 @@ renamable folders); the game ignores it.
   `cards/scripts/` would make players trust the mod). The Mod Maker's **Add cards** window does all of this from a
   pasted list of IDs, names or a `.ydk`: it fills the card from EDOPro's database, fetches its picture from EDOPro's
   picture server and, for the very few cards the game has no script for, the script from Project Ignis's CardScripts.
+- **Packs from `.ydk` files:** the Packs page's **Make packs from .ydk files** button makes a pack of each `.ydk`
+  (or puts its cards in one of the mod's or the game's packs). Cards the game or the mod has are used as they are;
+  cards only EDOPro has are added to the mod as **Add cards** adds them. A `.ydk` has no rarities: by default its Main
+  Deck cards are Common and its Extra and Side Deck cards Rare, so put a pack's rare cards under `!side`. It then lists
+  the cards it added and the ones it could not find.
 - **Export for EDOPro:** the Maker's **Export the cards for EDOPro** button writes the mod's own cards (201,000,000 to
   299,999,999) as an EDOPro card pack to unzip in an EDOPro folder: `expansions/<mod>.cdb`, `expansions/pics/` and
   `expansions/script/` (cards made from blocks load `randomizer.lua`, which comes with them).

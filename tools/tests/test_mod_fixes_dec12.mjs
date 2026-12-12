@@ -227,6 +227,17 @@ assert.ok(!store.check(game).some(c=>/the Maker's example/.test(c.text)),'its of
  assert.equal(out['c18176525.lua'],'--my own Saji','a script written for a real card still replaces it');
  assert.match(out['c201000005.lua'],/Example/,'a mod\'s own card keeps the example it was given');}
 
+// Packs from .ydk files (Discord, Dec 12): each card once, Extra and Side Deck cards Rare by default, unique pack IDs.
+{const edo=await import('../../mod-maker/edopro.js');
+ const deck={name:'Sky',main:[1,1,2,3],extra:[4],side:[2,5]};
+ assert.deepEqual(edo.ydkPackLists([deck]),[{name:'Sky',common:[1,3],rare:[4,2,5]}],'Main Common, Extra and Side Rare, a card once (Rare wins)');
+ assert.deepEqual(edo.ydkPackLists([deck],'common')[0],{name:'Sky',common:[1,2,3,4,5],rare:[]});
+ assert.deepEqual(edo.ydkPackLists([deck],'rare')[0].common,[]);
+ assert.equal(edo.packIdFor('Mitsurugi Test Pack!',new Set()),'MOD-MITSURUGI-TEST-PACK');
+ assert.equal(edo.packIdFor('sky',new Set(['MOD-SKY','MOD-SKY-2'])),'MOD-SKY-3');
+ assert.equal(edo.packIdFor('???',new Set()),'MOD-PACK');
+ assert.match(fs.readFileSync(path.join(ROOT,'mod-maker/schemas.js'),'utf8'),/openYdkPacks\(rerender,changed\)/,'the Packs page has the button');}
+
 const {hintSummary}=await import('../../mod-maker/cpu-hints-editor.js');
 assert.equal(hintSummary({summon:'attack',targets:'weakest'}),'Attack Position · targets: the weakest monster');
 assert.equal(hintSummary({summon:'sideways',targets:'random',set:'sometimes'}),'set "sometimes" (unknown) · summon "sideways" (unknown) · targets "random" (unknown)','unknown values from a hand-written cpu.json');
