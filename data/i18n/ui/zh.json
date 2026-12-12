@@ -6639,5 +6639,6 @@
  "Paste a mod's GitHub link first.": "请先粘贴模组的 GitHub 链接。",
  "Downloading the mod…": "正在下载模组…",
  "The game can only download mods from GitHub (other sites block it). Put the mod's .zip on GitHub: a release of a repository, or the .zip in it.": "游戏只能从 GitHub 下载模组（其他网站会阻止下载）。请把模组的 .zip 放到 GitHub：作为仓库的发布版，或放在仓库中。",
- "A GitHub link must be the mod's repository (https://github.com/<owner>/<repo>, with the .zip attached to its latest release) or a .zip file on GitHub.": "GitHub 链接必须是模组的仓库（https://github.com/<owner>/<repo>，最新发布版附有 .zip）或 GitHub 上的 .zip 文件。"
+ "A GitHub link must be the mod's repository (https://github.com/<owner>/<repo>, with the .zip attached to its latest release) or a .zip file on GitHub.": "GitHub 链接必须是模组的仓库（https://github.com/<owner>/<repo>，最新发布版附有 .zip）或 GitHub 上的 .zip 文件。",
+ "At the start of the Duel: Special Summon 2 \"Ojama Tokens\" (Beast/LIGHT/Level 2/ATK 0/DEF 1000) to your field in Defense Position. They cannot be Tributed for a Tribute Summon. Each time one of these Tokens leaves the field, its controller takes 1000 damage.": "决斗开始时，把2只「扰乱衍生物」（兽族·光·2星·攻0/守1000）在自己场上守备表示特殊召唤。这些衍生物不能用于上级召唤的解放。每次这些衍生物从场上离开，那个衍生物的控制者受到1000伤害。"
 }

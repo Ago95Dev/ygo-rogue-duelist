@@ -5984,5 +5984,6 @@
  "Paste a mod's GitHub link first.": "الصق رابط GitHub الخاص بالتعديل أولاً.",
  "Downloading the mod…": "جارٍ تنزيل التعديل…",
  "The game can only download mods from GitHub (other sites block it). Put the mod's .zip on GitHub: a release of a repository, or the .zip in it.": "لا يمكن للعبة تنزيل التعديلات إلا من GitHub (المواقع الأخرى تمنع ذلك). ضع ملف .zip الخاص بالتعديل على GitHub: كإصدار لمستودع، أو كملف .zip داخله.",
- "A GitHub link must be the mod's repository (https://github.com/<owner>/<repo>, with the .zip attached to its latest release) or a .zip file on GitHub.": "يجب أن يكون رابط GitHub مستودع التعديل (https://github.com/<owner>/<repo>، مع ملف .zip مرفق بأحدث إصدار) أو ملف .zip على GitHub."
+ "A GitHub link must be the mod's repository (https://github.com/<owner>/<repo>, with the .zip attached to its latest release) or a .zip file on GitHub.": "يجب أن يكون رابط GitHub مستودع التعديل (https://github.com/<owner>/<repo>، مع ملف .zip مرفق بأحدث إصدار) أو ملف .zip على GitHub.",
+ "At the start of the Duel: Special Summon 2 \"Ojama Tokens\" (Beast/LIGHT/Level 2/ATK 0/DEF 1000) to your field in Defense Position. They cannot be Tributed for a Tribute Summon. Each time one of these Tokens leaves the field, its controller takes 1000 damage.": "في بداية المبارزة: استدعِ استدعاءً خاصًا 2 \"رموز أوجاما\" (وحش/نور/المستوى 2/هجوم 0/دفاع 1000) إلى ملعبك في وضعية الدفاع. لا يمكن التضحية بها من أجل استدعاء بالتضحية. في كل مرة يغادر فيها أحد هذه الرموز الملعب، يتلقى المتحكم به 1000 ضرر."
 }

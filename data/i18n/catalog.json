@@ -33037,9 +33037,9 @@
  },
  {
   "group": "curse",
-  "en": "At the start of the Duel: Special Summon 3 \"Ojama Tokens\" (Beast/LIGHT/Level 2/ATK 0/DEF 1000) to your field in Defense Position. They cannot be Tributed for a Tribute Summon. Each time one of these Tokens leaves the field, its controller takes 1000 damage.",
+  "en": "At the start of the Duel: Special Summon 2 \"Ojama Tokens\" (Beast/LIGHT/Level 2/ATK 0/DEF 1000) to your field in Defense Position. They cannot be Tributed for a Tribute Summon. Each time one of these Tokens leaves the field, its controller takes 1000 damage.",
   "kind": "exact",
-  "ctx": "Ojamagic amplified text, Dec 10: 3 Tokens once at the start of the Duel"
+  "ctx": "Ojamagic amplified text: 2 Tokens once at the start of the Duel (3 until Dec 12)"
  },
  {
   "group": "relic",

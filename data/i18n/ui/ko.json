@@ -6639,5 +6639,6 @@
  "Paste a mod's GitHub link first.": "먼저 모드의 GitHub 링크를 붙여 넣으세요.",
  "Downloading the mod…": "모드 다운로드 중…",
  "The game can only download mods from GitHub (other sites block it). Put the mod's .zip on GitHub: a release of a repository, or the .zip in it.": "게임은 GitHub에서만 모드를 내려받을 수 있습니다(다른 사이트는 이를 막습니다). 모드의 .zip을 GitHub에 올리세요: 저장소의 릴리스 또는 저장소 안의 .zip으로.",
- "A GitHub link must be the mod's repository (https://github.com/<owner>/<repo>, with the .zip attached to its latest release) or a .zip file on GitHub.": "GitHub 링크는 모드의 저장소(https://github.com/<owner>/<repo>, 최신 릴리스에 .zip 첨부) 또는 GitHub에 있는 .zip 파일이어야 합니다."
+ "A GitHub link must be the mod's repository (https://github.com/<owner>/<repo>, with the .zip attached to its latest release) or a .zip file on GitHub.": "GitHub 링크는 모드의 저장소(https://github.com/<owner>/<repo>, 최신 릴리스에 .zip 첨부) 또는 GitHub에 있는 .zip 파일이어야 합니다.",
+ "At the start of the Duel: Special Summon 2 \"Ojama Tokens\" (Beast/LIGHT/Level 2/ATK 0/DEF 1000) to your field in Defense Position. They cannot be Tributed for a Tribute Summon. Each time one of these Tokens leaves the field, its controller takes 1000 damage.": "듀얼 개시시에, \"방해꾼 토큰\"(야수족 / 빛 속성 / 레벨 2 / 공 0 / 수 1000) 2장을 자신 필드에 수비 표시로 특수 소환한다. 이 토큰은 어드밴스 소환을 위해서는 릴리스할 수 없다. 이 토큰이 필드에서 벗어날 때마다, 이 토큰의 컨트롤러는 1000 데미지를 받는다."
 }

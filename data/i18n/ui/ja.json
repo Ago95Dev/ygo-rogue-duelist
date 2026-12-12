@@ -6637,5 +6637,6 @@
  "Paste a mod's GitHub link first.": "先にMODのGitHubリンクを貼り付けてください。",
  "Downloading the mod…": "MODをダウンロード中…",
  "The game can only download mods from GitHub (other sites block it). Put the mod's .zip on GitHub: a release of a repository, or the .zip in it.": "ゲームはGitHubからしかMODをダウンロードできません（他のサイトはブロックします）。MODの.zipをGitHubに置いてください：リポジトリのリリース、またはリポジトリ内の.zipとして。",
- "A GitHub link must be the mod's repository (https://github.com/<owner>/<repo>, with the .zip attached to its latest release) or a .zip file on GitHub.": "GitHubリンクは、MODのリポジトリ（https://github.com/<owner>/<repo>、最新リリースに.zipを添付）か、GitHub上の.zipファイルである必要があります。"
+ "A GitHub link must be the mod's repository (https://github.com/<owner>/<repo>, with the .zip attached to its latest release) or a .zip file on GitHub.": "GitHubリンクは、MODのリポジトリ（https://github.com/<owner>/<repo>、最新リリースに.zipを添付）か、GitHub上の.zipファイルである必要があります。",
+ "At the start of the Duel: Special Summon 2 \"Ojama Tokens\" (Beast/LIGHT/Level 2/ATK 0/DEF 1000) to your field in Defense Position. They cannot be Tributed for a Tribute Summon. Each time one of these Tokens leaves the field, its controller takes 1000 damage.": "デュエル開始時に、「おジャマトークン」（獣族・光・星２・攻０/守１０００）２体を自分フィールドに守備表示で特殊召喚する。このトークンはアドバンス召喚のためにはリリースできない。このトークンがフィールドから離れる度に、このトークンのコントローラーは１０００ダメージを受ける。"
 }
