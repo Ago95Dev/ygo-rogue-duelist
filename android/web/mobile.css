@@ -115,6 +115,10 @@
 .page:has(.draft-scroll)>.draft-scroll{display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:10px 15px 0}
 .page:has(.draft-scroll)>.draft-scroll>.draft-summary,.page:has(.draft-scroll)>.draft-scroll>.draft-tabs{flex:none}
 .page:has(.draft-scroll)>.draft-scroll>.draft-tabs{margin:6px 0}
+/* Mods' deck builder sections (mod-deck-builder.js): they keep their height; the cards scroll. */
+.mod-deck-section{flex:none;max-height:30vh;overflow:auto;margin:6px 0;padding:6px 10px;border:1px solid #537e8b;border-radius:6px;background:rgba(12,32,44,.6)}
+.mod-deck-section>h3{margin:0 0 4px;font-size:13px;color:#bcdff6}
+.mod-deck-section-body{font-size:12px}
 .draft-card-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior-y:contain;touch-action:pan-y;padding:0 0 15px}
 .bounty-banner{flex:none;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2px 10px;margin:0 0 5px;padding:7px 10px;border:1px solid transparent;border-radius:6px;background:linear-gradient(100deg,#412c13ed,#183644f5 60%,#102630f5);box-shadow:none}
 .bounty-banner>strong{grid-row:span 2;color:#ffffff;font-size:11px;letter-spacing:1px}

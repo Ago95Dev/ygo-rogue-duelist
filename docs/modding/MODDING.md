@@ -1375,6 +1375,22 @@ Maker's "Looks & sound" group has a page for each.
   player comes back to the page that started it (or the main menu). Leaving the duel resolves to
   `{winner: null, left: true}`; "Restart duel" in its menu plays it again. It is refused (the promise rejects) during
   another duel, a run's lesson or a Tag room.
+- `code/deck-builder.js`: the deck builder screen ("Build your deck"), the one screen code can change.
+  `export default function (db) {...}` runs once at start and gets only `db`, nothing else of the game:
+  - `db.addButton({id, label, title, onClick(ctx)})`: a button in the filter row.
+  - `db.addSort({id, label, compare(a, b, ctx)})`: a Sort option. `a` and `b` are cards; below 0 puts `a` first.
+  - `db.addTab({id, label, filter(card, ctx)})`: a tab beside All, Monster, Spell, Trap and Extra Deck that shows
+    the cards `filter` keeps.
+  - `db.addSection({id, title, where, render(root, ctx)})`: a panel above the filters (`where: 'top'`) or below the
+    cards (`'bottom'`). `render` fills `root` and runs again after every change to the deck.
+
+  A card is `{index, id, name, desc, typeName, kind ("Monster", "Spell" or "Trap"), extra, level, atk, def, race,
+  attribute, archetypes (set codes), type (EDOPro type bits), inDeck}`; `atk` and `def` are what the player sees,
+  relics included. `ctx` has `cards()` (the whole collection), `deck()` (the cards in the deck), `run` (`lp`,
+  `coins`, `round`, `duelist`), `readOnly` (a fixed deck), `add(index)` and `remove(index)` (like the player's own
+  taps: copy limits and fixed decks still apply), `toast(text)`, `redraw()` and `mod`. Ids are letters, digits,
+  `-` and `_`; the same id again replaces the old one. A part that throws shows one message and the screen goes on
+  without it. A mod's Sort option is not remembered after the game closes.
 - `code/python/hooks.py`: functions `on_content_loaded(content)` and `on_cards_installed(game)`.
 - `code/python/commands.py`: the mod's own commands, for screens and modes of its own. `api.command('mod:<mod id>:<name>',
   value)` calls `dispatch(name, value, save)` there and resolves to what it returns.
