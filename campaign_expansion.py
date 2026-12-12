@@ -1329,6 +1329,7 @@ def install(g):
   # made now would have instead.
   _old_stock={id(_it) for _it in run.get('shop') or []}
   run['artifacts'].append(key)
+  choice_relics.relic_gained(run,key,rng)
   if key=='bounty_list':ensure_bounty(run,rng,force=True)
   if key=='booster_shelf':ensure_shop_packs(run,rng)
   if key=='final_hour':obtained.append(g.BY_NAME['Final Countdown']['id'])
