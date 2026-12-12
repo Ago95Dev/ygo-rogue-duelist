@@ -474,6 +474,10 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
  effectYesRepeats(m){return this.lastEffectYes?.key===this.effectYesKey(m)&&this.lastEffectYes.board===this.effectYesBoard()}
  attackBoardKey(){return JSON.stringify([this.turn,this.phase,this.lp,[0,1].map(p=>[L.MZONE,L.SZONE].map(loc=>this.query(p,loc).map(c=>c?[c.code,c.position,c.attack,c.defense,c.status,c.equipTarget,c.counters]:null)))]);}
  attackWasCancelled(p,c){const previous=this.cancelledAttacks?.get(p+':'+c.sequence);return previous!==undefined&&previous===this.attackBoardKey();}
+ // flags Dec 12 (1eca0464 and ~20 more, v0.2.58+): auto() reads the board as the deciding side sees it (the other side's
+ // Set cards are unknown), so keys stored here in respond() must be read the same way, or a cancelled attack or a repeated
+ // "yes" never matches and the CPU repeats it forever (it attacked into a monster it could not target, again and again).
+ viewedBy(p,read){const viewer=this.decisionViewer,queries=this.decisionQueries;this.decisionViewer=p;this.decisionQueries=null;try{return read()}finally{this.decisionViewer=viewer;this.decisionQueries=queries}}
  respond(r){const m=this.pending;
   if(m?.type===M.SELECT_IDLECMD){const lists={[I.SELECT_SPELL_SET]:m.spell_sets,[I.SELECT_ACTIVATE]:m.activates,[I.SELECT_SUMMON]:m.summons,[I.SELECT_SPECIAL_SUMMON]:m.special_summons,[I.SELECT_MONSTER_SET]:m.monster_sets};this.placementCode=lists[r.action]?.[r.index]?.code||0;
    // The Normal Summons still open when a card was activated, for target prompts that need them (Brain Control, flag c9299a1c2a).
@@ -482,8 +486,8 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
   else if(m?.type===M.SELECT_CHAIN)this.placementCode=m.selects?.[r.index]?.code||0;
 
   if(m&&!(m.type===M.SELECT_OPTION&&this.name(this.effect?.code)==='Ordeal of a Traveler')){const feedback=effectChoiceCue(this,m,r,M);if(feedback){this.visuals.push(feedback);this.logs.unshift((m.player===0?'You · ':'Opponent · ')+feedback.text);}}
-  if(m?.type===M.SELECT_CHAIN&&r.index!==null&&r.index!==undefined){this.effect={code:m.selects[r.index]?.code,player:m.player};this.lastEffectYes={key:this.effectYesKey(this.effect),board:this.effectYesBoard()};}
-  if(m?.type===M.SELECT_EFFECTYN&&r.yes){this.effect={code:m.code,player:m.player};this.lastEffectYes={key:this.effectYesKey(m),board:this.effectYesBoard()};}
+  if(m?.type===M.SELECT_CHAIN&&r.index!==null&&r.index!==undefined){this.effect={code:m.selects[r.index]?.code,player:m.player};this.lastEffectYes={key:this.effectYesKey(this.effect),board:this.viewedBy(m.player,()=>this.effectYesBoard())};}
+  if(m?.type===M.SELECT_EFFECTYN&&r.yes){this.effect={code:m.code,player:m.player};this.lastEffectYes={key:this.effectYesKey(m),board:this.viewedBy(m.player,()=>this.effectYesBoard())};}
   if(m?.type===M.SELECT_OPTION&&this.name(this.effect?.code)==='Ordeal of a Traveler'){
    const text=(m.player===0?'You':'Opponent')+' guessed '+(['Monster','Spell','Trap'][r.index]||this.description(m.options[r.index]));
    this.logs.unshift(text);this.visuals.push({kind:'announcement',text});
@@ -498,7 +502,7 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
   if(m?.type===M.SELECT_IDLECMD&&r.action===I.SELECT_ACTIVATE&&m.activates[r.index]?.location===L.MZONE&&this.name(m.activates[r.index]?.code)==='Stealth Bird')(this.stealthSetTurn??=new Map()).set(m.player+':'+m.activates[r.index].sequence,this.turn);
   if(m?.type===M.SELECT_BATTLECMD&&r.action===B.SELECT_BATTLE){const c=m.attacks[r.index];this.attacker={...c,player:m.player,canStop:!!(m.to_m2||m.to_ep),attack:this.query(m.player,L.MZONE)[c.sequence]?.attack||0};if(m.player===0)this.events.push({kind:'attack',card:c.code})}
   if(m?.type===M.SELECT_BATTLECMD&&r.action===B.SELECT_CHAIN)this.effect={code:m.chains[r.index]?.code,player:m.player};
-  if(m?.type===M.SELECT_CARD&&r.indicies===null&&this.selectionHint===549&&this.attacker?.player===m.player&&m.selects.every(c=>c.controller!==m.player&&c.location===L.MZONE))this.cancelledAttacks.set(m.player+':'+this.attacker.sequence,this.attackBoardKey());
+  if(m?.type===M.SELECT_CARD&&r.indicies===null&&this.selectionHint===549&&this.attacker?.player===m.player&&m.selects.every(c=>c.controller!==m.player&&c.location===L.MZONE))this.cancelledAttacks.set(m.player+':'+this.attacker.sequence,this.viewedBy(m.player,()=>this.attackBoardKey()));
   if(m?.type===M.SELECT_OPTION&&Number.isInteger(r.index)){const options=[...(m.options||[])].map(Number);if(options.includes(60)&&options.includes(61))this.coinCall={heads:options[r.index]===60,code:this.resolvingChain||0,turn:this.turn,player:m.player}}
   this.selectionHint=null;return super.respond(r);
  }

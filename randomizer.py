@@ -2636,7 +2636,10 @@ ORPHANS=[(r'for each (?:Spell/Trap|card|monster) sent\b',r'\bsend\b'),(r'for eac
  (r'\bthe targeted\b',r'\btarget'),(r'\bthat many\b',r'\d|number|discard|send|banish|destroy|draw|Tribute'),
  (r'the Summoned monster',r'Summon'),(r'\bthe same number\b',r'number|draw|discard|send|banish|destroy|Tribute'),
  (r'\bthe Token\b',r'Token'),(r'\bthe equipped monster\b',r'[Ee]quip'),(r'\bthat (?:Spell|Trap|effect)\b',r'activat|Spell|Trap|effect'),
- (r'\bthat Equip Card\b',r'Equip Card')]
+ (r'\bthat Equip Card\b',r'Equip Card'),
+ # Discord Dec 12 ("Protector of the Sanctuary", "Toon Table of Contents"): a real card's rider dealt without the action it
+ # follows: "... gains 300 ATK for each card destroyed by this effect" with nothing destroyed, "destroy it" with no "it"
+ (r'for each (?:card|monster) destroyed by this effect',r'\bdestroy\b'),(r'(?i)during the End Phase of this turn, destroy it\b',r'\btarget|Summon|[Ee]quip|Token')]
 GONE_EVENT=re.compile(r'(?i)this (?:face-up )?card(?: you control)? is (?:destroyed|sent|banished|Tributed|returned|discarded)|this card leaves the field|this face-up card leaves')
 ON_FIELD_ACT=re.compile(r'(?i)switch control of [^;.]*\bthis card|equip[^;.]*\bto this card|(?:^|[;:,.] |then |effect; |[Yy]ou can )(?:this card (?:permanently )?(?:gains|loses|cannot|can attack|is unaffected|is treated)|change this card|this card\'s (?:ATK|DEF))')
 def _text_problem(parts,slot):
@@ -2665,12 +2668,16 @@ def _text_problem(parts,slot):
   et_full=_piece_text('conds',evp,slot) if evp else ''
   if not re.search(r'Summon',et_full) or FRESH_EVENT.search(et_full):return 'refers to a Summoned monster its timing does not have'
  if ev and GONE_EVENT.search(et) and not any(SUMMONS_SELF.search(_act_text(p,{'slot':slot,'name':'X'})) for p in parts['acts']):
-  if ON_FIELD_ACT.search(body):return 'this card has left the field, but the effect needs it there'
+  # lstrip: the body starts with a space after the colon, which hid "...to the GY: This card gains 300 ATK" (Discord Dec 12)
+  if ON_FIELD_ACT.search(body.lstrip()):return 'this card has left the field, but the effect needs it there'
  # an action that removed this card, then one on this card: "banish this card and the monster it battled, then equip it
  # to this card" (Nov 24, an added action)
  gone=re.search(r'(?i)\b(?:banish|destroy|send|return|shuffle|Tribute) this card\b(?! from (?:your |the )?(?:GY|hand))',body)
  if gone and re.search(r'(?i)\bto this card\b|\bthis card (?:gains|loses|can|cannot)\b|change this card',body[gone.end():]):
   return 'an action on this card after another action removed it'
+ # Discord Dec 12 ("Autonomous Action Unit"): a Normal Spell whose whole effect was "Return this card to your hand." went to
+ # the GY and did nothing; the piece is the rider of a real card's effect
+ if parts['acts'] and all(p['k']=='self_gy_to_hand' for p in parts['acts']):return 'an effect that only returns this card to the hand'
  # "When this card is Normal Summoned, if this card has destroyed 1 or more monsters by battle" can never hold (Nov 23)
  if ev and re.search(r'(?i)this card is (?:Normal |Flip |Special |Tribute )?Summoned',et) and any(p['k']=='kills' for p in parts.get('conds',[])):
   return 'a monster just Summoned has destroyed nothing by battle'
