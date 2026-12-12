@@ -537,7 +537,9 @@ def main(target):
         packs=[dict(id=p['id'], name=p['name'], draft_only=bool(p.get('draft_only')), cards=len(p['common']) + len(p['rare']),
                     common=list(p['common']), rare=list(p['rare'])) for p in content.PACKS],
         characters=characters(),
-        opponents=[dict(id=i, name=content.CHARACTERS[i]['name']) for i in sorted(content.GAME_DECKS)],
+        # The tier-exclusive opponents too (Kisara, ...): run.json and rules can name them (user, Dec 12: "the next
+        # opponent is kisara guaranteed").
+        opponents=[dict(id=i, name=content.CHARACTERS[i]['name']) for i in sorted(set(content.GAME_DECKS) | set(__import__('campaign_expansion').TIER_EXCLUSIVE_OPPONENTS))],
         # Every deck a card can be put in: the index's names and the deck files the game reads by file name (Opening
         # Duel decks 8-14, Tier 4, the WCT 2004 decks...). MAGIKYLE on Discord, 2026-12-07: a card put in "all the
         # tutorial decks" never showed up, because the Opening Duel picks from 14 decks and only 7 could be chosen.

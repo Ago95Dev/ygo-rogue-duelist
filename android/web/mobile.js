@@ -1,9 +1,10 @@
 // Before anything: window.localStorage never reads as null (storage-guard.js, Discord Dec 9).
 import './storage-guard.js';
 // Before anything else: the enabled mods are read and merged into the game's files as they load (mod-loader.js).
-import {modsReleased,modsActive,modsInfo,modSave,uploadAllowed,resultsAllowed,refreshContentFromPython,startCodeMods,deckBuilderCode,addModProblems,bootFinished,modEvents,modTestScenario} from './mod-loader.js';
+import {modsReleased,modsActive,modsInfo,modSave,uploadAllowed,resultsAllowed,refreshContentFromPython,startCodeMods,deckBuilderCode,routeScreenCode,addModProblems,bootFinished,modEvents,modTestScenario} from './mod-loader.js';
 // Full-screen pages and duels for code mods (mod-pages.js, user 2026-12-11).
 import {registerPage,openPage,currentPage,drawPage,duelSetup,duelResult} from './mod-pages.js';
+import {setRouteScreenHost,startRouteScreenMods,drawRouteAddons,routeChooseAllowed,hasRouteAddons,hasRouteChooseHooks} from './mod-opponent-select.js';
 import {setDeckBuilderHost,startDeckBuilderMods,isModDeckKey,modDeckTabs,modDeckSorts,modDeckButtons,modDeckSections,drawModDeckSections,modDeckFilter,modDeckSort,runModDeckButton} from './mod-deck-builder.js';
 import {openModManager} from './mod-manager.js';
 import {easyRowMarkup,modeRowsMarkup,confirmModeRun,canSkipShadow,endlessAllowed,endlessLoopText} from './mod-modes-ui.js';
@@ -122,7 +123,7 @@ import {equippedTarget} from './equip-target.js';
 import {rememberedLevel,hasReliclessClear,alternateUnlocked,sharedStart,sharedBeaten,unlockedLevel} from './difficulty-preference.js';
 import {loadoutCharacter,loadoutUnlocked,loadoutSelector} from './loadouts.js';
 
-import {encounterCard,swordsIcon,bossBanner,bossControls,bossRerollPrice,playEncounterReveal,playPortraitReveal,revealCost,revealCostLabel} from './encounter-reveal.js';
+import {encounterCard,swordsIcon,bossBanner,bossControls,bossRerollPrice,playEncounterReveal,playPortraitReveal,revealCost,revealCostLabel,hasSpyglass} from './encounter-reveal.js';
 
 import {playLegendarySummon} from './legendary-summon.js';
 
@@ -454,6 +455,7 @@ async function modStartup(){
  if(screen==='title')render();
  await startCodeMods({scoped:modId=>({page:def=>registerPage(modId,def),openPage:(id,data)=>{openPage(modId,id,data);go('mod-page')},duel:opts=>modDuel(modId,opts)}),toast,dialog,go,command,render:()=>render(),state:()=>state,content:()=>content,screen:()=>screen,showText:showAdminText,playSound:(path,gain=1)=>juice.effectSound(path,gain)});
  await startDeckBuilderCode();
+ await startRouteScreenCode();
  modEvents.emit('ready',{screen});
 }
 // Mods' code/deck-builder.js (mod-deck-builder.js, user Dec 12): the solo deck builder is the one screen code can change.
@@ -468,6 +470,19 @@ async function startDeckBuilderCode(){const list=deckBuilderCode();if(!list.leng
   toggle:async list=>{if(screen!=='draft'||!state.run||!list.length)return false;flushDraftTap();try{await command('toggle',list.length>1?list:list[0]);return true}catch(e){toast(e.message);return false}finally{updateDraft()}},
   toast,redraw:()=>{if(screen==='draft'&&state.run){draftSortCache=null;renderDraft()}}});
  addModProblems(await startDeckBuilderMods(list))}
+// Mods' code/opponent-select.js (mod-opponent-select.js, user Dec 12): the next-opponent screen, drawn and run by code.
+// An opponent as a mod sees it; a hidden one keeps its name (the mod decides what to show: "revealed").
+function modRouteOpponent(r,i){const c=content.characters[i]||{},reward=r.route_rewards?.[i]||r.route_rewards?.[String(i)]||{},pack=reward.pack&&content.packs.find(p=>p.id===reward.pack),boss=(r.round+1)%3===0;
+ return {id:i,name:c.name||'',picture:c.sprite?'assets/'+c.sprite:'',revealed:!!(boss||(r.revealed_opponents||[]).includes(i)||hasSpyglass(r)),boss,
+  reward:{category:reward.key||'',label:reward.label||'',pack:reward.pack||'',packName:pack?.name||'',relic:reward.relic||'',relicName:reward.relic?content.artifacts[reward.relic]?.[0]||reward.relic:''},
+  curses:(r.route_curses?.[i]||r.route_curses?.[String(i)]||[]).map(k=>content.curses?.[k]?.[0]||k)}}
+async function startRouteScreenCode(){const list=routeScreenCode();if(!list.length)return;
+ setRouteScreenHost({opponents:()=>(state.run?.routes||[]).map(i=>modRouteOpponent(state.run,i)),
+  info:()=>{const r=state.run||{};return {lp:Number(r.lp)||0,coins:Number(r.gold)||0,round:Number(r.round)||0,duel:(Number(r.round)||0)+1,loop:Number(r.loop)||0,boss:((Number(r.round)||0)+1)%3===0,duelist:r.character??''}},
+  start:id=>{if(screen!=='routes'||busy||!state.run?.routes?.includes(id))return false;return startDuel(false,id)},
+  reveal:async id=>{if(screen!=='routes'||!state.run?.routes?.includes(id))return false;if((state.run.revealed_opponents||[]).includes(id))return true;try{await command('reveal-opponent',id);renderRoutes();return true}catch(e){toast(e.message);return false}},
+  command:(name,value)=>command(name,value),toast,redraw:()=>{if(screen==='routes'&&state.run)renderRoutes()}});
+ addModProblems(await startRouteScreenMods(list))}
 
 async function notices(){const list=state.profile.achievement_notices||[];if(list.length){await command('notices');list.forEach(n=>toast('Achievement complete: '+n.name+' — '+n.reward))}}
 
@@ -1450,7 +1465,7 @@ function warmOpponents(ids){if(state.settings.simpleBackgrounds||state.settings.
 const warmedArt=new Set();
 function warmDeckArt(ids){for(const id of new Set(ids)){if(warmedArt.has(id)||warmedArt.size>400)continue;warmedArt.add(id);const img=new Image();img.decoding='async';img.src=image(id)}}
 
-function renderRoutes(){const r=state.run,boss=(r.round+1)%3===0;warmOpponents(r.routes||[]);const key=JSON.stringify([r.started_at,r.character,r.loop,r.round,r.boss_rerolls||0,r.routes]);shell(`Loop ${(r.loop||0)+1} · Duel ${r.round+1} / 9${boss?'<span class="header-extra"> — BOSS ENCOUNTER</span>':''}`,`${boss?bossBanner(r):''}<div class="routes">${r.routes.map(i=>encounterCard(content,r,i,{button:btn,curseIcons})).join('')}</div>${boss?bossControls(r):''}`,`<span class="route-stats"><span class="route-lp"><b>${Number(r.lp||0).toLocaleString()}</b> LP</span>${!boss?`<span class="route-coins"><img src="assets/ui/coins.png" alt="Coins"><b>${coinLabel(r.gold)}</b></span>`:''}</span>${r.stage==='shop'?btn('Back to shop','shop','','route-shop-back'):''}${deckIconButton(r)}`,`route-page${boss?' boss':''}`);mountRunStrip();if(boss&&!seenBossReveals.has(key)){seenBossReveals.add(key);if(seenBossReveals.size>64)seenBossReveals.delete(seenBossReveals.values().next().value);busy=true;playEncounterReveal({run:r,voice:juice.bossNameVoice,content,collectors:r.fallen_routes,opponents:r.routes,slot:true,...(spinOff()?{reduced:true}:{}),sound:duelSound,tickSound:slotTickSound,stopTick:()=>slotTick.pause(),active:()=>screen==='routes'}).finally(()=>busy=false)}}
+function renderRoutes(){const r=state.run,boss=(r.round+1)%3===0;warmOpponents(r.routes||[]);const key=JSON.stringify([r.started_at,r.character,r.loop,r.round,r.boss_rerolls||0,r.routes]);shell(`Loop ${(r.loop||0)+1} · Duel ${r.round+1} / 9${boss?'<span class="header-extra"> — BOSS ENCOUNTER</span>':''}`,`${boss?bossBanner(r):''}<div class="routes">${r.routes.map(i=>encounterCard(content,r,i,{button:btn,curseIcons})).join('')}</div>${boss?bossControls(r):''}`,`<span class="route-stats"><span class="route-lp"><b>${Number(r.lp||0).toLocaleString()}</b> LP</span>${!boss?`<span class="route-coins"><img src="assets/ui/coins.png" alt="Coins"><b>${coinLabel(r.gold)}</b></span>`:''}</span>${r.stage==='shop'?btn('Back to shop','shop','','route-shop-back'):''}${deckIconButton(r)}`,`route-page${boss?' boss':''}`);if(hasRouteAddons())drawRouteAddons(app.querySelector('.route-page'));mountRunStrip();if(boss&&!seenBossReveals.has(key)){seenBossReveals.add(key);if(seenBossReveals.size>64)seenBossReveals.delete(seenBossReveals.values().next().value);busy=true;playEncounterReveal({run:r,voice:juice.bossNameVoice,content,collectors:r.fallen_routes,opponents:r.routes,slot:true,...(spinOff()?{reduced:true}:{}),sound:duelSound,tickSound:slotTickSound,stopTick:()=>slotTick.pause(),active:()=>screen==='routes'}).finally(()=>busy=false)}}
 
 let shopSelection=new Set(),shopInventoryKey=null;
 
@@ -3609,7 +3624,7 @@ if(a==='difficulty-mode'){confirmModeRun(content,el.dataset.mode,{dialog,btn});r
 
  if(a==='boss-reroll'){busy=true;try{await command('boss-reroll');renderRoutes()}catch(error){busy=false;throw error}return}
 
- if(a==='start'){return startDuel(false,+el.dataset.opponent)}
+ if(a==='start'){if(hasRouteChooseHooks()&&screen==='routes'&&!await routeChooseAllowed(+el.dataset.opponent))return;return startDuel(false,+el.dataset.opponent)}
 
  if(a==='peek-deck'){const cards=await command('peek-deck',+el.dataset.opponent);dialog('Opponent deck',`<div class="cardgrid opponent-deck-grid">${cards.map(id=>cardButton(id,`data-inspect="${id}"`)).join('')}</div>`);return}
 

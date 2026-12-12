@@ -865,13 +865,20 @@ Example: `examples/rules-sample`.
     the mod option has that value (see mod.json).
   - `var`: `{"name", "is"}` or `{"name", "min", "max"}` (with `"mod"` for another mod's), or a list of these; the
     mod's variable has that value (see mod.json `variables`).
+  - `final_blow` (`duel_won` and `boss_won`): the card that dealt the duel's final blow. A card (ID or exact name), a
+    list of them, or `{"card", "race", "attribute", "archetype", "battle"}`: every part given must hold (`race` a
+    monster Type such as `"Dragon"`, `archetype` a name such as `"Blue-Eyes"`, `battle` true for battle damage, false
+    for an effect's). In battle the card is the player's monster in that battle; otherwise the effect resolving.
 - Numbers take a value, a list, or `{"min": 1, "max": 3}`.
 - **do**, by when:
   - `run_start`: `lp`, `coins`, `relics` (relic keys to start with), `cards` (card IDs added to the card pool).
   - `duel_start`: `lp` (the player's LP this duel), `enemy_lp`, `hand` / `enemy_hand` (opening hands), `atk`,
     `def` (your monsters), `enemy_atk`, `enemy_def` (the opponent's monsters), `lua` (a file such as
     `rules/storm.lua` that runs in the duel: code).
-  - `duel_won`, `duel_lost`, `boss_won`: `coins`, `heal`, `lp`, `count`.
+  - `duel_won`, `duel_lost`, `boss_won`: `coins`, `heal`, `lp`, `count`, `next_opponent` (an opponent's id or key, a
+    list, or `{"opponents": [...], "only": true}`): they are on the next "choose your next opponent" screen, beside
+    random ones (or alone with `only`; on a boss duel they replace the boss). Beaten opponents are left out; the tier
+    does not matter.
   - `run_won`, `run_lost`: `count`.
   - The shop and route moments: `coins`, `heal`, `lp`, `count`.
   - `run_start`, `duel_won`, `duel_lost`, `boss_won` and the shop and route moments also take every reward key
@@ -880,9 +887,26 @@ Example: `examples/rules-sample`.
 - Numbers add (`"coins": 60`); `{"add": n}`, `{"set": n}` and `{"multiply": f}` say it exactly.
 - `count` adds 1 to a counter of yours (`"count": "bosses_beaten"` is the profile value `mod:bosses_beaten`) when
   the run ends. Achievements and duelist unlocks read it like the game's own numbers.
-- **duels**: who may come in a duel (1-9, or `boss` for every boss duel): `opponents` (only these), `add`, `remove`.
-  Only opponents with a deck for that duel's tier stay. `decks` gives an opponent a deck in that duel (a name from
-  `data/decks/index.json` or a `.ydk` file name).
+- **duels**: the "choose your next opponent" screen of a duel (1-9, `boss` for every boss duel, `all` for every duel;
+  a duel's own entry goes over `boss`, which goes over `all`):
+  - `opponents` (only these), `add`, `remove`. Only opponents with a deck for that duel's tier stay.
+  - `count`: how many opponents the screen offers (1-8; the game offers 5). A boss duel keeps its one boss.
+  - `reveal`: true shows every opponent without paying to reveal them.
+  - `fill`: false offers only the opponents you name; left out, random ones fill the screen up to `count`.
+  - `rewards`: `{"<opponent>": {"category": "Dragon", "pack": "EN-LOB", "relic": "chalice"}}` fixes what an
+    opponent gives: its shop boost category (a key or name, also a mod's own), its guaranteed pack, and its guaranteed
+    relic (`"none"` for no relic). What is left out stays random.
+  - `decks` gives an opponent a deck in that duel (a name from `data/decks/index.json` or a `.ydk` file name).
+
+  ```json
+  "duels": {
+    "all": {"reveal": true},
+    "4": {"opponents": [1, 2], "fill": false, "rewards": {"2": {"category": "Dragon", "relic": "none"}}}
+  }
+  ```
+  With a rule like `{"when": "duel_won", "if": {"final_blow": {"card": "Blue-Eyes White Dragon"}}, "do":
+  {"next_opponent": {"opponents": ["78"], "only": true}}}`, a Blue-Eyes final blow brings Kisara (78) next.
+  Trusted mods can go further with code: `code/opponent-select.js` and `on_routes` (see Code).
 - Run length (9 duels) and a boss every third duel stay as they are.
 - New duelists can be opponents: add `"opponent": {"decks": ["tier-1 deck", "tier-2 deck", "tier-3 deck"]}` to them
   in `characters.json` (`"playable": false` for an opponent only).
@@ -1387,7 +1411,7 @@ Maker's "Looks & sound" group has a page for each.
   player comes back to the page that started it (or the main menu). Leaving the duel resolves to
   `{winner: null, left: true}`; "Restart duel" in its menu plays it again. It is refused (the promise rejects) during
   another duel, a run's lesson or a Tag room.
-- `code/deck-builder.js`: the deck builder screen ("Build your deck"), the one screen code can change.
+- `code/deck-builder.js`: the deck builder screen ("Build your deck").
   `export default function (db) {...}` runs once at start and gets only `db`, nothing else of the game:
   - `db.addButton({id, label, title, onClick(ctx)})`: a button in the filter row.
   - `db.addSort({id, label, compare(a, b, ctx)})`: a Sort option. `a` and `b` are cards; below 0 puts `a` first.
@@ -1403,7 +1427,28 @@ Maker's "Looks & sound" group has a page for each.
   taps: copy limits and fixed decks still apply), `toast(text)`, `redraw()` and `mod`. Ids are letters, digits,
   `-` and `_`; the same id again replaces the old one. A part that throws shows one message and the screen goes on
   without it. A mod's Sort option is not remembered after the game closes.
-- `code/python/hooks.py`: functions `on_content_loaded(content)` and `on_cards_installed(game)`.
+- `code/opponent-select.js`: the "choose your next opponent" screen: how it looks and what picking does.
+  `export default function (screen) {...}` runs once at start and gets only `screen`:
+  - `screen.decorate({id, card(el, opponent, ctx)})`: change each opponent's card (`el`) after it is drawn.
+  - `screen.addSection({id, title, where, render(root, ctx)})`: a panel above (`'top'`) or below (`'bottom'`) the
+    opponents.
+  - `screen.addButton({id, label, title, onClick(ctx)})`: a button under the opponents.
+  - `screen.replace({id, render(root, ctx)})`: draw the whole screen yourself (the last mod's wins).
+    `ctx.gameScreen(root)` puts the game's own opponent cards in `root`, to wrap or restyle them.
+  - `screen.onChoose({id, choose(opponent, ctx)})`: runs when the player picks an opponent; return `false` (or a
+    promise of false) to stay on the screen, for example to ask something first.
+
+  An opponent is `{id, name, picture, revealed, boss, reward: {category, label, pack, packName, relic, relicName},
+  curses}`. A hidden opponent's name is given too: show it only when `revealed` is true, unless your mod means to.
+  `ctx` has `opponents()`, `run` (`lp`, `coins`, `round`, `duel`, `loop`, `boss`, `duelist`), `choose(id)` (starts
+  that duel, as the player's own tap), `reveal(id)` (pays the usual price; resolves to false when the player
+  cannot), `gameScreen(root)`, `toast(text)`, `redraw()`, `command(name, value)` (this mod's `code/python/commands.py`)
+  and `mod`. A part that throws shows one message and the screen goes on without it. Styles in `ui/*.css` change the
+  screen's look too (`.route-page`, `.routes`, `.opponent`).
+- `code/python/hooks.py`: functions `on_content_loaded(content)` and `on_cards_installed(game)`, and
+  `on_routes(run, rng)` after each "choose your next opponent" screen is made: change `run["routes"]` (the opponent
+  ids), `run["route_rewards"]` (`{"<id>": {"key", "label", "pack", "relic"}}`), `run["revealed_opponents"]` and
+  `run["route_curses"]` as you like.
 - `code/python/commands.py`: the mod's own commands, for screens and modes of its own. `api.command('mod:<mod id>:<name>',
   value)` calls `dispatch(name, value, save)` there and resolves to what it returns.
   `save.read(default)` and `save.write(data)` keep one JSON file of the mod's own, `saves/mod-<mod id>.json`, at most

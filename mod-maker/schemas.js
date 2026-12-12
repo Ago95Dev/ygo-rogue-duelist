@@ -43,6 +43,10 @@ const packs=()=>[...game.packs.map(p=>[p.id,`${p.name} (${p.id})`]),...(mine('pa
 const characters=()=>[...game.characters.map(c=>[String(c.id),`${c.name} (${c.id})`]),...(mine('characters.json').add||[]).filter(c=>c.key).map(c=>[c.key,`${c.name||c.key} (this mod)`])];
 const opponents=()=>[...game.opponents.map(c=>[String(c.id),`${c.name} (${c.id})`]),...(mine('characters.json').add||[]).filter(c=>c.key&&c.opponent).map(c=>[c.key,`${c.name||c.key} (this mod)`])];
 const relics=()=>relicOptions();
+// The shop boost categories an opponent can give (the game's, then the mod's own from weights.json).
+const shopCategoryOptions=()=>{const own=Object.entries(mine('weights.json').shop_categories||{}).filter(([k])=>!(game.shop?.categories||[]).some(c=>c.key===k));return [...(game.shop?.categories||[]).map(c=>[c.key,c.name]),...own.map(([k,c])=>[k,`${c?.name||k} (this mod)`])]};
+// run.json duels "fill": false offers only the opponents named; left out, random ones fill the screen.
+const fillField={key:'fill',label:'Other opponents',type:'custom',narrow:true,render:obj=>{const s=el('select',{},el('option',{value:'',text:'Random ones fill up'}),el('option',{value:'false',text:'Only the named ones'}));s.value=obj.fill===false?'false':'';s.onchange=()=>{if(s.value)obj.fill=false;else delete obj.fill;changed()};return el('div',{class:'field'},el('label',{text:'Other opponents'}),s)}};
 // The mod's own menus (Menus page), to pick instead of typing a menu ID (UX pass, Dec 10).
 const menuIds=()=>Object.entries(project.files['menus.json']?.menus||{}).map(([k,m])=>[k,m?.title?`${m.title} (${k})`:k]);
 // Opponent decks by name (data/decks/index.json keys): "Tea Gardner · Tier 1", grouped by tier; tutorial-N are the
@@ -129,7 +133,16 @@ const CONDITIONS=[
 let formOf=null;
 export function setForm(f){formOf=f}
 const group=(title,make,iconName)=>(obj,rerender,key)=>{const box=el('fieldset',{class:'list group'},el('div',{class:'list-head'},el('strong',{text:title})));obj[key]??={};box.append(formOf(make(obj),obj[key],rerender));return box};
-const ifFields={key:'if',label:'Only when',type:'custom',render:(obj,rerender)=>group('Only when (empty: always)',()=>CONDITIONS)(obj,rerender,'if')};
+// The card that dealt the final blow of the duel won (duel_won / boss_won; user, Dec 12: "if a player used blue eyes to
+// deal the final blow, the next opponent is kisara").
+const pickBool=(key,label,blank,yes,no)=>({key,label,type:'custom',narrow:true,render:obj=>{const s=el('select',{},el('option',{value:'',text:blank}),el('option',{value:'true',text:yes}),el('option',{value:'false',text:no}));s.value=obj[key]===undefined?'':String(obj[key]);s.onchange=()=>{if(s.value==='')delete obj[key];else obj[key]=s.value==='true';changed()};return el('div',{class:'field'},el('label',{text:label}),s)}});
+const FINAL_BLOW={key:'final_blow',type:'custom',render:(obj,rerender)=>group('The final blow was dealt by',()=>[
+ {key:'card',label:'This card',type:'text',list:'dl-cards',numeric:true},
+ {key:'race',label:'or a monster of this Type',type:'select',empty:'Any',options:RACES},
+ {key:'attribute',label:'and Attribute',type:'select',empty:'Any',options:ATTRIBUTES},
+ {key:'archetype',label:'and archetype',type:'text',placeholder:'Blue-Eyes'},
+ pickBool('battle','How','By battle or an effect','By battle','By an effect')])(obj,rerender,'final_blow')};
+const ifFields={key:'if',label:'Only when',type:'custom',render:(obj,rerender)=>group('Only when (empty: always)',()=>['duel_won','boss_won'].includes(obj.when)?[...CONDITIONS,FINAL_BLOW]:CONDITIONS)(obj,rerender,'if')};
 
 const WHEN=[['run_start','A run starts'],['duel_start','A duel starts'],['duel_won','A duel is won'],['duel_lost','A duel is lost'],['boss_won','A boss is beaten'],['run_won','A run is won'],['run_lost','A run is lost'],...PLUS.moments];
 const RULE_LUA=()=>'-- Runs at the start of the duels this rule applies to.\n-- Player 0 is the player, 1 the opponent.\nDuel.Recover(0,500,REASON_EFFECT)\n';
@@ -242,7 +255,10 @@ const doFields=when=>[
    {key:'atk',label:'Your monsters gain ATK',type:'number'},{key:'def',label:'Your monsters gain DEF',type:'number'},{key:'enemy_atk',label:'Opponent monsters gain ATK',type:'number'},{key:'enemy_def',label:'Opponent monsters gain DEF',type:'number'},
    {key:'master_rule',label:'Master Rule',type:'select',numeric:true,options:[[1,'Master Rule 1 (the game\'s)'],[2,'Master Rule 2']]},
    {key:'lua',label:'Lua for this rule (code)',type:'code',pathKey:'lua',newPath:ruleLuaPath,template:RULE_LUA,placeholder:'rules/storm.lua',hint:'Runs at the start of each duel this rule applies to. Paste an EDOPro Lua snippet.'}]:[]),
- ...(['duel_won','duel_lost','boss_won'].includes(when)?[amount('coins','Coins'),{key:'heal',label:'Heal LP',type:'number'},amount('lp','Life points')]:[]),
+ ...(['duel_won','duel_lost','boss_won'].includes(when)?[amount('coins','Coins'),{key:'heal',label:'Heal LP',type:'number'},amount('lp','Life points'),
+   {key:'next_opponent',type:'custom',render:(obj,rerender)=>group('Put on the next opponent screen',()=>[
+    {key:'opponents',label:'These opponents',type:'chips',options:opponents,addLabel:'Add an opponent…'},
+    {key:'only',label:'Only them (no other opponents)',type:'bool',hint:'On a boss duel they replace the boss.'}])(obj,rerender,'next_opponent')}]:[]),
  ...PLUS.ruleRewards(when),
  {key:'count',label:'Add 1 to the counter',type:'text',placeholder:'bosses_beaten',hint:'Achievements and unlocks read it as mod:<name>.'},
  {key:'python',label:when==='duel_start'?'Python for this rule, before the duel (code)':'Python for this rule (code)',type:'code',pathKey:'python',ext:'.py',newPath:rulePyPath,template:rulePy(when),placeholder:'rules/my-rule.py',
@@ -707,7 +723,7 @@ const playableAsOpponents={key:'_asOpp',type:'custom',render:(obj,rerender)=>{
  return box}};
 
 // ---- Mod code ---------------------------------------------------------------------------------------------------------
-export const TEMPLATES={'code/main.js':"export default function start(api) {\n  api.on('ready', () => api.showText(`${api.mod.name} is on`, 3));\n}\n",'code/python/hooks.py':'def on_content_loaded(content):\n    pass\n','ui/style.css':'/* Styles added to every screen */\n.title-version { color: #bcdff6; }\n','code/lua/global.lua':'-- Runs in every duel.\n','code/deck-builder.js':"// The deck builder screen (\"Build your deck\"). This file gets only db: buttons, sorts, tabs and sections there.\nexport default function deckBuilder(db) {\n  // A Sort option. a and b are cards (Guide > Code); below 0 puts a first.\n  db.addSort({ id: 'atk-low', label: 'ATK (lowest)', compare: (a, b) => a.atk - b.atk });\n\n  // A tab beside All, Monster, Spell, Trap and Extra Deck: the cards filter() keeps.\n  db.addTab({ id: 'level-4', label: 'Level 4 or lower', filter: card => card.kind === 'Monster' && !card.extra && card.level <= 4 });\n\n  // A button in the filter row.\n  db.addButton({\n    id: 'add-dragons', label: '+ Dragons', title: 'Put every Dragon in the deck',\n    onClick: async ctx => {\n      if (ctx.readOnly) return ctx.toast('This deck is read-only.');\n      for (const card of ctx.cards()) if (card.race === 'Dragon' && !card.inDeck) await ctx.add(card.index);\n    },\n  });\n\n  // A section above the filters ('top') or below the cards ('bottom'), drawn again after every change to the deck.\n  db.addSection({\n    id: 'curve', title: 'Level curve', where: 'top',\n    render: (root, ctx) => {\n      const count = {};\n      for (const card of ctx.deck()) if (card.kind === 'Monster' && !card.extra) count[card.level] = (count[card.level] || 0) + 1;\n      root.textContent = Object.keys(count).sort((a, b) => a - b).map(level => `Level ${level}: ${count[level]}`).join(' \u00b7 ') || 'No monsters yet.';\n    },\n  });\n}\n"};
+export const TEMPLATES={'code/main.js':"export default function start(api) {\n  api.on('ready', () => api.showText(`${api.mod.name} is on`, 3));\n}\n",'code/python/hooks.py':'def on_content_loaded(content):\n    pass\n','ui/style.css':'/* Styles added to every screen */\n.title-version { color: #bcdff6; }\n','code/lua/global.lua':'-- Runs in every duel.\n','code/opponent-select.js':"// The \"choose your next opponent\" screen. This file gets only screen: its look and what picking does (Guide > Code).\nexport default function opponentSelect(screen) {\n  // A line on each opponent's card. A hidden opponent's name is given too: show it only when revealed is true.\n  screen.decorate({\n    id: 'pack-line',\n    card: (el, opponent) => {\n      const line = document.createElement('small');\n      line.textContent = opponent.revealed ? `${opponent.name} · ${opponent.reward.packName}` : 'Unknown opponent';\n      el.append(line);\n    },\n  });\n\n  // A panel above the opponents ('top') or below them ('bottom').\n  screen.addSection({\n    id: 'scout', title: 'Scout report', where: 'top',\n    render: (root, ctx) => {\n      const list = ctx.opponents();\n      root.textContent = `Duel ${ctx.run.duel}: ${list.filter(o => o.revealed).length} of ${list.length} opponents known.`;\n    },\n  });\n\n  // A button under the opponents: duel a random one.\n  screen.addButton({\n    id: 'random', label: 'Random opponent',\n    onClick: ctx => {\n      const list = ctx.opponents();\n      ctx.choose(list[Math.floor(Math.random() * list.length)].id);\n    },\n  });\n\n  // Runs when the player picks an opponent; return false to stay on the screen.\n  screen.onChoose({ id: 'good-luck', choose: (opponent, ctx) => { ctx.toast(`Good luck against ${opponent.name}!`); return true; } });\n\n  // Draw the whole screen yourself (take out the two slashes):\n  // screen.replace({ id: 'list', render: (root, ctx) => {\n  //   for (const o of ctx.opponents()) {\n  //     const b = document.createElement('button');\n  //     b.textContent = o.revealed ? o.name : '???';\n  //     b.onclick = () => ctx.choose(o.id);\n  //     root.append(b);\n  //   }\n  // } });\n}\n",'code/deck-builder.js':"// The deck builder screen (\"Build your deck\"). This file gets only db: buttons, sorts, tabs and sections there.\nexport default function deckBuilder(db) {\n  // A Sort option. a and b are cards (Guide > Code); below 0 puts a first.\n  db.addSort({ id: 'atk-low', label: 'ATK (lowest)', compare: (a, b) => a.atk - b.atk });\n\n  // A tab beside All, Monster, Spell, Trap and Extra Deck: the cards filter() keeps.\n  db.addTab({ id: 'level-4', label: 'Level 4 or lower', filter: card => card.kind === 'Monster' && !card.extra && card.level <= 4 });\n\n  // A button in the filter row.\n  db.addButton({\n    id: 'add-dragons', label: '+ Dragons', title: 'Put every Dragon in the deck',\n    onClick: async ctx => {\n      if (ctx.readOnly) return ctx.toast('This deck is read-only.');\n      for (const card of ctx.cards()) if (card.race === 'Dragon' && !card.inDeck) await ctx.add(card.index);\n    },\n  });\n\n  // A section above the filters ('top') or below the cards ('bottom'), drawn again after every change to the deck.\n  db.addSection({\n    id: 'curve', title: 'Level curve', where: 'top',\n    render: (root, ctx) => {\n      const count = {};\n      for (const card of ctx.deck()) if (card.kind === 'Monster' && !card.extra) count[card.level] = (count[card.level] || 0) + 1;\n      root.textContent = Object.keys(count).sort((a, b) => a - b).map(level => `Level ${level}: ${count[level]}`).join(' \u00b7 ') || 'No monsters yet.';\n    },\n  });\n}\n"};
 const fixedCode=(path,label,hint)=>({key:'_'+path,label,type:'code',path:()=>path,template:()=>TEMPLATES[path]||'',hint});
 
 // ---- The pages, in groups -----------------------------------------------------------------------------------------------
@@ -724,7 +740,8 @@ export const EDITORS=[
   {key:'requires',label:'Required mods (IDs)',type:'strings',hint:'Mods this mod needs. Players who turn this mod on get them turned on too, and they load before it. A required mod\'s ID is on its Mod info page.'},{key:'loadAfter',label:'Loads after these mods (IDs)',type:'strings'},
   {type:'section',label:'Code for the whole mod (optional)',icon:'code'},
   fixedCode('code/main.js','JavaScript: runs when the game starts','Can show texts, play sounds and react to events (Guide › Code).'),
-  fixedCode('code/deck-builder.js','JavaScript: the deck builder screen','Adds buttons, Sort options, tabs and sections to "Build your deck". The only screen code can change (Guide › Code).'),
+  fixedCode('code/deck-builder.js','JavaScript: the deck builder screen','Adds buttons, Sort options, tabs and sections to "Build your deck" (Guide › Code).'),
+  fixedCode('code/opponent-select.js','JavaScript: the next-opponent screen','Changes how "choose your next opponent" looks and what picking does: lines on the opponents, panels, buttons, a screen of your own (Guide › Code).'),
   fixedCode('code/python/hooks.py','Python: changes the run data','Hooks into the campaign (cards, relics, rewards).'),
   fixedCode('code/lua/global.lua','Lua: runs in every duel','EDOPro Lua, loaded at the start of every duel.')]},
  {id:'cards',title:'Cards',icon:'card',file:'cards/cards.json',studio:true},
@@ -836,8 +853,16 @@ export const EDITORS=[
  deckRulesEditor,
  {id:'run',title:'Run rules',icon:'rule',file:'run.json',fields:[
   {key:'rules',label:'Rules',type:'list',itemLabel:'Rule',addLabel:'Add a rule',make:()=>({when:'duel_start',if:{},do:{}}),fields:RULE,title:r=>WHEN.find(w=>w[0]===r.when)?.[1]||'Rule',itemIcon:'rule'},
-  {key:'duels',label:'Who comes in which duel',type:'map',keyLabel:'Duel',keyOptions:()=>[...[1,2,3,4,5,6,7,8,9].map(n=>[String(n),`Duel ${n}`]),['boss','Boss duel']],addLabel:'Pick a duel',fields:[
+  {key:'duels',label:'Who comes in which duel',type:'map',keyLabel:'Duel',keyOptions:()=>[['all','Every duel'],...[1,2,3,4,5,6,7,8,9].map(n=>[String(n),`Duel ${n}`]),['boss','Boss duel']],addLabel:'Pick a duel',fields:[
    {key:'opponents',label:'Only these opponents',type:'chips',options:opponents,addLabel:'Add an opponent…',empty:'Any'},{key:'add',label:'Add',type:'chips',options:opponents,addLabel:'Add an opponent…'},{key:'remove',label:'Remove',type:'chips',options:opponents,addLabel:'Take out an opponent…'},
+   // The next-opponent screen (user, Dec 12): how many, always revealed, only the named ones, fixed rewards.
+   {key:'count',label:'Opponents on the screen (1-8)',type:'number',min:1,max:8,hint:'The game shows 5. A boss duel keeps its one boss.'},
+   {key:'reveal',label:'Always revealed',type:'bool',hint:'Every opponent is shown without paying to reveal them.'},
+   fillField,
+   {key:'rewards',label:'Fixed rewards',type:'map',keyLabel:'Opponent',keyOptions:opponents,addLabel:'Fix an opponent\'s rewards',fields:[
+    {key:'category',label:'Shop boost (category)',type:'select',empty:'Random',options:shopCategoryOptions},
+    {key:'pack',label:'Guaranteed pack',type:'select',empty:'Random',options:packs},
+    {key:'relic',label:'Guaranteed relic',type:'select',empty:'Random',options:()=>[['none','No relic'],...relics()]}]},
    {key:'decks',label:'Decks in this duel',type:'map',keyLabel:'Opponent',keyOptions:opponents,addLabel:'Give an opponent another deck',value:{label:'Deck',type:'select',options:()=>deckOptions()}}]}]},
  {id:'bosses',title:'Boss rules',icon:'boss',file:'bosses.json',rootMap:{keyLabel:'Opponent',keyOptions:opponents,addLabel:'Change a boss',title:()=>'',fields:[
   {key:'only_boss',label:'Only when they are the boss',type:'bool',wide:true},

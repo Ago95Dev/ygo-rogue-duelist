@@ -342,10 +342,12 @@ def install(g):
   choices=[i for i in choices if i in eligible]
   defeated=set(run.get('defeated_opponents',[]))|set(avoid)
   choices=[i for i in choices if i not in defeated and i!=run['character']]
-  # A mod mode's fixed opponent for this duel (modes.json "order") is offered alone (mod_modes.fixed_order).
-  if len(choices)<5 and not (choices and mod_modes.fixed_order(run)):
+  # A mod mode's fixed opponent for this duel (modes.json "order") is offered alone (mod_modes.fixed_order). A mod's
+  # run.json duels "count" sets how many the screen offers, and "fill": false offers only the opponents it names.
+  screen=mod_hooks.route_screen(run,boss);want=screen.get('count',5)
+  if len(choices)<want and not (choices and (mod_modes.fixed_order(run) or screen.get('fill') is False)):
    extra=[i for i in eligible if i not in defeated and i!=run['character'] and i not in choices]
-   choices+=rng.sample(extra,min(5-len(choices),len(extra)))
+   choices+=rng.sample(extra,min(want-len(choices),len(extra)))
   if not choices:choices=[i for i in eligible if i not in defeated and i!=run['character']]
   if not choices and avoid:return route_choices(run,rng)
   if not choices:raise ValueError('All eligible opponents in this journey have been defeated.')
@@ -355,20 +357,29 @@ def install(g):
   # Next boss preview (2026-11-15): the stretch's boss is rolled when it starts and used when its round arrives.
   import boss_preview
   plan=boss_preview.planned(run) if boss else boss_preview.ensure_opponent(run,rng,route_choices)
-  if boss and plan and not exclude:run['routes']=[plan['opponent']]
+  # Mods (user, Dec 12): the screen's count, reveal and fixed rewards (run.json duels), and the opponents a rule's
+  # "next_opponent" put on this screen (e.g. Kisara after a Blue-Eyes final blow); those replace a planned boss.
+  import mod_hooks
+  screen=mod_hooks.route_screen(run,boss);forced=[] if exclude else _forced_opponents(run)
+  if boss and plan and not exclude and not forced:run['routes']=[plan['opponent']]
   else:
-   choices=route_choices(run,rng,avoid=(plan['opponent'],) if plan and not boss else ())
+   choices=route_choices(run,rng,avoid=(plan['opponent'],) if plan and not boss and not forced else ())
    alternatives=[i for i in choices if i not in exclude]
    if exclude:
     if not alternatives:raise ValueError('No different eligible opponent remains. Your coins were not spent.')
     choices=alternatives
-   run['routes']=rng.sample(choices,min(1 if boss else 5,len(choices)))
+   run['routes']=rng.sample(choices,min(1 if boss else screen.get('count',5),len(choices)))
+  if forced:
+   only=boss or (mod_hooks.next_opponents(run) or {}).get('only')
+   run['routes']=(forced if only else (forced+[i for i in run['routes'] if i not in forced])[:max(len(forced),screen.get('count',5))])[:max(1,len(forced)) if boss else None]
+   run.pop('mod_next_opponents',None)
   run['opponent']=run['routes'][0]
   if tutorial:run['tutorial_variants']={str(i):TUTORIAL_OPPONENTS[i] for i in run['routes']}
   else:run.pop('tutorial_variants',None)
   import fallen_collectors
   fallen_collectors.add_route(run,rng)
   run['route_rewards']=shop_rewards.route_rewards(run['routes'],rng,storage.profile(),run)
+  mod_hooks.apply_route_rewards(run,screen)
   count=min(3,(rd+1)//BOSS_EVERY)+mod_modes.loop_curses(run)
   from feedback_update import draw_curses
   if run.get('challenge_level',0)>=6:count=1
@@ -376,7 +387,7 @@ def install(g):
   draw_routes=bool(boss or (rd==0 and not run.get('loop') and run.get('challenge_level',0)>=6))
   distinct_opening=bool(rd==0 and not run.get('loop') and run.get('challenge_level',0)>=6)
   choices=[]
-  if boss and plan and not exclude and boss_preview.fits(run,plan.get('curses')):choices=[list(plan['curses'])]
+  if boss and plan and not exclude and run['routes']==[plan['opponent']] and boss_preview.fits(run,plan.get('curses')):choices=[list(plan['curses'])]
   elif draw_routes:
    for opponent in run['routes']:
     blocked=list(run.get('persistent_curses',[]))
@@ -388,7 +399,20 @@ def install(g):
   if boss:boss_preview.record(run)
   else:boss_preview.ensure_curses(run,rng,boss_curse_block)
   run['reward_rules']=5
-  run['revealed_opponents']=[]
+  run['revealed_opponents']=list(run['routes']) if screen.get('reveal') else []
+  # A trusted mod's code/python/hooks.py on_routes(run, rng): change the screen's opponents, rewards and reveals.
+  mod_hooks.run('routes',run=run,rng=rng)
+ # Opponents a mod rule put on the next screen (mod_hooks.set_next_opponents): never the player's own duelist or a
+ # beaten opponent; any duelist with a deck, whatever the tier, since the mod asked for that one.
+ def _forced_opponents(run):
+  import mod_hooks
+  forced=mod_hooks.next_opponents(run)
+  if not forced:return []
+  known=set(GAME_DECKS)|set(TIER_EXCLUSIVE_OPPONENTS)|set(UC_OPPONENTS)|set(TUTORIAL_OPPONENTS)
+  defeated=set(run.get('defeated_opponents',[]))
+  out=[i for i in forced['opponents'] if i in known and i not in defeated and i!=run['character']]
+  if not out:run.pop('mod_next_opponents',None)
+  return out
  def new_run(index,rng=random,level=0,variant=0,easy=False,mode=None):
   # A mod mode (modes.json, mod_modes.py) picked beside Normal and Easy: "easy" is Easy; a mode may fix the level.
   modded_easy,mode=mod_modes.check_new(mode);easy=easy or modded_easy
@@ -836,7 +860,10 @@ def install(g):
   import character_progression
   character_progression.duel(g,run,result,won,boss)
   import mod_hooks
-  mod_hooks.duel_ended(run,won,boss,duel_number,duel_opponent,rng)
+  # The card that dealt the final blow (duel.js finalBlow), for mods' "final_blow" condition; the last one counts.
+  blows=[e for e in result.get('events',[]) if isinstance(e,dict) and e.get('kind')=='final_blow'] if won else []
+  final_blow=dict(card=int(blows[-1].get('card') or 0) or None,battle=bool(blows[-1].get('battle'))) if blows else None
+  mod_hooks.duel_ended(run,won,boss,duel_number,duel_opponent,rng,final_blow=final_blow)
   run['ritual_scar_count']=run.get('ritual_scar_count',0)+sum(e.get('kind')=='ritual_scar' for e in result.get('events',[]))
   run['last_rewards']={};run['last_gold']=0;run['last_reward_notes']={}
   run['last_boss_heal']=0
@@ -881,7 +908,7 @@ def install(g):
    run['lp']=max(run['lp'],min(cap,run['lp']+heal))
    if ar.has(run,'chalice') and overflow>=100:
     coins=3*(overflow//100);run['gold']+=coins;run['last_gold']=run.get('last_gold',0)+coins;run['last_rewards']['Silver Chalice']=run['last_rewards'].get('Silver Chalice',0)+coins
-    # coins_earned counts these with last_gold at the end of finish_duel.
+    stats=run.setdefault('stats',{});stats['coins_earned']=stats.get('coins_earned',0)+coins
    for _ in range(int(amount(run,'reward_card')) if defeated_deck and not copies_deck(run) and not CHARACTERS[run['character']].get('engine_deck') else 0):
     bonus=rng.choice(defeated_deck);run['pool'].append(bonus);run['last_reward_cards'].append(bonus)
    for _ in range(2*ar.copies(run,'cursed_collectors_burden') if defeated_deck else 0):

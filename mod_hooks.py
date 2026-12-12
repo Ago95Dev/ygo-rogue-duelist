@@ -1112,6 +1112,17 @@ def _holds(rule, run, ctx, rng):
         return False
     if 'relic' in cond and cond['relic'] not in run.get('artifacts', []):
         return False
+    # The card that dealt the final blow of the duel just won (duel_won / boss_won; duel.js "final_blow").
+    # The Mod Maker leaves an empty {} when nothing is filled in: no condition then.
+    spec = cond.get('final_blow')
+    if isinstance(spec, dict):
+        spec = {k: v for k, v in spec.items() if v not in (None, '', [])}
+    if spec not in (None, '', [], {}):
+        blow = ctx.get('final_blow') or {}
+        if 'battle' in (spec if isinstance(spec, dict) else {}) and bool(spec['battle']) != bool(blow.get('battle')):
+            return False
+        if not _card_matches(spec, blow.get('card')):
+            return False
     if 'mode' in cond:  # "normal", "easy" or a mod mode's id (mod_modes.py)
         import mod_modes
         if not mod_modes.matches(cond['mode'], run):
@@ -1260,9 +1271,10 @@ def master_rule(run):
     return chosen
 
 
-def duel_ended(run, won, boss, duel_number, opponent, rng=None):
-    """finish_duel: coins, healing, LP and counters of duel_won / duel_lost / boss_won rules."""
-    ctx = dict(duel=duel_number, boss=boss, opponent=opponent)
+def duel_ended(run, won, boss, duel_number, opponent, rng=None, final_blow=None):
+    """finish_duel: coins, healing, LP and counters of duel_won / duel_lost / boss_won rules. final_blow: the card that
+    dealt the last damage ({"card": id, "battle": bool}), for the "final_blow" condition."""
+    ctx = dict(duel=duel_number, boss=boss, opponent=opponent, final_blow=final_blow)
     whens = ['duel_won'] + (['boss_won'] if boss else []) if won else ['duel_lost']
     for when in whens:
         relic_moment(run, when, rng)
@@ -1279,6 +1291,8 @@ def duel_ended(run, won, boss, duel_number, opponent, rng=None):
             if do.get('count'):
                 counts = run.setdefault('mod_counts', {})
                 counts[str(do['count'])] = counts.get(str(do['count']), 0) + 1
+            if do.get('next_opponent'):
+                set_next_opponents(run, do['next_opponent'], rule.get('mod', ''))
             if do.keys() & {'relic', 'relics', 'relic_choice', 'cards', 'pack', 'curse', 'remove_relic', 'remove_card', 'random_cards', 'var'}:
                 import mod_events  # rewards (user 2026-12-09): a relic, cards, a pack, a curse for the next boss...
                 mod_events.apply_rewards(run, do, rng, skip=('coins', 'heal'), mod=rule.get('mod', ''))
@@ -1304,6 +1318,8 @@ def route_override(run, choices, boss):
     if not enabled():
         return choices
     duels = _rule_files()['duels']
+    for spec in duels.get('all', []):
+        choices = _route_spec(spec, choices)
     for spec in duels.get('boss', []) if boss else []:
         choices = _route_spec(spec, choices)
     for spec in duels.get(str(int(run.get('round', 0)) + 1), []):
@@ -1320,13 +1336,140 @@ def _route_spec(spec, choices):
     return [i for i in choices if i not in gone]
 
 
+# ---- The "choose your next opponent" screen (user, Dec 12: "always revealing, changing the number of opponents that can
+# show up in it but also deciding exactly who can show during which duel and giving an option to tie that to an event
+# as well. For example if a player used blue eyes to deal the final blow, the next opponent is kisara guaranteed", and
+# "the card categories packs and relics that are guaranteed with each opponent ... allow players to hardcode it").
+# run.json "duels" ("1"-"9", "boss", "all" for every duel) also take:
+#   "count": how many opponents the screen offers (1-8; ordinary duels, a boss duel keeps its one boss)
+#   "reveal": true, every opponent is shown without paying to reveal them
+#   "fill": false, only the opponents the mod names: no random ones are added up to the screen's count
+#   "rewards": {"<opponent>": {"category": key or name, "pack": id, "relic": key or "none"}} for that opponent
+# A rule's do "next_opponent" (ref, list, or {"opponents": [...], "only": true}) puts them on the next screen.
+# code/python/hooks.py on_routes(run, rng) runs after the screen is made: change run["routes"], "route_rewards",
+# "revealed_opponents" and "route_curses" as you like.
+ROUTE_COUNT_MAX = 8
+
+
+def route_screen(run, boss):
+    """This duel's screen settings from the mods' run.json duels ("all", then "boss", then the duel's own)."""
+    out = {}
+    if not enabled():
+        return out
+    duels = _rule_files()['duels']
+    for key in ['all'] + (['boss'] if boss else []) + [str(int(run.get('round', 0)) + 1)]:
+        for spec in duels.get(key, []):
+            if 'count' in spec:
+                try:
+                    out['count'] = max(1, min(ROUTE_COUNT_MAX, int(spec['count'])))
+                except (TypeError, ValueError):
+                    problems.append(f'{spec.get("mod")}: duels "{key}" count must be a number from 1 to {ROUTE_COUNT_MAX}')
+            for flag in ('reveal', 'fill'):
+                if flag in spec:
+                    out[flag] = bool(spec[flag])
+            if isinstance(spec.get('rewards'), dict):
+                for ref, reward in spec['rewards'].items():
+                    if isinstance(reward, dict) and _ref_id(ref) is not None:
+                        out.setdefault('rewards', {})[_ref_id(ref)] = dict(out.get('rewards', {}).get(_ref_id(ref), {}), **reward, mod=spec.get('mod'))
+    return out
+
+
+def next_opponents(run):
+    """The opponents a rule put on the next screen (do "next_opponent"): {"opponents": [ids], "only": bool} or None."""
+    forced = run.get('mod_next_opponents')
+    if not isinstance(forced, dict) or not forced.get('opponents'):
+        return None
+    return forced
+
+
+def set_next_opponents(run, value, mod=''):
+    """A rule's do "next_opponent": an opponent (id or key), a list, or {"opponents": [...], "only": true}."""
+    spec = value if isinstance(value, dict) else {'opponents': value}
+    refs = spec.get('opponents', [])
+    ids = []
+    for ref in refs if isinstance(refs, list) else [refs]:
+        i = _ref_id(ref)
+        if i is None:
+            problems.append(f'{mod}: next_opponent names "{ref}", which is no duelist')
+        elif i not in ids:
+            ids.append(i)
+    if ids:
+        old = next_opponents(run) or {'opponents': []}
+        run['mod_next_opponents'] = {'opponents': old['opponents'] + [i for i in ids if i not in old['opponents']],
+                                     'only': bool(spec.get('only') or old.get('only'))}
+
+
+def apply_route_rewards(run, screen):
+    """The rewards a mod fixes for an opponent on this screen: its shop category, guaranteed pack and relic."""
+    fixed = screen.get('rewards') or {}
+    if not fixed:
+        return
+    import content
+    import shop_rewards
+    labels = {v.lower(): k for k, v in shop_rewards.LABELS.items()}
+    packs = {p['id'] for p in content.PACKS}
+    for opponent in run.get('routes') or []:
+        spec = fixed.get(opponent)
+        if not spec:
+            continue
+        mod, reward = spec.get('mod') or '', dict((run.get('route_rewards') or {}).get(str(opponent)) or {})
+        if spec.get('category'):
+            key = spec['category'] if spec['category'] in shop_rewards.LABELS else labels.get(str(spec['category']).lower())
+            if key:
+                reward.update(key=key, label=shop_rewards.LABELS[key])
+            else:
+                problems.append(f'{mod}: the shop category "{spec["category"]}" does not exist')
+        if spec.get('pack'):
+            if spec['pack'] in packs:
+                reward['pack'] = spec['pack']
+            else:
+                problems.append(f'{mod}: the pack "{spec["pack"]}" does not exist')
+        if 'relic' in spec:
+            if spec['relic'] in (None, '', 'none'):
+                reward.pop('relic', None)
+            elif spec['relic'] in content.ARTIFACTS:
+                reward['relic'] = spec['relic']
+            else:
+                problems.append(f'{mod}: the relic "{spec["relic"]}" does not exist')
+        run.setdefault('route_rewards', {})[str(opponent)] = reward
+
+
+def _card_matches(spec, code):
+    """A final_blow condition: a card (id or exact name), a list of them, or {"card", "race", "attribute",
+    "archetype", "battle"} (all given must hold; battle true: by battle damage, false: by an effect)."""
+    if code is None:
+        return False
+    import campaign as g
+    card = g.BY_ID.get(int(code)) or {}
+    if not isinstance(spec, dict):
+        spec = {'card': spec}
+    if spec.get('card') not in (None, '', []):
+        import mod_events
+        if int(code) not in mod_events._card_ids(spec['card'], '', 'the final blow card'):
+            return False
+    for key in ('race', 'attribute'):
+        wanted = spec.get(key)
+        if wanted and str(card.get(key) or '').lower() not in [str(w).lower() for w in (wanted if isinstance(wanted, list) else [wanted])]:
+            return False
+    if spec.get('archetype'):
+        import mod_relic_blocks
+        names, codes = mod_relic_blocks.archetypes(), (card.get('data') or {}).get('setcodes') or []
+        wanted = [names.get(str(a), a) for a in (spec['archetype'] if isinstance(spec['archetype'], list) else [spec['archetype']])]
+
+        def in_set(s, w):
+            return isinstance(w, int) and (s & 0xfff) == (w & 0xfff) and (s & w) == w
+        if not any(in_set(int(s), w) for s in codes for w in wanted):
+            return False
+    return True
+
+
 def deck_override(round_index, opponent):
     """content.opponent_record: the deck a mod gives this opponent in this duel (duels.<n>.decks.<opponent>)."""
     if not enabled():
         return None
     decks = _rule_files()['decks']
     for ref in (str(opponent),) + tuple(k for k, v in CHARACTER_KEYS.items() if v == opponent):
-        deck = decks.get((str(round_index + 1), ref))
+        deck = decks.get((str(round_index + 1), ref)) or decks.get(('all', ref))
         if deck:
             return deck
     return None

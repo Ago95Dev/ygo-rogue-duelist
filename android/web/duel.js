@@ -396,6 +396,10 @@ export class MobileDuel extends DuelEngine {
   // How far the final blow went past the opponent's remaining LP (Overkill Bounty, approved_relics.rewards).
   if(m.type===M.DAMAGE&&m.player===1&&this.lp[1]>0&&m.amount>this.lp[1])this.events.push({kind:'overkill',amount:m.amount-this.lp[1]});
   if(m.type===M.DAMAGE&&m.player===1&&m.amount>0&&m.amount===this.lp[1]){this.events.push({kind:'exact_lethal'});this.visuals.push({kind:'lethal-hit',player:m.player});}
+  // The card that dealt the opponent's final blow, for mods' "final_blow" condition (mod_hooks.py, user Dec 12: "if a player
+  // used blue eyes to deal the final blow, the next opponent is kisara"): in battle, the player's monster in it; else the
+  // effect resolving. Taken back with exact_lethal when the LP comes back (below).
+  if(blowToZero&&m.player===1)this.events.push(this.finalBlow());
   if(m.type===M.TOSS_DICE)this.visuals.push({kind:'dice',results:m.results,player:m.player});
   // Time Wizard's toss is shown as its roulette wheel (time-wizard-wheel.js); the result is the same coin.
   // The last coin toss and coin call, for Second Coin Toss's redo choice (smart.coinRedo).
@@ -442,7 +446,7 @@ export class MobileDuel extends DuelEngine {
   if(m.type===M.RECOVER&&m.player===0)add('recover',{amount:m.amount});
   if(m.type===M.DRAW&&m.player===0)add('draw',{amount:m.drawn?.length??m.cards?.length??m.count??1});
   if(m.type===M.SET&&m.controller===0)add('set',{card:m.code});
-  if(blowToZero)(this.zeroBlows??=[null,null])[m.player]={events:this.events.slice(blowEvents).filter(x=>x.kind==='exact_lethal'||x.kind==='overkill'),visuals:this.visuals.slice(blowVisuals).filter(v=>v.kind==='lethal-hit'||v.kind==='lp')};
+  if(blowToZero)(this.zeroBlows??=[null,null])[m.player]={events:this.events.slice(blowEvents).filter(x=>x.kind==='exact_lethal'||x.kind==='overkill'||x.kind==='final_blow'),visuals:this.visuals.slice(blowVisuals).filter(v=>v.kind==='lethal-hit'||v.kind==='lp')};
   // That player is back above 0 LP (Phoenix Feather's Duel.SetLP, or any gain at 0): the blow did not end the duel.
   // this.lp is still the LP before this message here (engine.advance applies it after onMessage).
   const blow=this.zeroBlows?.[m.player];
@@ -509,6 +513,11 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
  summary(){return [...this.events,sleeveMetricsEvent(this),{kind:'duel_metrics',grave_monsters:this.query(0,L.GRAVE).filter(c=>c&&(this.data[c.code]?.type&1)).length,...this.peak,banished_count:this.core.duelQueryCount(this.h,0,L.REMOVED)+this.core.duelQueryCount(this.h,1,L.REMOVED)}]}
  // Engine queries cross the WASM boundary and allocate card records. A decision
  // sees an immutable board; share each zone read only until auto() returns.
+ finalBlow(){
+  const a=this.attackCard,t=this.attackTarget;
+  if(this.inDamageStep&&a&&!this.chainedSinceAttack&&!this.effect){const mine=a.controller===0?a:t?.controller===0?t:null,code=mine?this.query(0,L.MZONE)[mine.sequence]?.code:0;if(code)return {kind:'final_blow',card:code,battle:true}}
+  return {kind:'final_blow',card:this.resolvingChain||this.effect?.code||this.resolutionSource||0,battle:false};
+ }
  query(player,location){
   const key=player+':'+location;
   if(this.decisionQueries?.has(key))return this.decisionQueries.get(key);

@@ -30,7 +30,7 @@ const BOOTING='ygo-mods-booting',params=new URLSearchParams(globalThis.location?
 class LazyURLs extends Map{
  get(path){const v=super.get(path);if(!v||typeof v!=='object')return v;const url=URL.createObjectURL(v.data instanceof Blob&&v.data.type===v.type?v.data:new Blob([v.data],{type:v.type}));super.set(path,url);return url}
 }
-const state={test:null,active:false,mods:[],problems:[],folder:[],skipped:null,hash:'',separateSave:false,saveKey:'save',assets:new LazyURLs(),cardArt:new Map(),js:[],deckJs:[],menuCode:new Map(),css:[],generatedScripts:{}};
+const state={test:null,active:false,mods:[],problems:[],folder:[],skipped:null,hash:'',separateSave:false,saveKey:'save',assets:new LazyURLs(),cardArt:new Map(),js:[],deckJs:[],routeJs:[],menuCode:new Map(),css:[],generatedScripts:{}};
 const decoder=new TextDecoder(),utf8=b=>decoder.decode(b).replace(/^﻿/,'');
 const ASSET=/^(assets|sound|textures)\//;
 const MIME={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',svg:'image/svg+xml',m4a:'audio/mp4',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',mp4:'video/mp4',webm:'video/webm',json:'application/json',css:'text/css'};
@@ -163,6 +163,8 @@ async function activate(enabled){
   else if(path==='code/main.js'&&mod.trusted)state.js.push({mod,url:URL.createObjectURL(new Blob([bytes],{type:'text/javascript'}))});
   // The deck builder's own code (mod-deck-builder.js): it gets only the deck builder's db, no other part of the game.
   else if(path==='code/deck-builder.js'&&mod.trusted)state.deckJs.push({mod,url:URL.createObjectURL(new Blob([bytes],{type:'text/javascript'}))});
+  // The next-opponent screen's own code (mod-opponent-select.js): it gets only that screen's API.
+  else if(path==='code/opponent-select.js'&&mod.trusted)state.routeJs.push({mod,url:URL.createObjectURL(new Blob([bytes],{type:'text/javascript'}))});
   else if(/^menus\/[\w-]+\.js$/.test(path)&&mod.trusted)state.menuCode.set(`${mod.id}:${path}`,URL.createObjectURL(new Blob([bytes],{type:'text/javascript'})));
  }
  // New languages (i18n/<code>.json with a "language" entry): listed in the language picker beside the game's own.
@@ -374,6 +376,8 @@ export async function startCodeMods({scoped,...api}){
 }
 // Trusted mods' code/deck-builder.js files, for mod-deck-builder.js startDeckBuilderMods.
 export const deckBuilderCode=()=>[...state.deckJs];
+// Trusted mods' code/opponent-select.js files, for mod-opponent-select.js startRouteScreenMods.
+export const routeScreenCode=()=>[...state.routeJs];
 export const addModProblems=list=>{state.problems.push(...list)};
 // Called once the title screen is up: the start finished, so mods load normally next time.
 export function bootFinished(){try{localStorage.removeItem(BOOTING)}catch{}if(state.test)reportTest(state.test,[...state.problems])}
