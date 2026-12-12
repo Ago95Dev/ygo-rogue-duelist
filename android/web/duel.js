@@ -132,6 +132,25 @@ export class MobileDuel extends DuelEngine {
   if(!(power(probe)<power(chosen)))return (this.expertTarget=target,r);
   return {...next,index:keep[next.index]};
  }
+ // The player's Straw Doll (Discord Dec 12, Liliana: the CPU does not play around it; user: "if the relic is in effect it
+ // should attack with it's weaker monster first and then the strong one"). It nullifies the first battle damage the player
+ // would take in our turn, once per turn: with only direct attacks left, the weakest planned attack goes first and uses it up.
+ strawDollProbeFirst(m,r){
+  const p=m.player,foe=1-p;
+  if(foe!==0||m.attacks.length<2||this.strawDollTurn===this.presentationDuel+':'+this.turn||!(this.aiModifiers?.activeRelics?.[foe]||[]).includes('straw_doll'))return r;
+  if(this.query(foe,L.MZONE).some(Boolean)||this.battleProtected?.[foe])return r;
+  const power=c=>{const live=this.query(p,L.MZONE)[c.sequence];return live?.attack??c.attack??0};
+  const target=this.expertTarget;let pick=r.index,left=m.attacks.map((_,i)=>i).filter(i=>i!==r.index);
+  // Only attacks the plan makes anyway: ask it again without each attacker it has picked.
+  while(left.length){
+   const next=this.chooseDecision({...m,attacks:left.map(i=>m.attacks[i])});
+   if(next?.action!==B.SELECT_BATTLE)break;
+   const i=left[next.index];left=left.filter(x=>x!==i);
+   if(power(m.attacks[i])>0&&power(m.attacks[i])<power(m.attacks[pick]))pick=i;
+  }
+  this.expertTarget=target;
+  return pick===r.index?r:{...r,index:pick};
+ }
  // The opponent's hand codes the CPU has seen through Ordeal, when they account for every card in it.
  ordealHand(side){const known=this.ordealKnown?.[side]||[];const n=this.query(side,L.HAND).filter(Boolean).length;return n&&known.length===n?known:null;}
  // Hand cards the other player has been shown (Paul McGregor deck review, 2026-11-28; a Discord player asked whether the
@@ -219,6 +238,8 @@ export class MobileDuel extends DuelEngine {
   // A mandatory effect names its card before the choice it asks for; the Battle Phase lock is named on a tap (prompt-sources.js).
   if(m.type===M.HINT&&m.hint_type===2){const code=forcedSourceCode(m.hint);if(code)this.visuals.push({kind:'forced-source',code,player:m.player});const lock=m.player===0&&battleLockState(m.hint);if(lock)this.battleLock=lock.kind?lock:null;}
   this.trackReborn(m);
+  // Straw Doll's hint: the player's once-per-turn battle damage shield is used up this turn (strawDollProbeFirst).
+  if(m.type===M.HINT&&m.hint_type===2&&this.aiModifiers?.relicFeedback?.[Number(m.hint)-1800000000]==='straw_doll')this.strawDollTurn=this.presentationDuel+':'+this.turn;
   // flag Dec 7 (05f83c7b2d): the cue says whose relic acted. Relic Mirror gives the CPU copies of the player's relics and their
   // hints go to player 1; the player's own Solemn relic used to flash (and count as spent) when the CPU's copy negated a card.
   if(m.type===M.HINT&&m.hint_type===2){const id=Number(m.hint)-1800000000,relic=this.aiModifiers?.relicFeedback?.[id];if(relic)this.visuals.push({kind:'relic',relic,player:m.player});const asking=this.aiModifiers?.relicFeedback?.[Number(m.hint)-1850000000];if(asking)this.visuals.push({kind:'relic-ask',relic:asking,player:m.player});}
@@ -568,6 +589,7 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
    // Their face-up Ordeal of a Traveler with one or two unseen cards in hand: send the weakest planned direct attack
    // first, so its reveal tells the stronger attacks what to call (user, 2026-11-10).
    if(m?.type===M.SELECT_BATTLECMD&&r?.action===B.SELECT_BATTLE)r=this.ordealProbeFirst(m,r);
+   if(m?.type===M.SELECT_BATTLECMD&&r?.action===B.SELECT_BATTLE)r=this.strawDollProbeFirst(m,r);
    // Kuriboh is worth more in the hand, where its discard stops lethal battle damage (Discord 2026-11-08: summoned at
    // 1100 LP beside Destiny Board, then pierced). It still comes out with Multiply ready.
    if(m?.type===M.SELECT_IDLECMD&&[I.SELECT_SUMMON,I.SELECT_MONSTER_SET].includes(r?.action)&&this.keptInHand(r.action===I.SELECT_SUMMON?m.summons[r.index]:m.monster_sets[r.index],m.player)){
