@@ -36,5 +36,7 @@ assert.equal(hasEasyClear(profile,4),false);assert.equal(hasReliclessClear(profi
 const ui=fs.readFileSync(new URL('./web/mobile.js',import.meta.url),'utf8'),css=fs.readFileSync(new URL('./web/mobile.css',import.meta.url),'utf8');
 assert.match(ui,/hasEasyClear\(state\.profile,i\)\?'<i class="easy-clear-flower"/,'portraits show the flower');
 assert.match(css,/\.easy-clear-flower\{[^}]*flower-cherry-blossom\.svg/,'the flower is the Fluent cherry blossom');
-assert.match(css,/\.relicless-clear-star~\.easy-clear-flower\{right:21px\}/,'it sits beside the Level -1 star');
+assert.match(css,/\.easy-clear-flower\{left:3%;/,'the flower sits top left, the Level -1 star top right');
+assert.match(css,/\.relicless-clear-star,\.character-select-page \.portrait \.easy-clear-flower\{[^}]*width:14%;min-width:8px;max-width:16px;[^}]*aspect-ratio:1/,'both badges scale with the portrait');
+assert.match(css,/\.relicless-clear-star\{right:3%;background:[^}]*url\("data:image\/svg\+xml/,'the star is an image so it can scale');
 console.log('easy run card: ok');

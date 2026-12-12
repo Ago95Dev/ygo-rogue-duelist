@@ -2098,11 +2098,13 @@ button.navigation-icon-button>.navigation-icon{display:block;width:25px;height:2
 .level-badge[data-challenge-level="-1"]{background:linear-gradient(135deg,#6c8192,#2b3948);border-color:#c5d6e3}
 .character-select-page .portrait.selected{outline:2px solid #ff61a5;outline-offset:-2px}
 
-.character-select-page .portrait .relicless-clear-star{position:absolute;top:3px;right:3px;z-index:3;display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#071824d9;color:#e5f9ff;font:normal 12px/1 Arial;text-shadow:0 0 4px #74d8ff;box-shadow:0 0 0 1px #d4f4ff70;pointer-events:none}
-/* Easy mode clear (user, 2026-12-12): Fluent Emoji's cherry blossom (MIT, assets/CREDITS.md), the Easy run card's flower.
-   Beside the Level -1 star when a character has both. */
-.character-select-page .portrait .easy-clear-flower{position:absolute;top:3px;right:3px;z-index:3;width:15px;height:15px;border-radius:50%;background:#2a0718d9 url("assets/ui/flower-cherry-blossom.svg") center/12px no-repeat;box-shadow:0 0 0 1px #ffc2e080;pointer-events:none}
-.character-select-page .portrait .relicless-clear-star~.easy-clear-flower{right:21px}
+/* Portrait corner badges (user, 2026-12-12): sized as a share of the portrait (14%, 8-16px) so they shrink with the roster
+   on small screens. The Level -1 star is drawn as an image (the ★ stays in the markup for its label) since a text glyph
+   cannot follow the portrait's size. The Easy flower sits in the other corner. */
+.character-select-page .portrait .relicless-clear-star,.character-select-page .portrait .easy-clear-flower{position:absolute;top:4%;z-index:3;width:14%;min-width:8px;max-width:16px;height:auto;aspect-ratio:1;border-radius:50%;pointer-events:none}
+.character-select-page .portrait .relicless-clear-star{right:3%;background:#071824d9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cfilter id='g' x='-50%25' y='-50%25' width='200%25' height='200%25'%3E%3CfeGaussianBlur stdDeviation='1.3'/%3E%3C/filter%3E%3Cpath filter='url%28%23g%29' fill='%2374d8ff' d='M12 3.2l2.65 5.75 6.25.7-4.66 4.28 1.28 6.17L12 16.95l-5.52 3.15 1.28-6.17L3.1 9.65l6.25-.7z'/%3E%3Cpath fill='%23e5f9ff' d='M12 3.2l2.65 5.75 6.25.7-4.66 4.28 1.28 6.17L12 16.95l-5.52 3.15 1.28-6.17L3.1 9.65l6.25-.7z'/%3E%3C/svg%3E") center/80% no-repeat;color:transparent;font:normal 0/0 Arial;overflow:hidden;box-shadow:0 0 0 1px #d4f4ff70}
+/* Easy mode clear (user, 2026-12-12): Fluent Emoji's cherry blossom (MIT, assets/CREDITS.md), the Easy run card's flower. */
+.character-select-page .portrait .easy-clear-flower{left:3%;background:#2a0718d9 url("assets/ui/flower-cherry-blossom.svg") center/80% no-repeat;box-shadow:0 0 0 1px #ffc2e080}
 
 .hand-misprint{max-width:100%;box-sizing:border-box;text-align:center;white-space:normal}
 .collection-card-sources ul{padding-left:1.2em;overflow-wrap:anywhere}
