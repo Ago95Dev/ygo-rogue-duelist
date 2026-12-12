@@ -56,8 +56,15 @@ export function shuffle(list,rand=Math.random){const a=[...list];for(let i=a.len
 // The next answer to face `kept`: the first one waiting whose count differs (never two with the same number). An answer
 // that ties stays in the queue: the kept side only ever grows, so it can face a later winner.
 export function takeNext(queue,kept){const i=queue.findIndex(e=>e.count!==kept.count);return i<0?null:queue.splice(i,1)[0]}
+// Never opens with Kaiba or Yugi (user, 2026-12-12: "make sure it doesn't start with kaiba or yugi in any of the
+// categories"): the first pair comes from everyone else; they still show up later in the question.
+export const NOT_FIRST=new Set(['Seto Kaiba','Yami Yugi','Yugi Muto']);
+function takeOpener(queue,kept){
+ const i=queue.findIndex(e=>!NOT_FIRST.has(e.name)&&(!kept||e.count!==kept.count));
+ return i<0?(kept?takeNext(queue,kept):queue.shift()||null):queue.splice(i,1)[0];
+}
 export function newRound(entries,rand=Math.random){
- const queue=shuffle(entries,rand),a=queue.shift()||null,b=a?takeNext(queue,a):null;
+ const queue=shuffle(entries,rand),a=takeOpener(queue,null),b=a?takeOpener(queue,a):null;
  return {queue,sides:[a,b],right:0,over:!b,missed:false};
 }
 // The player picks side 0 or 1. Right when it got more votes.

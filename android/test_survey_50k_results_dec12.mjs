@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {playlists} from './web/music-config.js';
-import {ROUNDS,REPLIES,RESULTS_MUSIC,roundEntries,newRound,guess,advance,maxRight,takeNext,shuffle,placeColor} from './web/survey-50k-results.js';
+import {ROUNDS,REPLIES,RESULTS_MUSIC,NOT_FIRST,roundEntries,newRound,guess,advance,maxRight,takeNext,shuffle,placeColor} from './web/survey-50k-results.js';
 
 const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
 const raw=read('./web/survey-50k-results.json'),data=JSON.parse(raw);
@@ -60,6 +60,11 @@ for(const r of ROUNDS){
 // Ties wait in the queue for a bigger winner; all-equal answers make an empty question.
 {const q=[{name:'x',count:4},{name:'y',count:9}];assert.equal(takeNext(q,{count:4}).name,'y');assert.equal(q.length,1)}
 assert.equal(newRound([{name:'a',count:2},{name:'b',count:2}]).over,true);
+// No question opens with Kaiba or Yugi (user, 2026-12-12), over many shuffles; they still come up later.
+for(const r of ROUNDS){const entries=roundEntries(data,r.id);for(let s=1;s<=300;s++){const round=newRound(entries,seeded(s*104729));
+ assert.ok(round.sides.every(e=>!NOT_FIRST.has(e.name)),`${r.id} opened with ${round.sides.map(e=>e.name)}`);
+ assert.ok(round.sides[0].count!==round.sides[1].count)}}
+assert.ok(['Seto Kaiba','Yami Yugi','Yugi Muto'].every(n=>roundEntries(data,'fav_character').some(e=>e.name===n)),'they are still in the question');
 assert.equal(maxRight([{count:5},{count:5},{count:1}]),1);
 assert.equal(new Set(shuffle([1,2,3,4,5],seeded(9))).size,5);
 
