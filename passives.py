@@ -185,6 +185,11 @@ e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_ADJUST)
 e:SetOperation(function() if not used and Duel.GetLP(0)<=0 then Duel.SetLP(0,{int(amount)}) used=true {('Duel.Hint(HINT_MESSAGE,0,900000001) ' if telemetry else '')}end end)
 Duel.RegisterEffect(e,0) end''')
   for pos in range(line_start,len(lines)):lines[pos]=feedback(lines[pos])
+ # With Berserker's Pact Scapegoat Pasture's Sheep Token comes in Attack Position
+ # (user, 2026-12-12). Decided here, per player, since both players' scripts share one Lua state.
+ if 'cursed_berserkers_pact' in owned and 'scapegoat_pasture' in owned:
+  sheep='Duel.SpecialSummon(Duel.CreateToken(0,73915052),0,0,0,false,false,POS_FACEUP_DEFENSE)'
+  lines=[l.replace(sheep,sheep.replace('POS_FACEUP_DEFENSE','POS_FACEUP_ATTACK')) for l in lines]
  current_relic=None
  if misprints:lines.append('do local misprinted={} local previous={{},{}}')
  for mod in misprints:
