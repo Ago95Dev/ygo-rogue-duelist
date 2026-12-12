@@ -247,6 +247,7 @@ export function addCard(rerender,from=null,folder=''){
  requestAnimationFrame(()=>document.querySelector('.studio-form input')?.focus());
 }
 
+let listScroll=0;
 function cardList(data,rerender){
  const adds=data.add||[],changes=Object.entries(data.change||{});
  const search=el('input',{type:'search',placeholder:'Find a card…','aria-label':'Find a card'});search.value=query.text;
@@ -267,7 +268,11 @@ function cardList(data,rerender){
  pick.onkeydown=e=>{if(e.key==='Enter')change()};
  list.append(el('div',{class:'row'},pick,el('button',{type:'button',title:'Change this game card',onclick:change},icon('plus'))));
  search.oninput=()=>{query.text=search.value;const t=search.value.trim().toLowerCase();for(const r of items)r.hidden=!!t&&!r.dataset.find.includes(t);syncFolders(list)};queueMicrotask(()=>search.oninput());
- return el('aside',{class:'studio-list'},search,list);
+ // The list scrolls on its own and every change draws the page again: keep its place (Discord Dec 12, Dragunfire: "any
+ // modifications puts the list back at the top and i need to scroll down everytime").
+ const aside=el('aside',{class:'studio-list'},search,list);
+ aside.onscroll=()=>{listScroll=aside.scrollTop};requestAnimationFrame(()=>{aside.scrollTop=listScroll});
+ return aside;
 }
 
 // How a Fusion or Ritual Monster is summoned (user, Dec 10: "when fusion or ritual monster is selected (for custom cards)
