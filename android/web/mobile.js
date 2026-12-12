@@ -2554,7 +2554,7 @@ function trackMotion(owner,...effects){
 }
 
 // Declared before the boot code's top-level await, which may start a test duel (a later const would not exist yet).
-const modRelicShown=new Map();   // relic key -> when its picture last showed (mod relics, playCue)
+const relicShown=new Map();   // relic key -> until when its picture counts as just shown (playCue)
 async function playDuelCues(playerAction=false,answered=false){
  // Summon Cut-ins off (Settings → Effects, itch.io request; user 2026-11-22): no Fusion Summon or signature cut-in, and the
  // legendary summon below is skipped, so those monsters land with the normal summon effect.
@@ -2627,16 +2627,18 @@ async function playDuelCue(cue,{field,playerAction,quick=false,owner,legendarySh
  if(cue.kind==='giggle'){if(cue.player===0)playUISound('shopkeeper-laugh.mp3',{spoken:true});return true}
  if(cue.kind==='mod-event'){modDuelEvent(cue.index);return true}  // a mod's in-duel event (mod_events.duel_lua)
  // flag Dec 7 (05f83c7b2d): a relic of the opponent's (Relic Mirror copies) flashes in the opponent's strip and never spends the player's own.
- if(cue.kind==='relic'&&cue.player===1){pulseRelic(app,cue.relic,true);return true}
  if(cue.kind==='relic-ask'&&cue.player===1)return true;
- // A relic a mod added shows its picture whenever it acts (user, Dec 12: "relics that trigger also pop up their relic image
- // on screen always"): its block effects call Relic.Show + Relic.Flash, a Lua relic Relic.Flash or its hinted calls.
- // Once a second at most, so one activation never shows it twice.
- if((cue.kind==='relic'||cue.kind==='relic-ask')&&content.artifactInfo?.[cue.relic]?.mod){const now=performance.now(),last=modRelicShown.get(cue.relic)||0;modRelicShown.set(cue.relic,now);if(now-last>1000){const info=content.artifactInfo[cue.relic];relicUsedSet().add('ask:'+cue.relic);await relicAskArt(field,{src:relicImage(info.art),name:content.artifacts?.[cue.relic]?.[0]||'',reduced})}if(cue.kind==='relic'){if(onceRelic(cue.relic)&&!relicUsed(cue.relic))markRelicUsed(cue.relic);pulseRelic(app,cue.relic)}return true}
- if(cue.kind==='relic'){if(onceRelic(cue.relic)&&!relicUsed(cue.relic)){markRelicUsed(cue.relic);const info=content.artifactInfo?.[cue.relic];if(info&&!relicUsedSet().has('ask:'+cue.relic))await relicAskArt(field,{src:relicImage(info.art),name:content.artifacts?.[cue.relic]?.[0]||'',reduced})}pulseRelic(app,cue.relic);return true}
+ // Every relic that acts shows its picture over the board, game and mod relics alike, the opponent's copies too (user,
+ // Dec 12: "make every relic that "activates" display it's image when it activates. Make this a rule for all relics that
+ // activate"; mod relics since earlier that day). A relic acts when its script sends the relic hint (passives.feedback;
+ // tools/test_relic_art_every_activation_dec12.py keeps every acting relic sending one). Once a second at most, so one
+ // activation never shows it twice, and a relic whose prompt just showed its picture does not show it again as it acts.
+ if(cue.kind==='relic'){const enemy=cue.player===1,info=content.artifactInfo?.[cue.relic],now=performance.now();
+  if(info&&now>(relicShown.get(cue.relic)??-Infinity)){relicShown.set(cue.relic,now+1000);await relicAskArt(field,{src:relicImage(info.art),name:content.artifacts?.[cue.relic]?.[0]||'',reduced})}
+  if(!enemy&&onceRelic(cue.relic)&&!relicUsed(cue.relic))markRelicUsed(cue.relic);pulseRelic(app,cue.relic,enemy);return true}
  // A mandatory effect's card choice: its card pops up for 2 seconds without holding up the prompt (selection-feedback.js).
  if(cue.kind==='forced-source'){if(cue.player===0&&cue.code)void showForcedSource(cue.code,reduced);return true}
- if(cue.kind==='relic-ask'){relicUsedSet().add('ask:'+cue.relic);const info=content.artifactInfo?.[cue.relic];if(info)await relicAskArt(field,{src:relicImage(info.art),name:content.artifacts?.[cue.relic]?.[0]||'',reduced});return true}
+ if(cue.kind==='relic-ask'){relicUsedSet().add('ask:'+cue.relic);relicShown.set(cue.relic,performance.now()+30000);const info=content.artifactInfo?.[cue.relic];if(info)await relicAskArt(field,{src:relicImage(info.art),name:content.artifacts?.[cue.relic]?.[0]||'',reduced});return true}
  if(cue.kind==='chain')return playChainCue(cue,{field,owner,motion});
  if(cue.kind==='effect-action'||cue.excavation){
   duelSfx.cue(cue);
