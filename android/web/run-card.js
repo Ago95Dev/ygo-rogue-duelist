@@ -1,5 +1,6 @@
 // Shareable end-of-run tablet, drawn on canvas so the on-screen card and the copied PNG are identical.
 // Stone and crack textures: Poly Haven "Grey Plaster 02" and "Cracked Concrete" (CC0), see assets/CREDITS.md.
+// Easy frame flowers: Microsoft Fluent Emoji "Cherry blossom" and "Blossom" (MIT), see assets/CREDITS.md.
 import {replayVersion} from './replay-version.js';
 import {t as tr,currentLocale} from './i18n.js';
 import {saveDeckImage} from './save-deck-image.js';
@@ -23,7 +24,7 @@ const SPECIAL={
  relicless:{frame:[[0,'#2b2f33'],[.2,'#8d969e'],[.4,'#4a5157'],[.5,'#d6dde2'],[.6,'#4a5157'],[.8,'#8d969e'],[1,'#2b2f33']],metal:['#4a5157','#8d969e','#d6dde2'],flair:null,accent:'#d6dde2',good:'#d6dde2',soft:'#c3ccd2',line:'rgba(141,150,158,.6)',glow:'rgba(214,221,226,.12)'},
  champion:{frame:[[0,'#120d05'],[.18,'#b8862a'],[.34,'#2a1e0a'],[.5,'#ffe9a3'],[.66,'#2a1e0a'],[.84,'#b8862a'],[1,'#120d05']],metal:['#2a1e0a','#b8862a','#ffe9a3'],flair:'glitter',accent:'#ffd76e',good:'#ffd76e',soft:'#e8d7a8',line:'rgba(184,134,42,.6)',glow:'rgba(255,215,110,.16)',tint:'rgba(8,6,2,.62)',panel:'rgba(14,10,4,.88)',row:'rgba(34,26,12,.92)'},
  flawless:{frame:[[0,'#8fa5c9'],[.2,'#ffffff'],[.4,'#c9d8ee'],[.5,'#ffffff'],[.6,'#c9d8ee'],[.8,'#ffffff'],[1,'#8fa5c9']],metal:['#c9d8ee','#ffffff','#ffffff'],flair:'prism',accent:'#e6f0ff',good:'#bfe0ff',soft:'#dbe6f5',line:'rgba(201,216,238,.7)',glow:'rgba(255,255,255,.2)'},
- // Easy mode clears (user, 2026-12-12): a bright pink frame with flowers; before, they looked like a Level 0 clear.
+ // Easy mode clears (user, 2026-12-12): a bright pink frame with flower icons; before, they looked like a Level 0 clear.
  easy:{frame:[[0,'#8a0f4f'],[.18,'#ff4fa3'],[.34,'#d61f7a'],[.5,'#ffd1ea'],[.66,'#d61f7a'],[.84,'#ff4fa3'],[1,'#8a0f4f']],metal:['#d61f7a','#ff4fa3','#ffd1ea'],flair:'flowers',accent:'#ff8cc6',good:'#ff9ccf',soft:'#ffd6ea',line:'rgba(255,79,163,.6)',glow:'rgba(255,79,163,.22)'},
  shadow:{frame:[[0,'#160622'],[.18,'#7a3fd1'],[.34,'#2a0f4a'],[.5,'#e6c8ff'],[.66,'#2a0f4a'],[.84,'#7a3fd1'],[1,'#160622']],metal:['#2a0f4a','#7a3fd1','#e6c8ff'],flair:'prism',accent:'#d9b0ff',good:'#d9b0ff',soft:'#d8c6ec',line:'rgba(122,63,209,.65)',glow:'rgba(166,107,255,.2)',tint:'rgba(14,4,24,.6)',panel:'rgba(16,6,28,.88)',row:'rgba(34,16,54,.92)'}
 };
@@ -89,7 +90,7 @@ function tablet(ctx,d,t,shape,tex){
  if(d.won){
   const s=gradient(ctx,[[0,'rgba(255,255,255,0)'],[.4,'rgba(255,255,255,0)'],[.47,'rgba(255,255,255,.75)'],[.54,'rgba(255,255,255,0)'],[.78,'rgba(255,255,255,0)'],[.82,'rgba(255,255,255,.5)'],[.86,'rgba(255,255,255,0)']],0,0,W,H*.7);
   ctx.globalCompositeOperation='screen';ctx.fillStyle=s;ctx.fillRect(0,0,W,H);
-  if(t.flair)frameFoil(ctx,t,f)
+  if(t.flair)frameFoil(ctx,t,f,tex)
  }else{
   if(tex.stone){ctx.globalCompositeOperation='overlay';ctx.globalAlpha=.35;ctx.drawImage(tex.stone,0,0,W,H);ctx.globalAlpha=1}
   if(tex.cracks){ctx.globalCompositeOperation='multiply';ctx.drawImage(tex.cracks,0,0,W,H)}
@@ -105,7 +106,7 @@ function tablet(ctx,d,t,shape,tex){
  ctx.save();path(ctx,field);ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.stroke();ctx.translate(-1.5,-1.5);path(ctx,field);ctx.lineWidth=1.5;ctx.strokeStyle=d.won?'rgba(255,255,255,.7)':'rgba(220,230,236,.35)';ctx.stroke();ctx.restore()
 }
 function sparkle(ctx,x,y,r){ctx.beginPath();ctx.moveTo(x,y-r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.quadraticCurveTo(x,y,x,y+r);ctx.quadraticCurveTo(x,y,x-r,y);ctx.quadraticCurveTo(x,y,x,y-r);ctx.fill()}
-function frameFoil(ctx,t,f){
+function frameFoil(ctx,t,f,tex={}){
  let s=0x5eed;const rand=()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296};
  ctx.save();
  if(t.flair==='prism'){
@@ -115,32 +116,25 @@ function frameFoil(ctx,t,f){
   ctx.globalCompositeOperation='screen';ctx.globalAlpha=1;ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=1.5;ctx.beginPath();
   for(let k=-H;k<W;k+=7){ctx.moveTo(k,0);ctx.lineTo(k+H,H)}ctx.stroke()
  }
- if(t.flair==='flowers'){blossoms(ctx,f,rand);ctx.restore();return}
+ if(t.flair==='flowers'){blossoms(ctx,f,rand,tex.flowers||[]);ctx.restore();return}
  // Glitter scattered over the frame band.
  ctx.globalCompositeOperation='source-over';ctx.fillStyle=t.flair==='prism'?'#f2fdff':'#fff6d2';
  for(let i=0;i<1400;i++){const x=14+rand()*(W-28),y=14+rand()*(H-28);if(x>f&&x<W-f&&y>f&&y<H-f)continue;ctx.globalAlpha=.35+rand()*.65;ctx.fillRect(x,y,1.2+rand()*2,1.2+rand()*2)}
  for(let i=0;i<120;i++){const x=14+rand()*(W-28),y=14+rand()*(H-28);if(x>f&&x<W-f&&y>f&&y<H-f)continue;ctx.globalAlpha=.6+rand()*.4;sparkle(ctx,x,y,4+rand()*rand()*17)}
  ctx.restore()
 }
-// Easy frame flowers: five-petal blossoms all around the band, a few bigger ones over the corners, loose petals between.
-const BLOSSOMS=[['#ffffff','#ffe0f0'],['#ffe3f1','#ff9ccf'],['#fff6fb','#ffc2e0'],['#ffd0e8','#ff6fb5']];
-function blossom(ctx,x,y,r,turn,[petal,edge]){
- ctx.save();ctx.translate(x,y);ctx.rotate(turn);ctx.shadowColor='rgba(90,0,40,.45)';ctx.shadowBlur=r*.5;ctx.shadowOffsetY=r*.12;
- for(let i=0;i<5;i++){ctx.rotate(Math.PI*2/5);ctx.beginPath();ctx.ellipse(0,-r*.55,r*.42,r*.6,0,0,Math.PI*2);
-  const g=ctx.createRadialGradient(0,-r*.2,r*.05,0,-r*.55,r*.7);g.addColorStop(0,edge);g.addColorStop(1,petal);ctx.fillStyle=g;ctx.fill()}
- ctx.shadowColor='transparent';ctx.beginPath();ctx.arc(0,0,r*.24,0,Math.PI*2);ctx.fillStyle='#ffd84d';ctx.fill();
- ctx.fillStyle='#e89a1c';for(let i=0;i<6;i++){const a=i/6*Math.PI*2;ctx.beginPath();ctx.arc(Math.cos(a)*r*.13,Math.sin(a)*r*.13,r*.045,0,Math.PI*2);ctx.fill()}
- ctx.restore()
-}
-function blossoms(ctx,f,rand){
+// Easy frame flowers: the two flower icons all around the band, turned and sized a little differently each, with a
+// bigger one over each corner. Without the icons (offline, failed load) the pink frame is drawn plain.
+function blossoms(ctx,f,rand,icons){
+ if(!icons.length)return;
  const mid=(14+f)/2,band=f-14,spots=[];
- for(let x=90;x<W-60;x+=68+rand()*30)spots.push([x,mid],[x+20,H-mid]);
- for(let y=100;y<H-60;y+=68+rand()*30)spots.push([mid,y],[W-mid,y+20]);
- // Loose petals first, so the blossoms sit on top.
- for(let i=0;i<160;i++){const x=14+rand()*(W-28),y=14+rand()*(H-28);if(x>f&&x<W-f&&y>f&&y<H-f)continue;
-  ctx.save();ctx.translate(x,y);ctx.rotate(rand()*Math.PI*2);ctx.globalAlpha=.55+rand()*.4;ctx.beginPath();ctx.ellipse(0,0,2.5+rand()*2.5,5+rand()*3,0,0,Math.PI*2);ctx.fillStyle=rand()<.5?'#ffe3f1':'#ffffff';ctx.fill();ctx.restore()}
- for(const [x,y] of spots)blossom(ctx,x+(rand()-.5)*10,y+(rand()-.5)*8,band*(.36+rand()*.16),rand()*Math.PI,BLOSSOMS[Math.floor(rand()*BLOSSOMS.length)]);
- for(const [x,y] of [[mid+4,mid+4],[W-mid-4,mid+4],[mid+4,H-mid-4],[W-mid-4,H-mid-4]])blossom(ctx,x,y,band*.75,rand()*Math.PI,BLOSSOMS[0]);
+ for(let x=90;x<W-60;x+=62+rand()*26)spots.push([x,mid],[x+20,H-mid]);
+ for(let y=100;y<H-60;y+=62+rand()*26)spots.push([mid,y],[W-mid,y+20]);
+ const draw=(x,y,size)=>{const img=icons[Math.floor(rand()*icons.length)];
+  ctx.save();ctx.translate(x,y);ctx.rotate((rand()-.5)*1.2);ctx.shadowColor='rgba(90,0,40,.45)';ctx.shadowBlur=size*.18;ctx.shadowOffsetY=size*.05;
+  ctx.drawImage(img,-size/2,-size/2,size,size);ctx.restore()};
+ for(const [x,y] of spots)draw(x+(rand()-.5)*10,y+(rand()-.5)*8,band*(.85+rand()*.3));
+ for(const [x,y] of [[mid+4,mid+4],[W-mid-4,mid+4],[mid+4,H-mid-4],[W-mid-4,H-mid-4]])draw(x,y,band*1.45);
 }
 function fieldFoil(ctx,t,field){
  ctx.save();
@@ -449,7 +443,8 @@ export function runCardData(r,{content,character,card,cardImage,relicImage,asset
  const when=new Date((+r.finished_at||Date.now()/1000)*1000).toLocaleDateString(currentLocale()==='en-US'?'en-GB':currentLocale(),{day:'numeric',month:'short',year:'numeric'}),time=runTime(r);
  const variant=runCardVariant(r,level),d={won,variant,easy:!!r.easy,seed:Math.floor(+r.started_at||1),challengeLevel:level,name:character.name,portrait:assetURL(`assets/${character.sprite}`),victories:r.round||0,runLength,duels,relics,curses,stats,
   recordTitle:mate!=null?`DUEL RECORD · ${tr(character.name).toLocaleUpperCase(currentLocale())}’S OPPONENTS`:loop>1?`DUEL RECORD · LOOP ${loop}`:'DUEL RECORD',footerLeft:time?`${when} · Run time ${time}`:when,footerRight:`YGO ROGUE DUELIST · v${replayVersion}`,
-  textures:{backdrop:assetURL('assets/character-select-background.png'),stone:assetURL('assets/ui/run-card-stone.jpg'),cracks:assetURL('assets/ui/run-card-cracks.jpg')}};
+  textures:{backdrop:assetURL('assets/character-select-background.png'),stone:assetURL('assets/ui/run-card-stone.jpg'),cracks:assetURL('assets/ui/run-card-cracks.jpg'),
+  flowers:won&&r.easy&&!variant?[assetURL('assets/ui/flower-cherry-blossom.svg'),assetURL('assets/ui/flower-blossom.svg')]:[]}};
  if(mate!=null){
   // Only this player's deck, shopping and opponents are saved on their device; the teammate is a character.
   const other=content.characters[mate],deckSize=(r.selected||[]).filter(i=>r.pool?.[i]!=null).length;
@@ -483,9 +478,10 @@ const load=src=>src?new Promise(resolve=>{const img=new Image(),done=v=>{clearTi
 async function withImages(d){
  const [portrait,stone,cracks,backdrop,relics,main,extra,card]=await Promise.all([load(d.portrait),load(d.textures.stone),load(d.textures.cracks),load(d.textures.backdrop),
   Promise.all(d.relics.map(async r=>({...r,img:await load(r.src)}))),Promise.all((d.deck?.main||[]).map(load)),Promise.all((d.deck?.extra||[]).map(load)),load(d.outcome?.card)]);
+ const flowers=(await Promise.all((d.textures.flowers||[]).map(load))).filter(Boolean);
  const curses=await Promise.all((d.curses||[]).map(async c=>({...c,img:await load(c.src)}))),duels=await Promise.all(d.duels.map(async x=>x?.sprite?{...x,img:await load(x.sprite)}:x));
  const tag=d.tag&&{...d.tag,portrait:await load(d.tag.portrait)};
- return {...d,tag,duels,portrait,textures:{stone,cracks,backdrop},relics,curses,deck:d.deck&&{main,extra},outcome:d.outcome&&{...d.outcome,card}}
+ return {...d,tag,duels,portrait,textures:{stone,cracks,backdrop,flowers},relics,curses,deck:d.deck&&{main,extra},outcome:d.outcome&&{...d.outcome,card}}
 }
 
 let displayFace=null;

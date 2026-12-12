@@ -81,7 +81,7 @@ export const CREDITS_HTML=`<div class="credits">
   <li><strong>Pyodide</strong>, which runs the game's Python code in the browser, and <strong>WindBot</strong>, a reference for the CPU.</li>
   <li>Card and set data: <strong>YGOPRODeck</strong>, <strong>YGOJSON</strong>, <strong>mycard</strong>, <strong>Yugipedia</strong> and <strong>GameFAQs</strong>.</li>
   <li>Fonts: <strong>Bebas Neue</strong>, <strong>Spectral</strong>, <strong>DotGothic16</strong> and <strong>Noto</strong> (SIL Open Font License), and card fonts shared on <strong>cardmaker.net</strong>.</li>
-  <li><strong>Kenney</strong> (controller icons), <strong>Poly Haven</strong> (textures) and <strong>OpenGameArt</strong> (a sound effect).</li>
+  <li><strong>Kenney</strong> (controller icons), <strong>Poly Haven</strong> (textures), <strong>Microsoft Fluent Emoji</strong> (flower icons) and <strong>OpenGameArt</strong> (a sound effect).</li>
   <li><strong>Claude</strong> by Anthropic: AI help with the code and translations.</li>
 </ul>
 </details>
