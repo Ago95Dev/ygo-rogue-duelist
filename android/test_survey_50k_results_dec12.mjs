@@ -64,7 +64,8 @@ assert.equal(newRound([{name:'a',count:2},{name:'b',count:2}]).over,true);
 for(const r of ROUNDS){const entries=roundEntries(data,r.id);for(let s=1;s<=300;s++){const round=newRound(entries,seeded(s*104729));
  assert.ok(round.sides.every(e=>!NOT_FIRST.has(e.name)),`${r.id} opened with ${round.sides.map(e=>e.name)}`);
  assert.ok(round.sides[0].count!==round.sides[1].count)}}
-assert.ok(['Seto Kaiba','Yami Yugi','Yugi Muto'].every(n=>roundEntries(data,'fav_character').some(e=>e.name===n)),'they are still in the question');
+assert.deepEqual([...NOT_FIRST],['Seto Kaiba','Yami Yugi'],'only the two with far more votes');
+assert.ok(['Seto Kaiba','Yami Yugi'].every(n=>roundEntries(data,'fav_character').some(e=>e.name===n)),'they are still in the question');
 assert.equal(maxRight([{count:5},{count:5},{count:1}]),1);
 assert.equal(new Set(shuffle([1,2,3,4,5],seeded(9))).size,5);
 

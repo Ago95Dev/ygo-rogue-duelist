@@ -57,8 +57,9 @@ export function shuffle(list,rand=Math.random){const a=[...list];for(let i=a.len
 // that ties stays in the queue: the kept side only ever grows, so it can face a later winner.
 export function takeNext(queue,kept){const i=queue.findIndex(e=>e.count!==kept.count);return i<0?null:queue.splice(i,1)[0]}
 // Never opens with Kaiba or Yugi (user, 2026-12-12: "make sure it doesn't start with kaiba or yugi in any of the
-// categories"): the first pair comes from everyone else; they still show up later in the question.
-export const NOT_FIRST=new Set(['Seto Kaiba','Yami Yugi','Yugi Muto']);
+// categories"; "just kaiba and yami yugi since they have overwhelming amounts more in votes than others"): the first pair
+// comes from everyone else; they still show up later in the question.
+export const NOT_FIRST=new Set(['Seto Kaiba','Yami Yugi']);
 function takeOpener(queue,kept){
  const i=queue.findIndex(e=>!NOT_FIRST.has(e.name)&&(!kept||e.count!==kept.count));
  return i<0?(kept?takeNext(queue,kept):queue.shift()||null):queue.splice(i,1)[0];
