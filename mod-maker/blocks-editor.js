@@ -146,7 +146,9 @@ const FROM=[['hand','your hand'],['deck','your Deck'],['hand_deck','your hand or
 const FROM_FIELD=[['hand_field','your hand and/or field'],['hand','your hand'],['field','your field']];
 const PROCEDURES=['summon_procedure','summon_procedure_ignoring'];
 // An archetype reads as the card text writes it: "Harpie" monsters (mod_relic_blocks._monster_name).
-const monsterWord=m=>String(m).startsWith('set:')?`"${m.slice(4)}"`:m;
+// A monster kind (mod_relic_blocks.MONSTER_KINDS: "kind:low" is "Level 4 or lower") writes its name; card kinds as on cards.
+const monsterWord=m=>String(m).startsWith('set:')?`"${m.slice(4)}"`:String(m).startsWith('kind:')?((game.relicBlocks.kinds||[]).find(k=>k[1]===m)?.[0]||m.slice(5)):m;
+const CARD_KINDS=['kind:normal','kind:effect','kind:fusion','kind:ritual'];
 // The archetypes a relic's monster menu offers: the mod's own, those its cards are in (by name too), those its relics
 // already name, then the game's list. mod_relic_blocks.py knows every EDOPro archetype and the mods' own.
 function relicArchetypes(){
@@ -156,7 +158,7 @@ function relicArchetypes(){
  return [...new Set([...names,...(game.relicBlocks.archetypes||[])])];
 }
 function relicMonsters(){
- return [['any','any'],...game.relicBlocks.races.map(r=>[r,r]),...game.relicBlocks.attributes.map(a=>[a,a]),...relicArchetypes().map(n=>[`"${n}" archetype`,`set:${n}`])];
+ return [['any','any'],...(game.relicBlocks.kinds||[]),...game.relicBlocks.races.map(r=>[r,r]),...game.relicBlocks.attributes.map(a=>[a,a]),...relicArchetypes().map(n=>[`"${n}" archetype`,`set:${n}`])];
 }
 function relicField(k,spec){
  const name='P_'+k;
@@ -202,7 +204,7 @@ function defineRelicBlocks(){
  for(const [part,,colour] of RELIC_PARTS)for(const b of game.relicBlocks[part]){
   if(part==='do'&&b.key==='token'){defs.push(tokenBlock(colour));continue}
   const args=[];
-  let msg=b.text.replace(/%/g,'%%').replace(/\{(\w+)\}/g,(all,k)=>{if(k==='s'||k==='dest')return '';if(k==='move'&&b.params.to){args.push(relicField('to',b.params.to));return `%${args.length}`}
+  let msg=b.text.replace(/%/g,'%%').replace(/\{(\w+)\}/g,(all,k)=>{if(k==='s'||k==='dest'&&!b.params.dest)return '';if(k==='move'&&b.params.to){args.push(relicField('to',b.params.to));return `%${args.length}`}
    const spec=b.params[k];if(!spec)return '';args.push(relicField(k,spec));return `%${args.length}`});
   if(isRule(b))msg='Summon rule: '+msg;
   const tip=isRule(b)?`${b.text.replace(/\{(\w+)\}/g,'…')}\n\nA rule the relic gives the card: while you own the relic, you may Special Summon it this way, like Blue-Eyes Radiance. Costs ("send … to the GY", "pay … LP") go in "if"; "it" blocks in "do" act on the summoned monster.`:b.text.replace(/\{(\w+)\}/g,'…');
@@ -458,7 +460,10 @@ export function relicText(effects){
  const fill=(text,b,always)=>b.k==='token'?relicTokenText(b):named(text,b).replace('{card}',`"${b.card||''}"`).replace('{from_field}',(FROM_FIELD.find(x=>x[0]===(b.from_field||'hand_field'))||FROM_FIELD[0])[1])
   .replace('{from}',(FROM.find(x=>x[0]===(b.from||'hand'))||FROM[0])[1]).replace('{whose}',W[b.whose||'you']).replace('{side} draws',(b.side||'you')==='you'?'you draw':'your opponent draws').replace('{side}',(b.side||'you')==='you'?'your':"your opponent's")
   .replace('{monster} monsters',!b.monster||b.monster==='any'?'monsters':`${monsterWord(b.monster)} monsters`).replace(' {monster} monster',!b.monster||b.monster==='any'?' monster':` ${monsterWord(b.monster)} monster`)
-  .replace('{duration}','').replace('{n}',Number(b.n??0).toLocaleString('en-US')).replace('{s}',b.n===1?'':'s').replace(b.n===1?/\b1 (additional )?coins/:/$^/,'1 $1coin');
+  .replace('{duration}','').replace('{n}',Number(b.n??0).toLocaleString('en-US')).replace('{s}',b.n===1?'':'s').replace(b.n===1?/\b1 (additional )?coins/:/$^/,'1 $1coin')
+  // Menus of words ({mult}, {count}, {dest}, {foe}: mod_relic_blocks.PARAM_CHOICES), the first one by default.
+  .replace(/\{(mult|count|dest|foe)\}/g,(all,key)=>{const o=game.relicBlocks.do.find(x=>x.key===b.k)?.params?.[key]?.options||[];return (o.find(x=>x[1]===b[key])||o[0]||[key])[0]})
+  .replace(CARD_KINDS.includes(b.monster)?new RegExp(`(an? )?${monsterWord(b.monster)} monster`,'g'):/$^/,(all,a)=>(a?(/^[AEIOU]/.test(monsterWord(b.monster))?'an ':'a '):'')+`${monsterWord(b.monster)} Monster`);
  const W2=cat('when'),I=cat('if'),D=cat('do');
  return (effects||[]).map(e=>{
   // "Once per turn: You can send 3 ... to the GY; Special Summon 1 ..." (mod_relic_blocks._procedure_text).
@@ -471,8 +476,12 @@ export function relicText(effects){
    return s;
   }
   const card=(b,part,dict)=>b.k.startsWith('c:')?cardBlockText(b,part):fill(dict[b.k]||b.k,b,always);
-  const always=!e.when||e.when.k==='always',limits=(e.if||[]).filter(b=>['once_per_turn','once_per_duel','chance'].includes(b.k)),conds=(e.if||[]).filter(b=>!limits.includes(b)&&b.k!=='you_choose').map(b=>card(b,'if',I));
-  const acts=(e.do||[]).map(b=>card(b,'do',D));let body=(e.if||[]).some(b=>b.k==='you_choose')?'you can '+acts.join(', then '):acts.join(', then ');
+  const rolls=game.relicBlocks.rolls||[];
+  const always=!e.when||e.when.k==='always',limits=(e.if||[]).filter(b=>['once_per_turn','once_per_duel','chance'].includes(b.k)),conds=(e.if||[]).filter(b=>!limits.includes(b)&&b.k!=='you_choose'&&!rolls.includes(b.k)).map(b=>card(b,'if',I));
+  const acts=(e.do||[]).map(b=>card(b,'do',D));let body=acts.join(', then ');
+  // A coin toss or a die roll comes before the actions ("toss a coin, and if it is heads, draw 1 card").
+  for(const b of e.if||[]){if(b.k==='coin_heads')body='toss a coin, and if it is heads, '+body;else if(b.k==='dice_at_least')body=`roll a six-sided die, and if the result is ${b.n} or higher, `+body}
+  if((e.if||[]).some(b=>b.k==='you_choose'))body='you can '+body;
   // Lasting effects are separate statements ("Shop prices are 10% lower. Shops offer 1 additional relic").
   let s=always?(conds.length?'While '+conds.join(' and ')+', '+acts.join(', and '):acts.map(a=>a.charAt(0).toUpperCase()+a.slice(1)).join('. ')):`${fill(W2[e.when.k]||e.when.k,e.when)}: ${conds.length?'if '+conds.join(' and ')+', ':''}${body}`;
   if(limits.length)s+=` (${limits.map(b=>fill(I[b.k],b)).join(', ')})`;

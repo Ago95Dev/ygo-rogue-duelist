@@ -105,6 +105,8 @@ FROM_FIELD = {'hand': ('your hand', 'LOCATION_HAND'), 'field': ('your field', 'L
 def _monster_name(m):
     if not m or m == 'any':
         return None
+    if str(m).startswith('kind:'):
+        return MONSTER_KINDS.get(m, (m[5:],))[0]
     return f'"{m[4:]}"' if str(m).startswith('set:') else m
 
 N = lambda lo, hi: ('number', lo, hi)
@@ -504,6 +506,181 @@ def _check_token(block):
 ATTACK_WHENS = {'attack_declared', 'direct_attack', 'attack_targeted'}
 LIMITS = LIMITS + ('you_choose',)
 
+# ---- Blocks for 100 relic ideas -------------------------------------------------------------------------------------
+# User, Dec 12: "think of 100 creative relic ideas and see which would be doable with the existing relic maker blocks,
+# and for those that wouldn't be possible add more blocks so that it would be possible" (tools/relic_ideas.py holds the
+# ideas and checks each one; docs/modding/RELIC_IDEAS.md lists them). What the ideas needed:
+#   - "it" at more moments: the attacking or attacked monster, the monster that destroyed one by battle or dealt battle
+#     damage, and the card that was destroyed, sent to the GY, banished, Tributed or left the field (_it_group); blocks
+#     that do something to it or with its ATK, and conditions on it (its Level, its ATK, its kind);
+#   - the opposing monster in a battle (foe_move), the amount of damage of the moment (*_event);
+#   - a coin toss or a die roll before the actions (ROLLS), ATK that grows with a count (*_per), and a few lasting
+#     effects (your battle damage doubled, Spells/Traps safe, effect damage doubled);
+#   - monster kinds besides Types, Attributes and archetypes: Normal, Effect, Fusion, Ritual, Token, Level 4 or lower,
+#     Level 5 or higher (MONSTER_KINDS), for every block with a monster choice.
+MONSTER_KINDS = {'kind:normal': ('Normal', 'c:IsType(TYPE_NORMAL)'), 'kind:effect': ('Effect', 'c:IsType(TYPE_EFFECT)'),
+                 'kind:fusion': ('Fusion', 'c:IsType(TYPE_FUSION)'), 'kind:ritual': ('Ritual', 'c:IsType(TYPE_RITUAL)'),
+                 'kind:token': ('Token', 'c:IsType(TYPE_TOKEN)'), 'kind:low': ('Level 4 or lower', 'c:IsLevelBelow(4)'),
+                 'kind:high': ('Level 5 or higher', 'c:IsLevelAbove(5)')}
+# Choice parameters: (value, the words it puts in the text), the first one the default.
+PARAM_CHOICES = {
+    'mult': [('equal', 'equal to'), ('half', 'equal to half'), ('double', 'equal to double')],
+    'count': [('hand', 'card in your hand'), ('gy', 'card in your Graveyard'), ('gy_monster', 'monster in your Graveyard'),
+              ('banished', 'of your banished cards'), ('monster', 'monster you control'), ('spell_trap', 'Spell and Trap you control'),
+              ('opp_hand', "card in your opponent's hand"), ('opp_monster', 'monster your opponent controls'),
+              ('opp_gy', "card in your opponent's Graveyard")],
+    'dest': [('destroy', 'destroy it'), ('banish', 'banish it'), ('hand', "return it to its owner's hand"),
+             ('add_hand', "add it to its owner's hand"), ('deck', "shuffle it into its owner's Deck"),
+             ('summon', 'Special Summon it to your field'), ('gy', 'send it to the GY')],
+    'foe': [('destroy', 'destroy the opposing monster'), ('banish', 'banish the opposing monster'),
+            ('hand', "return the opposing monster to its owner's hand"), ('deck', "shuffle the opposing monster into its owner's Deck")],
+}
+MULT_LUA = {'equal': 'v', 'half': 'math.floor(v/2)', 'double': 'v*2'}
+COUNT_LUA = {'hand': 'Duel.GetFieldGroupCount({me},LOCATION_HAND,0)', 'gy': 'Duel.GetFieldGroupCount({me},LOCATION_GRAVE,0)',
+             'gy_monster': 'Duel.GetMatchingGroupCount(Card.IsMonster,{me},LOCATION_GRAVE,0,nil)',
+             'banished': 'Duel.GetFieldGroupCount({me},LOCATION_REMOVED,0)', 'monster': 'Duel.GetFieldGroupCount({me},LOCATION_MZONE,0)',
+             'spell_trap': 'Duel.GetFieldGroupCount({me},LOCATION_SZONE,0)', 'opp_hand': 'Duel.GetFieldGroupCount({op},LOCATION_HAND,0)',
+             'opp_monster': 'Duel.GetFieldGroupCount({op},LOCATION_MZONE,0)', 'opp_gy': 'Duel.GetFieldGroupCount({op},LOCATION_GRAVE,0)'}
+CATALOGUE['when'].update({
+    'destroys_by_battle': dict(text='When {side} {monster} monster destroys a monster by battle', params={'side': 'side', 'monster': 'monster'}),
+})
+CATALOGUE['if'].update({
+    'coin_heads': dict(text='a coin toss is heads', params={}),
+    'dice_at_least': dict(text='a die roll is {n} or higher', params={'n': N(2, 6)}),
+    'it_level_at_least': dict(text='its Level is {n} or higher', params={'n': N(1, 12)}),
+    'it_atk_at_least': dict(text='its ATK is {n} or more', params={'n': N(0, 100000)}),
+    'it_is': dict(text='it is a {monster} monster', params={'monster': 'monster'}),
+})
+CATALOGUE['do'].update({
+    'it_move': dict(text='{dest}', params={'dest': 'choice'}),
+    'it_to_defense': dict(text='change it to Defense Position', params={}),
+    'it_negate': dict(text='negate its effects', params={}),
+    'it_lose_atk': dict(text='it loses {n} ATK', params={'n': N(1, 100000)}),
+    'it_cannot_attack': dict(text='it cannot attack this turn', params={}),
+    'it_damage': dict(text='inflict damage to your opponent {mult} its ATK', params={'mult': 'choice'}),
+    'it_gain_lp': dict(text='gain LP {mult} its ATK', params={'mult': 'choice'}),
+    'it_copy_from_deck': dict(text='Special Summon 1 monster with its name from your Deck', params={}),
+    'foe_move': dict(text='{foe}', params={'foe': 'choice'}),
+    'gain_lp_event': dict(text='gain LP {mult} that damage', params={'mult': 'choice'}),
+    'damage_event': dict(text='inflict damage to your opponent {mult} that amount', params={'mult': 'choice'}),
+    'boost_atk_per': dict(text='{monster} monsters you control gain {n} ATK for each {count}', params={'monster': 'monster', 'n': N(1, 5000), 'count': 'choice'}),
+    'weaken_atk_per': dict(text='monsters your opponent controls lose {n} ATK for each {count}', params={'n': N(1, 5000), 'count': 'choice'}),
+    'gain_lp_difference': dict(text="gain LP equal to half the difference between your LP and your opponent's", params={}),
+    'hand_refresh': dict(text='shuffle your hand into your Deck, then draw the same number of cards', params={}),
+    'double_battle_damage_taken': dict(text='battle damage you take is doubled', params={}),
+    'indestructible_spell_trap': dict(text="Spells and Traps you control cannot be destroyed by your opponent's card effects", params={}),
+    'double_effect_damage': dict(text='effect damage your opponent takes is doubled', params={}),
+})
+PER_ACTIONS = {'boost_atk_per', 'weaken_atk_per'}
+CONTINUOUS_ONLY |= {'double_battle_damage_taken', 'indestructible_spell_trap', 'double_effect_damage'}
+ALWAYS_ACTIONS |= PER_ACTIONS | {'double_battle_damage_taken', 'indestructible_spell_trap', 'double_effect_damage'}
+ROLLS = {'coin_heads', 'dice_at_least'}
+IT_CONDITIONS = {'it_level_at_least', 'it_atk_at_least', 'it_is'}
+# "it" blocks that need it on the field, and those that also work once it left (in the GY, banished...).
+FIELD_IT_ACTIONS = {'it_unaffected', 'it_gain_atk', 'it_gain_def', 'it_pierce', 'it_indestructible_battle', 'it_to_defense',
+                    'it_negate', 'it_lose_atk', 'it_cannot_attack'}
+IT_ACTIONS = FIELD_IT_ACTIONS | {'it_move', 'it_damage', 'it_gain_lp', 'it_copy_from_deck'}
+GONE_WHENS = {'destroyed', 'battle_destroyed', 'sent_to_gy', 'banished', 'tributed', 'leaves_field'}
+FIELD_WHENS = SUMMON_WHENS | ATTACK_WHENS | {'destroys_by_battle', 'battle_damage'}
+IT_WHENS = FIELD_WHENS | GONE_WHENS
+# Where it_move may send it: from the field, or from where it went.
+IT_DEST = {'field': {'destroy', 'banish', 'hand', 'deck', 'gy'}, 'gone': {'banish', 'add_hand', 'deck', 'summon'}}
+FOE_WHENS = {'attack_declared', 'attack_targeted', 'battle_destroyed', 'destroys_by_battle', 'battle_damage'}
+# The amount of the moment (ev): damage or LP gained. Neither feeds itself (gain LP on gaining LP...).
+EVENT_AMOUNT = {'gain_lp_event': {'battle_damage', 'damage_taken', 'opponent_damaged'},
+                'damage_event': {'battle_damage', 'damage_taken', 'lp_gained'}}
+
+
+def _choice(block, key):
+    return block.get(key) or PARAM_CHOICES[key][0][0]
+
+
+def _it_group(when, me, op):
+    """Lua: the group "it" is at that moment (procedures make their own)."""
+    k = when['k']
+    p = me if when.get('side', 'you') == 'you' else op
+    if k in ('attack_declared', 'direct_attack'):
+        return 'Group.FromCards(Duel.GetAttacker())'
+    if k == 'attack_targeted':
+        return 'Group.FromCards(Duel.GetAttackTarget())'
+    if k in ('destroys_by_battle', 'battle_damage'):
+        return (f'(function() local a,d=Duel.GetAttacker(),Duel.GetAttackTarget() if a and a:IsControler({p}) then return Group.FromCards(a) end '
+                f'if d and d:IsControler({p}) then return Group.FromCards(d) end return Group.CreateGroup() end)()')
+    if k == 'sent_to_gy':
+        return f'eg:Filter(function(c) return c:IsControler({p}) end,nil)'
+    if k == 'leaves_field':
+        return f'eg:Filter(function(c) return c:IsPreviousControler({p}) and c:IsPreviousLocation(LOCATION_MZONE) end,nil)'
+    if k in GONE_WHENS:
+        return f'eg:Filter(function(c) return c:IsPreviousControler({p}) end,nil)'
+    flt = _monster_filter(when.get('monster'))
+    return f'eg:Filter(function(c) return c:IsControler({p}) and c:IsFaceup() and c:IsLocation(LOCATION_MZONE) and {flt} end,nil)'
+
+
+# Its ATK: on the field now, or as it was there, or its card's.
+IT_ATK = ('local function itatk(c) if c:IsLocation(LOCATION_MZONE) and c:IsFaceup() then return c:GetAttack() end '
+          'if c:IsPreviousLocation(LOCATION_MZONE) then return c:GetPreviousAttackOnField() end return math.max(0,c:GetBaseAttack()) end ')
+
+
+def _it_condition(block):
+    k = block['k']
+    pred = {'it_level_at_least': f'c:IsLevelAbove({block.get("n")})', 'it_atk_at_least': f'itatk(c)>={block.get("n")}',
+            'it_is': f'c:IsMonster() and {_monster_filter(block.get("monster"))}'}[k]
+    return f'(function() {IT_ATK}return it:IsExists(function(c) return {pred} end,1,nil) end)()'
+
+
+def _new_action(block, me, op):
+    """The Lua of the blocks above, or None. lua() defines it, it_side and it_reset first."""
+    k, n = block['k'], block.get('n')
+    if k == 'it_move':
+        dest = {'add_hand': 'hand'}.get(_choice(block, 'dest'), _choice(block, 'dest'))
+        can, move = {'destroy': ('c:IsOnField()', 'Duel.Destroy(g,REASON_EFFECT)'),
+                     'banish': ('not c:IsLocation(LOCATION_REMOVED) and c:IsAbleToRemove()', 'Duel.Remove(g,POS_FACEUP,REASON_EFFECT)'),
+                     'hand': ('not c:IsLocation(LOCATION_HAND) and c:IsAbleToHand()', 'Duel.SendtoHand(g,nil,REASON_EFFECT)'),
+                     'deck': ('not c:IsLocation(LOCATION_DECK) and c:IsAbleToDeck()', 'Duel.SendtoDeck(g,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)'),
+                     'gy': ('c:IsOnField() and c:IsAbleToGrave()', 'Duel.SendtoGrave(g,REASON_EFFECT)'),
+                     'summon': (f'(c:IsLocation(LOCATION_GRAVE) or c:IsLocation(LOCATION_REMOVED) and c:IsFaceup()) and c:IsMonster() '
+                                f'and c:IsCanBeSpecialSummoned(e,0,{me},false,false)',
+                                f'local ft=Duel.GetLocationCount({me},LOCATION_MZONE) if #g>ft then g=g:Select({me},ft,ft,nil) end '
+                                f'Duel.SpecialSummon(g,0,{me},{me},false,false,POS_FACEUP)')}[dest]
+        room = f' and Duel.GetLocationCount({me},LOCATION_MZONE)>0' if dest == 'summon' else ''
+        # A card in the GY under Necrovalley cannot be taken (aux.NecroValleyFilter), as with any card effect.
+        return (f'do local g=it:Filter(aux.NecroValleyFilter(function(c) return {can} end),nil) '
+                f'if #g>0{room} then {move} end end')
+    if k == 'it_to_defense':
+        return ('do local g=it:Filter(function(c) return c:IsLocation(LOCATION_MZONE) and c:IsAttackPos() and c:IsCanChangePosition() end,nil) '
+                'if #g>0 then Duel.ChangePosition(g,POS_FACEUP_DEFENSE) end end')
+    if k in ('it_damage', 'it_gain_lp'):
+        how = f'Duel.Damage({op},v,REASON_EFFECT)' if k == 'it_damage' else f'Duel.Recover({me},v,REASON_EFFECT)'
+        return (f'do {IT_ATK}local v=0 for c in it:Iter() do v=math.max(v,itatk(c)) end v={MULT_LUA[_choice(block, "mult")]} '
+                f'if v>0 then {how} end end')
+    if k == 'it_copy_from_deck':
+        return (f'do local tc=it:GetFirst() if tc and Duel.GetLocationCount({me},LOCATION_MZONE)>0 then local code=tc:GetCode() '
+                + _choose(me, 'LOCATION_DECK', 0, f'c:IsCode(code) and c:IsMonster() and c:IsCanBeSpecialSummoned(e,0,{me},false,false)',
+                          'HINTMSG_SPSUMMON', f'Duel.SpecialSummon(g,0,{me},{me},false,false,POS_FACEUP)') + ' end end')
+    if k == 'foe_move':
+        foe = _choice(block, 'foe')
+        can, move = {'destroy': ('true', 'Duel.Destroy(foe,REASON_EFFECT)'), 'banish': ('foe:IsAbleToRemove()', 'Duel.Remove(foe,POS_FACEUP,REASON_EFFECT)'),
+                     'hand': ('foe:IsAbleToHand()', 'Duel.SendtoHand(foe,nil,REASON_EFFECT)'),
+                     'deck': ('foe:IsAbleToDeck()', 'Duel.SendtoDeck(foe,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)')}[foe]
+        # The other monster of the battle "it" is in: the attacker or attack target on the other side.
+        return (f'do local a,d=Duel.GetAttacker(),Duel.GetAttackTarget() local foe=nil '
+                f'for _,x in ipairs({{a,d}}) do if x and not it:IsContains(x) and x:IsLocation(LOCATION_MZONE) and x:IsControler(1-it_side) then foe=x end end '
+                f'if foe and {can} then {move} end end')
+    if k in ('gain_lp_event', 'damage_event'):
+        how = f'Duel.Recover({me},v,REASON_EFFECT)' if k == 'gain_lp_event' else f'Duel.Damage({op},v,REASON_EFFECT)'
+        return f'do local v=ev or 0 v={MULT_LUA[_choice(block, "mult")]} if v>0 then {how} end end'
+    if k in PER_ACTIONS:
+        count = COUNT_LUA[_choice(block, 'count')].format(me=me, op=op)
+        if k == 'boost_atk_per':
+            return f'do local ct={count} if ct>0 then {_stat("EFFECT_UPDATE_ATTACK", f"ct*{n}", me, _monster_filter(block.get("monster")))} end end'
+        return f'do local ct={count} if ct>0 then {_stat("EFFECT_UPDATE_ATTACK", f"-ct*{n}", op, "true")} end end'
+    if k == 'gain_lp_difference':
+        return f'do local v=math.floor(math.abs(Duel.GetLP({me})-Duel.GetLP({op}))/2) if v>0 then Duel.Recover({me},v,REASON_EFFECT) end end'
+    if k == 'hand_refresh':
+        return (f'do local g=Duel.GetFieldGroup({me},LOCATION_HAND,0) if #g>0 then local ct=Duel.SendtoDeck(g,nil,SEQ_DECKSHUFFLE,REASON_EFFECT) '
+                f'Duel.ShuffleDeck({me}) if ct>0 then Duel.Draw({me},ct,REASON_EFFECT) end end end')
+    return None
+
 # The named-card blocks: where each takes the card from, and where it may send it ("to"), first the usual one.
 NAMED_FROM = {'named_from_deck': 'LOCATION_DECK', 'named_from_hand': 'LOCATION_HAND', 'named_from_gy': 'LOCATION_GRAVE',
               'named_from_banished': 'LOCATION_REMOVED', 'named_from_field': 'LOCATION_ONFIELD', 'named_from_extra': 'LOCATION_EXTRA'}
@@ -628,8 +805,10 @@ def _check(block, part):
             if str(m).startswith('set:'):
                 if m[4:] not in archetypes():
                     raise ValueError(f'"{block["k"]}": {m[4:]} is not an archetype the game knows')
-            elif m != 'any' and m not in RACE_CONST and m not in ATTRIBUTES:
-                raise ValueError(f'"{block["k"]}": {m} is not a Type, Attribute or archetype')
+            elif m != 'any' and m not in RACE_CONST and m not in ATTRIBUTES and m not in MONSTER_KINDS:
+                raise ValueError(f'"{block["k"]}": {m} is not a Type, Attribute, archetype or monster kind')
+        elif kind == 'choice' and block['k'] != 'token' and block.get(key, PARAM_CHOICES[key][0][0]) not in dict(PARAM_CHOICES[key]):
+            raise ValueError(f'"{block["k"]}": {key} must be one of {", ".join(dict(PARAM_CHOICES[key]))}')
         elif kind == 'to' and block.get(key, NAMED_TO[block['k']][0]) not in NAMED_TO[block['k']]:
             raise ValueError(f'"{block["k"]}": to must be one of {", ".join(NAMED_TO[block["k"]])}')
     return spec
@@ -642,6 +821,8 @@ def _monster_filter(m):
         return f'c:IsRace({RACE_CONST[m]})'
     if str(m).startswith('set:'):
         return f'c:IsSetCard({hex(archetypes().get(m[4:], 0))})'
+    if m in MONSTER_KINDS:
+        return MONSTER_KINDS[m][1]
     return f'c:IsAttribute(ATTRIBUTE_{m})'
 
 
@@ -665,6 +846,12 @@ def _fill(text, block):
     # Lower case: a sentence's first letter is made upper case where the sentence is put together (text).
     out = out.replace('{monster} monsters', 'monsters' if m is None else f'{m} monsters')
     out = out.replace(' {monster} monster', ' monster' if m is None else f' {m} monster')
+    # Card kinds are written as on cards: "Normal Monsters you control", "if it is an Effect Monster".
+    if block.get('monster') in ('kind:normal', 'kind:effect', 'kind:fusion', 'kind:ritual'):
+        out = out.replace(f'{m} monster', f'{m} Monster').replace(f'a {m} Monster', f'an {m} Monster' if m[0] in 'AEIOU' else f'a {m} Monster')
+    for key, options in PARAM_CHOICES.items():
+        if '{' + key + '}' in out:
+            out = out.replace('{' + key + '}', dict(options)[block.get(key) or options[0][0]])
     n = block.get('n')
     out = out.replace('{n}', f'{n:,}' if isinstance(n, int) else str(n)).replace('{s}', '' if n == 1 else 's')
     if n == 1:
@@ -682,9 +869,15 @@ def text(effects):
             continue
         when = _fill(CATALOGUE['when'][e['when']['k']]['text'], e['when'])
         limits = [b for b in e.get('if', []) if b['k'] in LIMITS and b['k'] != 'you_choose']
-        conds = [_part_text(b, 'if') for b in e.get('if', []) if b['k'] not in LIMITS]
+        conds = [_part_text(b, 'if') for b in e.get('if', []) if b['k'] not in LIMITS and b['k'] not in ROLLS]
         acts = [_part_text(b, 'do') for b in e.get('do', [])]
         body = ', then '.join(acts)
+        # A coin toss or a die roll comes before the actions ("toss a coin, and if it is heads, draw 1 card").
+        for b in e.get('if', []):
+            if b['k'] == 'coin_heads':
+                body = 'toss a coin, and if it is heads, ' + body
+            elif b['k'] == 'dice_at_least':
+                body = f'roll a six-sided die, and if the result is {b.get("n")} or higher, ' + body
         # "if you choose to" (you_choose): the relic asks first, so the text offers it ("you can draw 1 card").
         if any(b['k'] == 'you_choose' for b in e.get('if', [])):
             body = 'you can ' + body
@@ -797,6 +990,9 @@ def _action(block, me, op):
         return f'Randomizer.RelicAct(e,{me},eg,ep,ev,re,r,rp,{randomizer._lua(_piece(block))})'
     if k in NAMED_FROM:
         return _named(block, me, op)
+    new = _new_action(block, me, op)
+    if new is not None:
+        return new
     if k == 'gain_lp':
         return f'Duel.Recover({me},{n},REASON_EFFECT)'
     if k == 'opponent_gain_lp':
@@ -916,10 +1112,15 @@ def _action(block, me, op):
     if k in IT_ACTIONS:
         # it: the summoned monsters (a group); it_reset: how long (a summon procedure registers before the card is on
         # the field, so leaving the hand or Deck must not end it).
-        code, value, until = {'it_unaffected': ('EFFECT_IMMUNE_EFFECT', 'function(x,te) local o=te:GetOwner() return o~=x:GetOwner() and o:GetOriginalCode()>0 end', True),
-                              'it_gain_atk': ('EFFECT_UPDATE_ATTACK', n, False), 'it_gain_def': ('EFFECT_UPDATE_DEFENSE', n, False),
-                              'it_pierce': ('EFFECT_PIERCE', 1, False), 'it_indestructible_battle': ('EFFECT_INDESTRUCTABLE_BATTLE', 1, False)}[k]
-        reset = 'it_reset|RESET_PHASE|PHASE_END|RESET_OPPO_TURN' if until else 'it_reset'
+        if k == 'it_negate':
+            return ('for tc in it:Iter() do if tc:IsLocation(LOCATION_MZONE) and tc:IsFaceup() then for _,code in ipairs({EFFECT_DISABLE,EFFECT_DISABLE_EFFECT}) do '
+                    'local x=Effect.CreateEffect(tc) x:SetType(EFFECT_TYPE_SINGLE) x:SetCode(code) x:SetReset(it_reset) tc:RegisterEffect(x) end end end')
+        code, value, until = {'it_unaffected': ('EFFECT_IMMUNE_EFFECT', 'function(x,te) local o=te:GetOwner() return o~=x:GetOwner() and o:GetOriginalCode()>0 end', 'opp'),
+                              'it_gain_atk': ('EFFECT_UPDATE_ATTACK', n, None), 'it_gain_def': ('EFFECT_UPDATE_DEFENSE', n, None),
+                              'it_lose_atk': ('EFFECT_UPDATE_ATTACK', -(n or 0), None), 'it_cannot_attack': ('EFFECT_CANNOT_ATTACK', 1, 'turn'),
+                              'it_pierce': ('EFFECT_PIERCE', 1, None), 'it_indestructible_battle': ('EFFECT_INDESTRUCTABLE_BATTLE', 1, None)}[k]
+        reset = {'opp': 'it_reset|RESET_PHASE|PHASE_END|RESET_OPPO_TURN', 'turn': 'it_reset|RESET_PHASE|PHASE_END', None: 'it_reset'}[until]
+        # it_reset: a summon procedure registers before the card is on the field, so there is no location check then.
         return (f'for tc in it:Iter() do local x=Effect.CreateEffect(tc) x:SetType(EFFECT_TYPE_SINGLE) x:SetCode({code}) '
                 f'x:SetProperty(EFFECT_FLAG_CANNOT_DISABLE) x:SetValue({value}) x:SetReset({reset}) tc:RegisterEffect(x) end')
     raise ValueError(f'"{k}" only works in a "While you own this relic" or "After a duel" effect')
@@ -1020,6 +1221,12 @@ def _event_lines(when, me, op):
         return ['EVENT_RELEASE'], f'eg:IsExists(function(c) return c:IsPreviousControler({p}) end,1,nil)'
     if k == 'leaves_field':
         return ['EVENT_LEAVE_FIELD'], f'eg:IsExists(function(c) return c:IsPreviousControler({p}) and c:IsPreviousLocation(LOCATION_MZONE) end,1,nil)'
+    if k == 'destroys_by_battle':
+        # The monster of that side in the battle (attacker or attack target) destroyed the other one.
+        flt = _monster_filter(when.get('monster'))
+        return (['EVENT_BATTLE_DESTROYED'], f'(function() local a,d=Duel.GetAttacker(),Duel.GetAttackTarget() local c=nil '
+                f'if a and a:IsControler({p}) then c=a elseif d and d:IsControler({p}) then c=d end if not c then return false end '
+                f'return {flt} and eg:IsExists(function(x) return x~=c and x:IsPreviousControler({1 - p}) end,1,nil) end)()')
     raise ValueError(f'unknown trigger {k}')
 
 
@@ -1048,8 +1255,22 @@ def check(effects):
             raise ValueError('a Token with "that monster\'s ATK/DEF" needs a moment with a summoned or attacking monster')
         if 'negate_attack' in acts and k not in ATTACK_WHENS:
             raise ValueError('"negate the attack" needs a moment with an attack ("When ... declares an attack", "... is targeted for an attack")')
-        if acts & IT_ACTIONS and k not in SUMMON_WHENS:
-            raise ValueError('"it" blocks need a moment with a summoned monster ("You can Special Summon", "When ... is Summoned")')
+        if (acts & IT_ACTIONS or ifs & IT_CONDITIONS) and k not in IT_WHENS:
+            raise ValueError('"it" blocks need a moment with a monster: summoned, attacking or attacked, in a battle, or destroyed, '
+                             'sent to the GY, banished, Tributed or leaving the field')
+        if acts & FIELD_IT_ACTIONS and k in GONE_WHENS:
+            raise ValueError(f'"{sorted(acts & FIELD_IT_ACTIONS)[0]}" needs "it" on the field: not after it was destroyed, sent to the GY, banished, Tributed or left the field')
+        for b in e['do']:
+            if b['k'] == 'it_move' and _choice(b, 'dest') not in IT_DEST['gone' if k in GONE_WHENS else 'field']:
+                raise ValueError(f'"{dict(PARAM_CHOICES["dest"])[_choice(b, "dest")]}" does not work at that moment: '
+                                 + ('it is no longer on the field' if k in GONE_WHENS else 'it is on the field'))
+        if 'foe_move' in acts and k not in FOE_WHENS:
+            raise ValueError('"the opposing monster" needs a battle moment (an attack, destroyed by battle, destroys by battle, battle damage)')
+        for key, whens in EVENT_AMOUNT.items():
+            if key in acts and k not in whens:
+                raise ValueError(f'"{_fill(CATALOGUE["do"][key]["text"], {"k": key})}" needs one of these moments: {", ".join(sorted(whens))}')
+        if ifs & ROLLS and (k == 'always' or k in PROCEDURES or k in CAMPAIGN_WHENS):
+            raise ValueError('a coin toss or a die roll needs a moment in a duel (not "While you own this relic", "You can Special Summon" or after a duel)')
         if k in PROCEDURES:
             if 'chance' in ifs:
                 raise ValueError('"You can Special Summon" cannot be random: give it "once per turn" or "once per duel"')
@@ -1105,6 +1326,22 @@ def _always(b, conds, me, op):
     if k == 'cannot_be_targeted':
         return (f'do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_CANNOT_BE_EFFECT_TARGET) e:SetTargetRange(LOCATION_MZONE,0) '
                 f'e:SetTarget(function(e,c) return {flt} end) {cond}e:SetValue(function(e,re,rp) return rp=={op} end) Duel.RegisterEffect(e,{me}) end')
+    if k in PER_ACTIONS:
+        count = COUNT_LUA[_choice(b, 'count')].format(me=me, op=op)
+        rng, flt2, sign = ('LOCATION_MZONE,0', flt, 1) if k == 'boost_atk_per' else ('0,LOCATION_MZONE', 'true', -1)
+        return (f'do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_UPDATE_ATTACK) e:SetTargetRange({rng}) '
+                f'e:SetTarget(function(e,c) return {flt2} end) {cond}e:SetValue(function() return {sign}*{b["n"]}*{count} end) Duel.RegisterEffect(e,{me}) end')
+    if k == 'double_battle_damage_taken':
+        return (f'do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_CHANGE_BATTLE_DAMAGE) '
+                f'e:SetProperty(EFFECT_FLAG_PLAYER_TARGET) e:SetTargetRange(1,0) {cond}e:SetValue(DOUBLE_DAMAGE) Duel.RegisterEffect(e,{me}) end')
+    if k == 'double_effect_damage':
+        return (f'do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_CHANGE_DAMAGE) '
+                f'e:SetProperty(EFFECT_FLAG_PLAYER_TARGET) e:SetTargetRange(0,1) {cond}'
+                f'e:SetValue(function(e,re,val,r) if r&REASON_EFFECT~=0 then return val*2 end return val end) Duel.RegisterEffect(e,{me}) end')
+    if k == 'indestructible_spell_trap':
+        return (f'do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_INDESTRUCTABLE_EFFECT) '
+                f'e:SetTargetRange(LOCATION_SZONE|LOCATION_FZONE,0) e:SetTarget(function(e,c) return c:IsType(TYPE_SPELL+TYPE_TRAP) end) {cond}'
+                f'e:SetValue(function(e,re,rp) return rp=={op} end) Duel.RegisterEffect(e,{me}) end')
     if k == 'extra_draw':
         return (f'do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_DRAW_COUNT) '
                 f'e:SetProperty(EFFECT_FLAG_PLAYER_TARGET) e:SetTargetRange(1,0) {cond}e:SetValue({1 + b["n"]}) Duel.RegisterEffect(e,{me}) end')
@@ -1129,8 +1366,15 @@ def lua(effects, owner=0):
     for e in effects:
         if e['when']['k'] in CAMPAIGN_WHENS:
             continue
-        conds = [c for c in (_condition(b, me, op) for b in e.get('if', [])) if c]
+        conds = [c for c in (_condition(b, me, op) for b in e.get('if', []) if b['k'] not in IT_CONDITIONS) if c]
+        # Conditions on "it" look at the moment's monster (_it_group).
+        it_conds = [_it_condition(b) for b in e.get('if', []) if b['k'] in IT_CONDITIONS]
+        if it_conds:
+            conds.append(f'(function() local it={_it_group(e["when"], me, op)} return {" and ".join(it_conds)} end)()')
         chance = next((b['n'] for b in e.get('if', []) if b['k'] == 'chance'), None)
+        # A coin toss or a die roll, after the picture (and the question): the actions only on heads / a high roll.
+        toss = ''.join(f'if Duel.TossCoin({me},1)~=COIN_HEADS then return end ' if b['k'] == 'coin_heads' else
+                       f'if Duel.TossDice({me},1)<{b["n"]} then return end ' for b in e.get('if', []) if b['k'] in ROLLS)
         if e['when']['k'] == 'always':
             out.extend(_always(b, conds, me, op) for b in e['do'] if b['k'] not in PASSIVE_ACTIONS)
             continue
@@ -1140,11 +1384,9 @@ def lua(effects, owner=0):
         events, trigger = _event_lines(e['when'], me, op)
         cond = ' and '.join([trigger] + conds)
         acts = ' '.join(_action(b, me, op) for b in e['do'])
-        if any(b['k'] in IT_ACTIONS for b in e['do']):
+        if any(b['k'] in IT_ACTIONS or b['k'] == 'foe_move' for b in e['do']):
             p = me if e['when'].get('side', 'you') == 'you' else op
-            flt = _monster_filter(e['when'].get('monster'))
-            acts = (f'local it=eg:Filter(function(c) return c:IsControler({p}) and c:IsFaceup() and c:IsLocation(LOCATION_MZONE) and {flt} end,nil) '
-                    f'local it_reset=RESET_EVENT|RESETS_STANDARD {acts}')
+            acts = f'local it={_it_group(e["when"], me, op)} local it_side={p} local it_reset=RESET_EVENT|RESETS_STANDARD {acts}'
         roll = f'if Duel.GetRandomNumber(1,100)>{chance} then return end ' if chance else ''
         # User, Dec 12: a mod relic that triggers always shows its picture, as many of the game's relics do (Relic.Show:
         # relic_block gives it; a Challenge Level or a curse made of these blocks has none). "If you choose to" asks
@@ -1161,7 +1403,7 @@ def lua(effects, owner=0):
                 f'local function op(e,tp,eg,ep,ev,re,r,rp) started=true '
                 + (f'{roll}{show}{ask}' if ask else '')
                 + f'used=true last_turn=Duel.GetTurnCount() '
-                f'if use_turn~=last_turn then use_turn,uses=last_turn,0 end uses=uses+1 {"" if ask else roll + show}busy=true {acts} busy=false end ')
+                f'if use_turn~=last_turn then use_turn,uses=last_turn,0 end uses=uses+1 {"" if ask else roll + show}{toss}busy=true {acts} busy=false end ')
         regs = ' '.join(f'local e{i}=Effect.GlobalEffect() e{i}:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS) '
                         f'e{i}:SetCode({code}) e{i}:SetCondition(cond) e{i}:SetOperation(op) Duel.RegisterEffect(e{i},{me})'
                         for i, code in enumerate(events))
@@ -1280,6 +1522,8 @@ def catalogue():
             out[key] = dict(kind='number', min=kind[1], max=kind[2]) if isinstance(kind, tuple) else dict(kind=kind)
             if kind == 'to':
                 out[key]['options'] = [[TO_LABELS[t], t] for t in NAMED_TO[k]]
+            elif kind == 'choice':
+                out[key]['options'] = [[label, value] for value, label in PARAM_CHOICES[key]]
         return out
     # The card blocks a relic can use (data/relic-card-blocks.json): the Maker offers them under "Card actions" and
     # "Card conditions" and saves them as "c:<key>".
@@ -1297,5 +1541,7 @@ def catalogue():
                   for part, blocks in CATALOGUE.items()}
     return blocks_out | dict(
         cardActs=sorted(card_blocks()['do']), cardConds=sorted(card_blocks()['if']), procedures=sorted(PROCEDURES),
-        races=sorted(RACE_CONST), attributes=ATTRIBUTES, archetypes=sorted(_game_archetypes(), key=str.lower), always=sorted(ALWAYS_ACTIONS), campaignWhens=sorted(CAMPAIGN_WHENS),
+        races=sorted(RACE_CONST), attributes=ATTRIBUTES, kinds=[[name, key] for key, (name, _) in MONSTER_KINDS.items()], rolls=sorted(ROLLS),
+        # The moments with an "it" (the Maker's Check page), those after it left the field, and the blocks that need it there.
+        itWhens=sorted(IT_WHENS), goneWhens=sorted(GONE_WHENS), fieldIt=sorted(FIELD_IT_ACTIONS), archetypes=sorted(_game_archetypes(), key=str.lower), always=sorted(ALWAYS_ACTIONS), campaignWhens=sorted(CAMPAIGN_WHENS),
         campaignActions=sorted(CAMPAIGN_ACTIONS), continuousOnly=sorted(CONTINUOUS_ONLY), passive=sorted(PASSIVE_ACTIONS))

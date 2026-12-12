@@ -631,7 +631,7 @@ Example: `examples/relic-sample`.
 
   - `when` (one): `duel_start`, `turn_start`, `standby`, `battle_phase`, `end_phase` (`whose`); `summon`,
     `normal_summon`, `special_summon` (`side`, `monster`); `tribute_summon`, `fusion_summon`, `ritual_summon`, `flipped`, `card_set`,
-    `attack_declared`, `battle_damage`, `battle_destroyed`, `destroyed`, `sent_to_gy`, `banished`, `drawn`,
+    `attack_declared`, `battle_damage`, `battle_destroyed`, `destroys_by_battle` (`monster` too), `destroyed`, `sent_to_gy`, `banished`, `drawn`,
     `spell_activated`, `trap_activated`, `monster_effect`, `direct_attack`, `attack_targeted`, `added_to_hand` (not by
     drawing), `discarded`, `tributed`, `leaves_field` (`side`); `main_phase` (`whose`); `damage_taken`, `opponent_damaged`, `lp_gained`;
     `always` (while the relic is owned). Leave `when` out (or the Mod Maker's "when" slot empty) and the effect is
@@ -644,7 +644,10 @@ Example: `examples/relic-sample`.
     `lp_lower`, `lp_higher`, `opponent_more_monsters`, `control_monster` (`monster`), `no_spell_trap`, `your_turn`,
     `opponent_turn`, `chance` (`n` = percent), `once_per_turn`, `once_per_duel`, `you_choose`; `control_card`,
     `card_in_gy`, `card_in_hand` (`card`); `control_monsters_of`, `gy_monsters_at_least` (`n`, `monster`);
-    `control_level_at_least` (`n`); `field_spell` (a Field Spell is face-up), `battle_phase_now`.
+    `control_level_at_least` (`n`); `field_spell` (a Field Spell is face-up), `battle_phase_now`; `coin_heads` (toss a
+    coin: the actions only on heads) and `dice_at_least` (roll a die: only on `n` or higher), not under `always`, summon
+    procedures or the moments outside duels; `it_level_at_least`, `it_atk_at_least` (`n`), `it_is` (`monster`): about
+    "it", the monster of the moment (see below).
   - `do` (in order): `gain_lp`, `lose_lp`, `set_lp`, `damage`, `damage_both`, `opponent_gain_lp`, `draw`,
     `opponent_draw`, `mill_opponent`, `mill_self`, `gy_to_deck` (`n`); `discard_random`, `opponent_discard_random`;
     `search_deck`, `recover_gy`, `revive`, `summon_from_deck` (`monster`); `search_spell`, `search_trap`,
@@ -678,14 +681,42 @@ Example: `examples/relic-sample`.
     "atk_mult": "half", "def_from": "atk"}` makes 1 of your mod's Token 900000001 in Attack Position with ATK equal to
     half the highest ATK among your opponent's monsters, and the same DEF. In the Mod Maker, the "Special Summon ...
     Token" block has a row for each: its Token card menu lists your mod's Token cards first.
+  - **"It": the monster of the moment.** At these moments "it" is a monster: the one Summoned or flipped, the
+    attacker (`attack_declared`, `direct_attack`), the attacked monster (`attack_targeted`), that side's monster in the
+    battle (`destroys_by_battle`, `battle_damage`), and the card destroyed, sent to the GY, banished, Tributed or that
+    left the field (`destroyed`, `battle_destroyed`, `sent_to_gy`, `banished`, `tributed`, `leaves_field`). With the
+    `side` of the moment: `"side": "opponent"` makes "it" your opponent's monster. Its blocks (`do`):
+    - On the field (not after it left): `it_gain_atk`, `it_gain_def`, `it_lose_atk` (`n`), `it_pierce`,
+      `it_indestructible_battle`, `it_unaffected`, `it_to_defense`, `it_negate` (its effects), `it_cannot_attack` (this
+      turn).
+    - `it_move` (`dest`): on the field `destroy`, `banish`, `hand` (return it), `deck` (shuffle it in) or `gy`; after it
+      left, `banish`, `add_hand`, `deck` or `summon` (Special Summon it to your field). Not from a Graveyard under
+      Necrovalley.
+    - `it_damage`, `it_gain_lp` (`mult`: `equal`, `half` or `double` its ATK, as it was on the field), and
+      `it_copy_from_deck` (Special Summon 1 monster with its name from your Deck).
+    - `foe_move` (`foe`: `destroy`, `banish`, `hand`, `deck`): the other monster of the battle ("the opposing
+      monster"), at `attack_declared`, `attack_targeted`, `battle_destroyed`, `destroys_by_battle` and `battle_damage`.
+  - **Amounts:** `gain_lp_event` (gain LP `mult` that damage: at `battle_damage`, `damage_taken`, `opponent_damaged`),
+    `damage_event` (inflict damage `mult` that amount: at `battle_damage`, `damage_taken`, `lp_gained`),
+    `gain_lp_difference` (half the difference between both players' LP), `hand_refresh` (shuffle your hand into the
+    Deck, then draw as many). `boost_atk_per` (`monster`, `n`, `count`) and `weaken_atk_per` (`n`, `count`): ATK for
+    each card counted by `count`: `hand`, `gy`, `gy_monster`, `banished`, `monster`, `spell_trap` (yours),
+    `opp_hand`, `opp_monster`, `opp_gy` (your opponent's); under `always` the count is kept up to date.
   - Only under `always` (they last as long as the relic is owned): `pierce`, `extra_attack`,
     `indestructible_battle`, `indestructible_effect`, `extra_normal_summon` (`monster`); `halve_battle_damage`,
     `no_battle_damage`, `double_battle_damage`, `no_effect_damage`; `cannot_be_targeted` (by the opponent's card
-    effects), `direct_attack_all` (`monster`); `extra_draw` (`n` more cards in the Draw Phase).
-  - `whose` is `you`, `opponent` or `each`; `side` is `you` or `opponent`; `monster` is `any`, a Type, an Attribute, or an archetype as `set:<name>`
+    effects), `direct_attack_all` (`monster`); `extra_draw` (`n` more cards in the Draw Phase);
+    `double_battle_damage_taken` (battle damage you take is doubled), `double_effect_damage` (effect damage your
+    opponent takes is doubled), `indestructible_spell_trap` (your Spells and Traps cannot be destroyed by your
+    opponent's card effects).
+  - `whose` is `you`, `opponent` or `each`; `side` is `you` or `opponent`; `monster` is `any`, a Type, an Attribute,
+    a kind (`kind:normal`, `kind:effect`, `kind:fusion`, `kind:ritual`, `kind:token`, `kind:low` = Level 4 or lower,
+    `kind:high` = Level 5 or higher), or an archetype as `set:<name>`
     with an archetype's name (`"set:Harpie"`: "Harpie" monsters, by their set code): any EDOPro archetype, or one of a
     mod's own (see **archetypes** on cards).
   - `always` takes only these lasting blocks, ATK/DEF changes and shop blocks, and no once-per or chance.
+  - **100 ideas:** `docs/modding/RELIC_IDEAS.md` has 100 relics made of these blocks, each with its text and its
+    blocks to copy (made and checked by `tools/relic_ideas.py`).
   - **Outside duels** (no Lua):
     - Shop blocks under `always`, with no `if`: `shop_discount` (`n` = percent), `extra_relic_slot`, `duel_coins`
       (coins after each victory), `interest` (percent of held coins, 90 at most in all), `victory_heal`,
@@ -776,6 +807,9 @@ Example: `examples/relic-sample`.
   the game's picture unless its change gives `art`. The picture is found whatever its letter case or folder
   (`"Storm-Charm.PNG"`, `"assets/relics/storm-charm.png"`) and with another image type (`.jpg` for `.png`). A relic
   with no `art` uses `assets/relics/<key>.png` (or `.jpg`, `.webp`...) when the mod has one, also for Lua relics.
+  A picture saved anywhere else in the mod (`relics/storm-charm.png` beside a Lua relic, `images/...`) is found too,
+  by its path or its name, and the Mod Maker's Check page warns about it; one that is nowhere in the mod is listed
+  with the mod's problems when the game loads it. `assets/relics/` is the place to put them.
 - **tag:** the relic group (`offense`, `healing`, `draw`, `economy`, `other`...).
 - **Price, rarity, levels and locks** (new relics, and `change` on a game relic):
 

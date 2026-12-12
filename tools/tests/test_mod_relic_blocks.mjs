@@ -22,11 +22,14 @@ def block(part, k):
     for key, kind in C[part][k]['params'].items():
         if kind == 'to':  # the named-card blocks: where to send it (the first choice for each place)
             b[key] = m.NAMED_TO[k][0]; continue
+        if kind == 'choice':  # menus of words ({mult}, {count}...): the first one
+            b[key] = m.PARAM_CHOICES[key][0][0]; continue
         b[key] = kind[1] if isinstance(kind, tuple) and kind[1] > 0 else (kind[2] if isinstance(kind, tuple) else {'whose': 'each', 'side': 'opponent', 'monster': 'any', 'card': 'Blue-Eyes White Dragon', 'from': 'hand_deck', 'from_field': 'hand_field'}[kind])
     return b
 # Summon procedures, their costs and the "it" blocks have their own test (test_mod_relic_procedure.mjs), so has
 # redirect_attack (test_mod_redirect_attack.mjs: only at the opponent's attack declaration).
-regular = [block('do', k) for k in C['do'] if k not in m.ALWAYS_ACTIONS | m.CAMPAIGN_ACTIONS | m.IT_ACTIONS | {'redirect_attack', 'negate_attack'}]
+# The blocks of the moment's monster, battle and amount (foe_move, *_event) run at their moments in test_relic_ideas.mjs.
+regular = [block('do', k) for k in C['do'] if k not in m.ALWAYS_ACTIONS | m.CAMPAIGN_ACTIONS | m.IT_ACTIONS | set(m.EVENT_AMOUNT) | {'redirect_attack', 'negate_attack', 'foe_move'}]
 # "your LP become 1" then "lose 1 LP" at every trigger would end the duel on turn 1.
 regular = [dict(b, n=8000) if b['k'] == 'set_lp' else b for b in regular] + [block('do', k) for k in ('boost_atk', 'weaken_def')]
 # Archetype monsters (player question, Dec 10): "set:<name>" checks the set code and quotes the name in the text.
@@ -40,7 +43,11 @@ effects = [dict(when=block('when', k), do=[b for b in regular if b['k'] not in d
 effects.append(dict(when={'k': 'end_phase', 'whose': 'each'}, do=[b for b in regular if b['k'] in deck_actions]))
 # "negate the attack" only at attack moments (mod_relic_blocks.ATTACK_WHENS).
 effects += [dict(when={'k': k, 'side': 'opponent'}, do=[{'k': 'negate_attack'}]) for k in sorted(m.ATTACK_WHENS)]
-effects += [dict(when={'k': 'turn_start', 'whose': 'each'}, **{'if': [block('if', k)]}, do=[{'k': 'gain_lp', 'n': 1}]) for k in C['if'] if k not in m.COSTS]
+effects += [dict(when={'k': 'turn_start', 'whose': 'each'}, **{'if': [block('if', k)]}, do=[{'k': 'gain_lp', 'n': 1}]) for k in C['if'] if k not in m.COSTS | m.IT_CONDITIONS]
+# The moment's monster at every moment that has one, the opposing monster and the damage at battle moments.
+effects += [dict(when=block('when', k), **{'if': [{'k': 'it_level_at_least', 'n': 1}]}, do=[{'k': 'it_gain_lp', 'mult': 'half'}]) for k in sorted(m.IT_WHENS - m.PROCEDURES)]
+effects += [dict(when=block('when', k), do=[{'k': 'foe_move', 'foe': 'banish'}]) for k in sorted(m.FOE_WHENS)]
+effects += [dict(when={'k': 'battle_damage', 'side': 'opponent'}, do=[{'k': 'gain_lp_event', 'mult': 'half'}, {'k': 'damage_event', 'mult': 'half'}])]
 effects += [dict(when={'k': 'always'}, **{'if': [{'k': 'lp_at_least', 'n': 0}]}, do=[block('do', k) for k in sorted(m.ALWAYS_ACTIONS - set(m.PASSIVE_ACTIONS))])]
 # Shop and after-victory blocks (user 2026-12-07): no Lua, they add to the game's own relic totals and pay at shop moments.
 shop = [dict(when={'k': 'always'}, do=[block('do', k) for k in sorted(m.PASSIVE_ACTIONS)])] + [dict(when={'k': w}, do=[{'k': 'gain_coins', 'n': 2}]) for w in ('acquired', 'shop_opened', 'shop_rerolled', 'item_bought', 'relic_bought', 'pack_bought', 'single_bought')]

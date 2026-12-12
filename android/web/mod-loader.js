@@ -30,9 +30,10 @@ const BOOTING='ygo-mods-booting',params=new URLSearchParams(globalThis.location?
 class LazyURLs extends Map{
  get(path){const v=super.get(path);if(!v||typeof v!=='object')return v;const url=URL.createObjectURL(v.data instanceof Blob&&v.data.type===v.type?v.data:new Blob([v.data],{type:v.type}));super.set(path,url);return url}
 }
-const state={test:null,active:false,mods:[],problems:[],folder:[],skipped:null,hash:'',separateSave:false,saveKey:'save',assets:new LazyURLs(),cardArt:new Map(),js:[],deckJs:[],routeJs:[],menuCode:new Map(),css:[],generatedScripts:{}};
+const state={test:null,active:false,mods:[],problems:[],folder:[],skipped:null,hash:'',separateSave:false,saveKey:'save',assets:new LazyURLs(),cardArt:new Map(),js:[],deckJs:[],routeJs:[],menuCode:new Map(),css:[],generatedScripts:{},images:new Map()};
 const decoder=new TextDecoder(),utf8=b=>decoder.decode(b).replace(/^﻿/,'');
 const ASSET=/^(assets|sound|textures)\//;
+const IMAGE=/\.(png|svg|jpe?g|webp|gif)$/i;
 const MIME={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',svg:'image/svg+xml',m4a:'audio/mp4',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',mp4:'video/mp4',webm:'video/webm',json:'application/json',css:'text/css'};
 const mime=path=>MIME[path.split('.').pop().toLowerCase()]||'application/octet-stream';
 
@@ -161,6 +162,8 @@ async function activate(enabled){
   const art=/^(?:cards\/art|assets\/cards|(?:cards\/)?pics)\/(\d+)\.(jpe?g|png|webp)$/i.exec(path);
   if(art){const key=`assets/cards/${art[1]}.jpg`;state.assets.set(key,{data:bytes,type:mime(path)});state.cardArt.set(Number(art[1]),()=>state.assets.get(key));continue}
   if(ASSET.test(path))state.assets.set(path,{data:bytes,type:mime(path)});
+  // Every picture outside assets/ too (relics/storm.png beside relics/storm.lua...): modRelicArt looks there last.
+  else if(IMAGE.test(path))state.images.set(path,{data:bytes,type:mime(path)});
   else if(/^ui\/.+\.css$/i.test(path))state.css.push({mod:mod.id,text:utf8(bytes)});
   else if(path==='code/main.js'&&mod.trusted)state.js.push({mod,url:URL.createObjectURL(new Blob([bytes],{type:'text/javascript'}))});
   // The deck builder's own code (mod-deck-builder.js): it gets only the deck builder's db, no other part of the game.
@@ -265,22 +268,37 @@ export const modAssetURL=path=>state.active?state.assets.get(decodeURIComponent(
 // image type (a picture re-saved as .jpg); a relic that names no picture (artAuto, mod_hooks.relic_ui) takes the mod's
 // assets/relics/<key>.<png|jpg|...> instead of Pot of Greed. The found file is also stored under the exact path the
 // relic names, so every place that shows relic pictures (relicImage) finds it. Returns the new "art", or undefined.
-const RELIC_DIR='assets/relics/',bare=name=>String(name).replace(/\.(png|svg|jpe?g|webp|gif)$/i,'').toLowerCase();
+// Last, a picture anywhere else in the mod (user, Dec 12: "make triple sure the icons player submit show up"): only
+// assets/... files were pictures, so one saved beside a Lua relic (relics/storm.png), in assets/relic/ or in images/
+// left the relic without one. Those are found by their path, then by their name; a relic whose picture is nowhere in
+// the mod is reported with the mod's problems.
+const RELIC_DIR='assets/relics/',bare=name=>String(name).replace(IMAGE,'').toLowerCase();
+const fileName=p=>p.slice(p.lastIndexOf('/')+1),POT_OF_GREED=55144522;
 function modRelicArt(key,info){
  if(!info)return;
- const files=[...state.assets.keys()].filter(p=>p.toLowerCase().startsWith(RELIC_DIR)&&/\.(png|svg|jpe?g|webp|gif)$/i.test(p));
- if(!files.length)return;
- const use=(file,name)=>{const path=RELIC_DIR+name;if(!state.assets.has(path))Map.prototype.set.call(state.assets,path,Map.prototype.get.call(state.assets,file));return name};
+ const files=[...state.assets.keys()].filter(p=>p.toLowerCase().startsWith(RELIC_DIR)&&IMAGE.test(p));
+ // Pictures elsewhere: the rest of assets/, then the files outside it.
+ const others=[...[...state.assets.keys()].filter(p=>IMAGE.test(p)&&!p.toLowerCase().startsWith(RELIC_DIR)&&!p.startsWith('assets/cards/')),...state.images.keys()];
+ const source=file=>state.assets.has(file)?Map.prototype.get.call(state.assets,file):state.images.get(file);
+ const use=(file,name)=>{const path=RELIC_DIR+name;if(!state.assets.has(path))Map.prototype.set.call(state.assets,path,source(file));return name};
  const art=info.art;
  if(typeof art==='string'){
   if(state.assets.has(RELIC_DIR+art))return;
-  const hit=files.find(p=>p.slice(RELIC_DIR.length).toLowerCase()===art.toLowerCase())||files.find(p=>bare(p.slice(RELIC_DIR.length))===bare(art));
-  if(!hit)return;
+  const want=art.toLowerCase();
+  const hit=files.find(p=>p.slice(RELIC_DIR.length).toLowerCase()===want)||files.find(p=>bare(p.slice(RELIC_DIR.length))===bare(art))
+   ||others.find(p=>p.toLowerCase()===want||p.toLowerCase().endsWith('/'+want))
+   ||others.find(p=>fileName(p).toLowerCase()===fileName(want))||others.find(p=>bare(fileName(p))===bare(fileName(want)));
+  // Not in the mod: reported, and the relic shows Pot of Greed's art (as a relic with no picture) instead of a broken image.
+  if(!hit){state.problems.push(`The picture of the relic "${key}" (${art}) is not in the mod: put it in assets/relics/.`);return POT_OF_GREED}
   // The same name (other letter case) keeps the relic's own name; another image type takes the file's.
-  const sameName=hit.slice(RELIC_DIR.length).toLowerCase()===art.toLowerCase();
+  const sameName=fileName(hit).toLowerCase()===fileName(want);
   return use(hit,sameName?art:art.replace(/\.[^.]+$/,'')+hit.slice(hit.lastIndexOf('.')));
  }
- if(info.artAuto){const hit=files.find(p=>bare(p.slice(RELIC_DIR.length))===String(key).toLowerCase());if(hit)return use(hit,key+hit.slice(hit.lastIndexOf('.')).toLowerCase())}
+ if(info.artAuto){
+  const k=String(key).toLowerCase();
+  const hit=files.find(p=>bare(p.slice(RELIC_DIR.length))===k)||others.find(p=>bare(fileName(p))===k);
+  if(hit)return use(hit,key+hit.slice(hit.lastIndexOf('.')).toLowerCase());
+ }
 }
 async function relicCardArt(ids){
  for(const id of new Set(ids)){
