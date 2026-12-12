@@ -4264,6 +4264,10 @@ def make_cards(seed,plan,first_id=FIRST_ID):
 
 # Real-card blocks on (see _enable_templates); last, because checking each real use needs _fmt.
 _enable_templates([k for k in REAL.get('templates',{}) if k not in TEMPLATE_OFF])
+# A timing's Lua decides whether it is mandatory, for every timing a dealt card can carry (whole real effects bring
+# timings that are not rolled): its text has no "You can" exactly when the Lua trigger is forced (user, Dec 13).
+for _k,_facts in REAL.get('lua',{}).items():
+ if CONDS.get(_k,{}).get('kind')=='event' and _facts.get('forced'):CONDS[_k]['forced']=True
 
 # ================================================================ the deal (user, Nov 19)
 # "Take all the existing effects, types and cards and shuffle them up between each other, so that each block appears
@@ -4400,6 +4404,8 @@ def _roll_duration(rng,q):
  if q.get('k')=='stat_mod_all' and 'duration' not in q:q['duration']=rng.choices(list(STAT_DURATIONS),STAT_DURATION_WEIGHTS)[0]
  return q
 
+NO_SS_NAMED=re.compile(r'\bCannot be (?:Special )?Summoned\b|\bMust (?:first )?be Special Summoned')
+
 def _swap_names(d,q,card_id):
  """A piece naming real cards names randomized cards dealt before it, of the same kind (user, Nov 19)."""
  kinds=q.get('_nk')
@@ -4413,6 +4419,9 @@ def _swap_names(d,q,card_id):
   # or on the field without its own Summon: never a Fusion or Ritual Monster ("Arcana Knight Joker" as a Contact Fusion
   # material, Nov 21)
   if k=='monster':options=[c for c in options if c.get('frame') not in ('fusion','ritual')] or (None if q['k']=='contact_cannon' else options)
+  # a named monster a piece Special Summons must allow it: never one that "Cannot be Summoned unless you control a face-up
+  # 'Mage Power'" ("Hysteric Fairy", Dec 13: the hand card could never be activated)
+  if k=='monster' and q['k'].startswith('ss_'):options=[c for c in options if not NO_SS_NAMED.search(c.get('desc') or '')]
   if not options:return False
   picks.append(d.rng.choice(options))
  new_codes=[c['id'] for c in picks];new_names=[c['name'] for c in picks]
