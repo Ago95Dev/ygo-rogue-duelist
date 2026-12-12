@@ -2818,7 +2818,9 @@ function promptKey(){return tagUI?snapshot?.tag?.responseNumber:engine?.pending}
 // staged the answer for a small ✓ that sat over the opponent's field, so the player found no way to answer. A plain
 // Yes/No option (system strings 1213/1214) answers on the first tap, and the prompt shows the card and its question.
 const yesNoOption=m=>m?.type===M.SELECT_OPTION&&(m.options||[]).length>0&&m.options.every(v=>[1213,1214].includes(Number(v)));
-const summonWayChoice=m=>m?.type===M.SELECT_OPTION&&(m.options||[]).length>1&&m.options.every(v=>/^(Normal|Tribute) Summon/i.test(String(engine.description(v)||'')));
+// Ways to Normal/Tribute Summon a monster (Legion, Swift Gaia, Behemoth, Gilford ...). Mausoleum of the Emperor's
+// "Normal Summon/Set a monster that requires 1 Tribute" options are its own effects and show their texts.
+const summonWayChoice=m=>m?.type===M.SELECT_OPTION&&(m.options||[]).length>1&&m.options.every(v=>/^(Normal|Tribute) Summon\b(?!.*\ba monster\b)/i.test(String(engine.description(v)||'')));
 function stageChoice(response,label,code=0,source=null){
 
  if(code)setPreview(code,source?{dataset:{zone:[source.controller,source.location,source.sequence].join(',')}}:null);
