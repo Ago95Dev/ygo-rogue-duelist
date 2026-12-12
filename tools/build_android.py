@@ -112,46 +112,20 @@ def sync():
  # In-game patch notes (tools/patch_notes.py): data/patch-notes/<version>/<lang>.html into android/web/patch-notes/.
  sys.path.insert(0,str(ROOT/'tools'));from patch_notes import build as build_patch_notes;build_patch_notes()
  old=ROOT.parent/'Shadow Run/duel-run/dist'
- # Vendor the working engine once. Subsequent builds are self-contained.
- for folder,source in [('vendor',old/'vendor'),('pyodide',DEP/'pyodide/package')]:
+ for folder,source in [('pyodide',DEP/'pyodide/package')]:
   if source.exists():
    for p in source.rglob('*'):
     if p.is_file() and p.suffix not in ('.map','.ts'):copy(p,WEB/folder/p.relative_to(source))
- vendor=WEB/'vendor/package/dist/index.js'
- if vendor.exists():vendor.write_text(vendor.read_text(encoding='utf8').replace('t.counters[a]=c','t.counters[c]=a'),encoding='utf8')
- for name in ['engine-data.json','scripts.json']:
-  if not (WEB/name).exists():copy(old/name,WEB/name)
+ # The duel engine (tools/ocgcore_package.py): the pinned ocgcore-wasm npm release with this game's fixes.
+ import ocgcore_package;ocgcore_package.write()
+ # Card scripts (tools/card_scripts.py): EDOPro's CardScripts submodule plus card-scripts/ make runtime/script and
+ # scripts.json, built fresh every time (pre-errata cards, custom cards and the randomizer library included).
+ import card_scripts;card_scripts.sync_runtime();card_scripts.write_bundle()
+ if not (WEB/'engine-data.json').exists():copy(old/'engine-data.json',WEB/'engine-data.json')
  import custom_cards
  engine_data=json.loads((WEB/'engine-data.json').read_text(encoding='utf8'))
- scripts=json.loads((WEB/'scripts.json').read_text(encoding='utf8'))
- scripts['rogue-rng.lua']=(ROOT/'runtime/script/rogue-rng.lua').read_text(encoding='utf8')
- # Randomized cards (random_cards.py): every one runs on this shared block library.
- scripts['randomizer.lua']=(ROOT/'data/randomizer/randomizer.lua').read_text(encoding='utf8')
- scripts['c24096228.lua']=(ROOT/'runtime/script/official/c24096228.lua').read_text(encoding='utf8')
- # 29389368 Nutrient Z: scales its 2000 check by the run's battle damage changes (SR_BATTLE_SCALE, passives.py).
- # 17078030 Wall of Revealing Light: picks large LP amounts in two steps (the core's number prompt holds 255 choices).
- # 5703682 Thousand Energy: its +1000 ends with the End Phase even if the destruction fails (Discord 2026-11-28).
- # 65475294 The Unfriendly Amazon: the Standby Phase Tribute is a choice, as the official ruling says (flag Dec 10).
- for card in (78637313,53119267,93599951,85562745,94585852,49511705,29389368,17078030,5703682,65475294):
-  scripts[f'c{card}.lua']=(ROOT/f'runtime/script/official/c{card}.lua').read_text(encoding='utf8')
- if 'Duel.LoadScript("rogue-rng.lua")' not in scripts['utility.lua']:scripts['utility.lua']+='\nDuel.LoadScript("rogue-rng.lua")\n'
- # Negated Equip Spells still equip, as in EDOPro (user, 2026-11-29: a game-wide "never equips" rule was reverted). Local
- # builds made with it carried rogue-rules.lua and Silent Swordsman LV3's patched script; both are taken back out here.
- scripts.pop('rogue-rules.lua',None);scripts['utility.lua']=scripts['utility.lua'].replace('Duel.LoadScript("rogue-rules.lua")\n','')
- scripts['c1995985.lua']=(ROOT/'runtime/script/official/c1995985.lua').read_text(encoding='utf8')
- # scripts.json builds on its last version, so a card taken off the pre-errata list gets its official script back.
- pre_errata=json.loads((ROOT/'data/pre-errata.json').read_text(encoding='utf8'))['cards']
- for name,text in list(scripts.items()):
-  official=ROOT/'runtime/script/official'/name
-  if '(Pre-Errata)' in text[:200] and name[1:-4] not in pre_errata and official.is_file():scripts[name]=official.read_text(encoding='utf8')
- # Pre-errata versions run under the original passcode, so they must not name their own EDOPro variant ID.
- for card,row in pre_errata.items():
-  text=(ROOT/'runtime/script'/row['script']).read_text(encoding='utf8')
-  assert Path(row['script']).stem[1:] not in text,row['script']
-  scripts[f'c{card}.lua']=text
  for card in custom_cards.CARDS:
   engine_data[str(card['id'])]=card['data']
-  scripts[f'c{card["id"]}.lua']=(ROOT/f'runtime/script/custom/c{card["id"]}.lua').read_text(encoding='utf8')
  # Custom tokens (data/custom-tokens.json, Moth Token 2026-11-23) have engine data but no script and are not pool cards.
  for token in custom_cards.TOKENS:engine_data[str(token['id'])]=token['data']
  # Cards always treated as an archetype's card (data/card-archetype-rules.json): the engine reads the setcodes that
@@ -159,7 +133,6 @@ def sync():
  for cid in json.loads((ROOT/'data/card-archetype-rules.json').read_text(encoding='utf8'))['cards']:
   engine_data[cid]['setcodes']=list(game.BY_ID[int(cid)]['data']['setcodes'])
  (WEB/'engine-data.json').write_text(json.dumps(engine_data,ensure_ascii=False),encoding='utf8')
- (WEB/'scripts.json').write_text(json.dumps(scripts,ensure_ascii=False),encoding='utf8')
  # Card assets include all pool cards, every token and the menu's decorative cards.
  # Custom tokens a relic summons (Dandelion Token, 2026-11-24) have no summoning card, so data/tokens.json lacks them.
  ids={c['id'] for c in game.CARDS}|{c['id'] for c in json.loads((ROOT/'data/tokens.json').read_text())}|{t['id'] for t in custom_cards.TOKENS}
