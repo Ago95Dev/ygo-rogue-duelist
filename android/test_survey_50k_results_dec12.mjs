@@ -96,7 +96,7 @@ assert.equal(placeColor(0),'rgb(255,255,255)');
 assert.ok(!/#ffe08c|#ffd700|gold|255,\s*224,\s*140/i.test(css+module),'no yellow or gold in the results UI');
 
 // Every new line of text is translated in all 10 languages.
-const TEXT=[THANKS,...Object.values(REPLIES),'The 6 things players asked for most, out of {0} wishes','Results minigame','Skip to results','The results are in!','Thank you to all 50K+ players!','Higher or Lower','Most popular suggestions','My reply','Reply coming soon','Skip this question','See your score','See results','Wrong!','You sorted them all!','50K player survey results','Right picks',...ROUNDS.flatMap(r=>[r.title,r.ask]),...labels,'See who won what, then test yourself in a game of Higher or Lower.'];
+const TEXT=[THANKS,'Join the Discord',...Object.values(REPLIES),'The 6 things players asked for most, out of {0} wishes','Results minigame','Skip to results','The results are in!','Thank you to all 50K+ players!','Higher or Lower','Most popular suggestions','My reply','Reply coming soon','Skip this question','See your score','See results','Wrong!','You sorted them all!','50K player survey results','Right picks',...ROUNDS.flatMap(r=>[r.title,r.ask]),...labels,'See who won what, then test yourself in a game of Higher or Lower.'];
 for(const lang of ['de','es','fr','it','pt','ja','ko','zh','zh-tw','ar']){
  const table=JSON.parse(read(`../data/i18n/ui/${lang}.json`));
  const gaps=TEXT.filter(s=>!table[s]);assert.deepEqual(gaps,[],`${lang} misses translations`);
