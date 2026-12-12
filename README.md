@@ -17,6 +17,7 @@ without code, and the guides for anyone making mods:
 - Make a mod the in-game loader accepts: [docs/modding/README.md](docs/modding/README.md).
 - Every file a mod can hold: [docs/modding/MODDING.md](docs/modding/MODDING.md), with examples in
   [docs/modding/examples/](docs/modding/examples).
+- Writing card scripts, relic scripts and effect blocks in Lua: [docs/modding/LUA.md](docs/modding/LUA.md).
 
 The game has the mod loader since 0.2.56: the Maker's "Test in game" opens https://ygo-rogue.pages.dev.
 
