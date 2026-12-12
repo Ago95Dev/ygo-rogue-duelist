@@ -2099,6 +2099,10 @@ button.navigation-icon-button>.navigation-icon{display:block;width:25px;height:2
 .character-select-page .portrait.selected{outline:2px solid #ff61a5;outline-offset:-2px}
 
 .character-select-page .portrait .relicless-clear-star{position:absolute;top:3px;right:3px;z-index:3;display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#071824d9;color:#e5f9ff;font:normal 12px/1 Arial;text-shadow:0 0 4px #74d8ff;box-shadow:0 0 0 1px #d4f4ff70;pointer-events:none}
+/* Easy mode clear (user, 2026-12-12): Fluent Emoji's cherry blossom (MIT, assets/CREDITS.md), the Easy run card's flower.
+   Beside the Level -1 star when a character has both. */
+.character-select-page .portrait .easy-clear-flower{position:absolute;top:3px;right:3px;z-index:3;width:15px;height:15px;border-radius:50%;background:#2a0718d9 url("assets/ui/flower-cherry-blossom.svg") center/12px no-repeat;box-shadow:0 0 0 1px #ffc2e080;pointer-events:none}
+.character-select-page .portrait .relicless-clear-star~.easy-clear-flower{right:21px}
 
 .hand-misprint{max-width:100%;box-sizing:border-box;text-align:center;white-space:normal}
 .collection-card-sources ul{padding-left:1.2em;overflow-wrap:anywhere}
@@ -4348,6 +4352,7 @@ html.performance-mode .shop-product.shop-deck::before,html.compatibility-mode .s
 :root[data-duel-theme="pixel-art"] .character-select-page .portrait[data-completed-level="6"]{box-shadow:inset 0 0 0 2px #fff,3px 3px 0 0 #000a}
 :root[data-duel-theme="pixel-art"] .character-select-page .level-badge[data-challenge-level="6"]{background:linear-gradient(100deg,#ff4f8b 0 12.5%,#ff9f43 0 25%,#ffe45c 0 37.5%,#5cf08f 0 50%,#45c8ff 0 62.5%,#8f6bff 0 75%,#ff5fd2 0 87.5%,#ff4f8b 0) 0 50%/200% 100%;text-shadow:1px 1px 0 #000}
 :root[data-duel-theme="pixel-art"] .character-select-page .portrait .relicless-clear-star{border-radius:0;box-shadow:var(--pix-frame);text-shadow:none}
+:root[data-duel-theme="pixel-art"] .character-select-page .portrait .easy-clear-flower{border-radius:0;box-shadow:var(--pix-frame)}
 /* Georgia's figures are old-style (0 reads as o): badge numbers use a lining serif. */
 :root:is([data-duel-theme="shadow-realm"],[data-duel-theme="millennium-stone"]) .character-select-page .level-badge strong{font-family:"Palatino Linotype","Times New Roman",serif;font-weight:700}
 /* Stacked curses (Nov 20): repeated curses show once with an xN badge in the corner. */

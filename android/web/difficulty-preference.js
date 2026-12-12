@@ -21,6 +21,11 @@ export function rememberedLevel(profile,character){
  return Number.isInteger(level)&&(level===-1?profile.relicless_unlocked:level>=0&&level<=max)?level:0;
 }
 
+// Easy mode clears (user, 2026-12-12): a little flower on the character's portrait, like the Level -1 star.
+export function hasEasyClear(profile,character){
+ if(profile.testing_all_clears)return true;
+ return (profile.run_history||[]).some(r=>Number(r.character)===Number(character)&&r.easy&&r.result==='complete'&&r.round>=9);
+}
 export function hasReliclessClear(profile,character){
  if(profile.testing_all_clears)return true;
  return (profile.run_history||[]).some(r=>Number(r.character)===Number(character)&&r.challenge_level===-1&&r.result==='complete'&&r.round>=9);

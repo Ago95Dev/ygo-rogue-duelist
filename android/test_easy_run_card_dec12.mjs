@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {runCardData} from './web/run-card.js';
+import {hasEasyClear,hasReliclessClear} from './web/difficulty-preference.js';
 
 const content=JSON.parse(fs.readFileSync(new URL('./web/content.json',import.meta.url),'utf8'));
 const cards=new Map(content.cards.map(c=>[c.id,c]));
@@ -27,4 +28,13 @@ assert.match(fs.readFileSync(new URL('../assets/CREDITS.md',import.meta.url),'ut
 assert.match(src,/winStyle\(d\.challengeLevel,d\.variant\|\|\(d\.easy\?'easy':null\)\)/,'won Easy runs use the easy frame');
 assert.match(src,/if\(d\.won&&d\.easy&&!d\.variant\)rainbowWord\(/,'won Easy titles draw "Easy" in rainbow');
 assert.match(src,/p\[1\]\?'bold':'normal'/,'the rainbow word is bold');
+// The flower badge on the character select portrait: a won Easy run of that character, any loop; never a lost one.
+const profile={run_history:[{character:1,easy:true,result:'complete',round:9,challenge_level:0},{character:2,easy:true,result:'gameover',round:5},{character:3,result:'complete',round:9,challenge_level:2},{character:4,challenge_level:-1,result:'complete',round:9}]};
+assert.equal(hasEasyClear(profile,1),true);assert.equal(hasEasyClear(profile,'1'),true);
+assert.equal(hasEasyClear(profile,2),false,'a lost Easy run has no flower');assert.equal(hasEasyClear(profile,3),false,'a normal clear has no flower');
+assert.equal(hasEasyClear(profile,4),false);assert.equal(hasReliclessClear(profile,4),true);assert.equal(hasEasyClear({},1),false);
+const ui=fs.readFileSync(new URL('./web/mobile.js',import.meta.url),'utf8'),css=fs.readFileSync(new URL('./web/mobile.css',import.meta.url),'utf8');
+assert.match(ui,/hasEasyClear\(state\.profile,i\)\?'<i class="easy-clear-flower"/,'portraits show the flower');
+assert.match(css,/\.easy-clear-flower\{[^}]*flower-cherry-blossom\.svg/,'the flower is the Fluent cherry blossom');
+assert.match(css,/\.relicless-clear-star~\.easy-clear-flower\{right:21px\}/,'it sits beside the Level -1 star');
 console.log('easy run card: ok');
