@@ -99,6 +99,11 @@ def main():
             print(f'    not in content.json (no picture or translation): {", ".join(unknown)}')
     p = data['places']
     print(f'  places: {p["answered"]} answers, {len(p["top"])} with {MIN_PLACE}+ players, {len(p["few"])} with fewer')
+    # The places question draws each place's own outline (tools/survey_quiz_shapes.py, run after this).
+    shapes_file = WEB / 'survey-50k-shapes.json'
+    own = json.loads(shapes_file.read_text(encoding='utf8'))['shapes'] if shapes_file.exists() else {}
+    if [code for code, _ in p['top'] if code not in own]:
+        print('  places without an outline: run tools/survey_quiz_shapes.py <ne_10m_admin_0_countries.geojson>')
     print(f'  wish themes ({data["wishes"]["answered"]} wishes): ' + '; '.join(f'{label} {n}' for label, n in data['wishes']['themes']))
 
 

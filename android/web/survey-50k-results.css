@@ -97,9 +97,7 @@
 /* Final score */
 .hol-final{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;width:min(640px,100%)}
 .hol-final h2{margin:0;color:#fff}
-.hol-big{margin:0;font:clamp(64px,16vw,110px)/1 Impact,"YGO Display","Arial Black",sans-serif;color:#fff;text-shadow:0 4px 0 #2a3f8f;animation:hol-up .5s ease-out both}
-.hol-rank{margin:0;font-size:20px;font-weight:700}
-.hol-canvas,.hol-canvas-image{width:min(400px,86vw);height:auto;border-radius:12px;box-shadow:0 10px 30px #000a;margin-top:8px}
+.hol-canvas,.hol-canvas-image{width:min(600px,92vw,calc((100dvh - 230px)*.8));min-width:min(260px,92vw);height:auto;border-radius:12px;box-shadow:0 10px 30px #000a;margin-top:8px}
 .hol-share{width:min(560px,92vw);margin-top:8px;justify-content:center}
 .hol-status{min-height:18px;margin:4px 0 0;font-size:13px;color:#d7e2ff}
 

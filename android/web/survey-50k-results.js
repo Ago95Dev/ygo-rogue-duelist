@@ -73,10 +73,10 @@ export function newRound(entries,rand=Math.random){
  while(pairs.length&&queue.length){const x=queue.shift(),y=takeNext(queue,x);if(y)pairs.push([x,y])}
  return {pairs,index:0,sides:pairs[0]?[...pairs[0]]:[null,null],right:0,over:!pairs.length,missed:false};
 }
-// The player picks side 0 or 1. Right when it got more votes.
+// The player picks side 0 or 1. Right when it got more votes. A wrong pick ends the question; `lost` is the answer picked.
 export function guess(round,side){
  const ok=round.sides[side].count>round.sides[1-side].count;
- if(ok)round.right++;else{round.missed=true;round.over=true}
+ if(ok)round.right++;else{round.missed=true;round.over=true;round.lost=round.sides[side]}
  return ok;
 }
 // After a right pick: the next pair (null after the last one).
@@ -93,11 +93,19 @@ const num=n=>Number(n).toLocaleString(currentLocale?.()||undefined);
 const pct=(n,total)=>total?Math.round(n*1000/total)/10:0;
 const reduced=()=>!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-let data=null,ctx=null,game=null,run=0,bound=false,css=null,map=null,regions=null;
+let data=null,ctx=null,game=null,run=0,bound=false,css=null,map=null,shapes=null,regions=null;
 const loadData=()=>data?Promise.resolve(data):fetch('survey-50k-results.json').then(r=>{if(!r.ok)throw Error('Survey results missing');return r.json()}).then(d=>data=d);
 // The stylesheet loads with the module, never at boot.
 function loadCss(){css??=new Promise(resolve=>{const l=document.createElement('link');l.rel='stylesheet';l.href='survey-50k-results.css';l.onload=l.onerror=resolve;document.head.append(l)});return css}
 const loadMap=()=>map??=fetch('survey-map.json').then(r=>{if(!r.ok)throw Error('Map missing');return r.json()}).catch(e=>{map=null;throw e});
+// Each place's own outline for the places question and the score sheet (tools/survey_quiz_shapes.py: {code: [w, h, d]}),
+// loaded only when one is needed. A place without one falls back to its shape on the world map.
+const loadShapes=()=>shapes??=fetch('survey-50k-shapes.json').then(r=>{if(!r.ok)throw Error('Shapes missing');return r.json()}).then(j=>j.shapes).catch(e=>{shapes=null;throw e});
+// An outline drawn on the score sheet, fitted inside the box and centred.
+function drawShape(c,[w,h,d],x,y,bw,bh,color){
+ const s=Math.min(bw/w,bh/h);c.save();c.translate(x+(bw-w*s)/2,y+(bh-h*s)/2);c.scale(s,s);
+ c.fillStyle=color;c.fill(new Path2D(d));c.restore();
+}
 // Timers of a screen that was replaced or closed never fire.
 const later=(ms,fn)=>{const id=run;setTimeout(()=>{if(id===run&&ctx.modal.open&&ctx.modal.classList.contains('hol-modal'))fn()},ms)};
 
@@ -171,16 +179,24 @@ const votes=n=>t(`${num(n)} ${n===1?'vote':'votes'}`);
 // Places show the country's own shape from the world map (survey-map.json), sized to fit the card.
 function places(){
  if(ROUNDS[game.i].id!=='places')return;
- loadMap().then(m=>{
-  const shapes=new Map(m.paths.map(([c,d])=>[c,d]));
+ loadShapes().catch(()=>({})).then(own=>{
   for(const el of ctx.modal.querySelectorAll('.hol-place:not(.drawn)')){
-   const d=shapes.get(el.dataset.code);if(!d)continue;
-   el.classList.add('drawn');el.insertAdjacentHTML('afterbegin',`<svg aria-hidden="true"><path d="${d}"/></svg>`);
-   const svg=el.firstElementChild,b=svg.firstElementChild.getBBox?.();
-   if(!b||!b.width){svg.remove();continue}
-   const pad=Math.max(b.width,b.height)*.08;svg.setAttribute('viewBox',`${b.x-pad} ${b.y-pad} ${b.width+2*pad} ${b.height+2*pad}`);
+   const o=own[el.dataset.code];if(!o)continue;
+   el.classList.add('drawn');el.insertAdjacentHTML('afterbegin',`<svg viewBox="-2 -2 ${o[0]+4} ${o[1]+4}" aria-hidden="true"><path d="${o[2]}"/></svg>`);
   }
+  if(ctx.modal.querySelector('.hol-place:not(.drawn)'))return loadMap().then(fallback);
  }).catch(()=>{});
+}
+// Places with no outline of their own: the shape from the world map, cut to its own size.
+function fallback(m){
+ const paths=new Map(m.paths.map(([c,d])=>[c,d]));
+ for(const el of ctx.modal.querySelectorAll('.hol-place:not(.drawn)')){
+  const d=paths.get(el.dataset.code);if(!d)continue;
+  el.classList.add('drawn');el.insertAdjacentHTML('afterbegin',`<svg aria-hidden="true"><path d="${d}"/></svg>`);
+  const svg=el.firstElementChild,b=svg.firstElementChild.getBBox?.();
+  if(!b||!b.width){svg.remove();continue}
+  const pad=Math.max(b.width,b.height)*.08;svg.setAttribute('viewBox',`${b.x-pad} ${b.y-pad} ${b.width+2*pad} ${b.height+2*pad}`);
+ }
 }
 // The count runs up to its number in about half a second.
 function countUp(el,n){
@@ -219,7 +235,7 @@ function pick(sideIndex){
 // follow (user: "when they get one wrong, show the title of the next question and a start button").
 function endRound(missed,skipped=false){
  const r=ROUNDS[game.i],round=game.round;
- game.results.push({id:r.id,right:round?.right||0,max:maxRight(round),missed,skipped,done:!missed&&!skipped});
+ game.results.push({id:r.id,right:round?.right||0,max:maxRight(round),missed,skipped,done:!missed&&!skipped,lost:round?.lost?.name||null});
  const last=game.i+1>=ROUNDS.length;
  const head=skipped?'':missed?`<p class="hol-miss">Wrong!</p>`:`<p class="hol-all">You sorted them all!</p>`;
  const say=`<p class="hol-tally">${esc(t(`${round?.right||0} right in this question`))}</p>`;
@@ -234,11 +250,13 @@ function endRound(missed,skipped=false){
 }
 function nextQuestion(){game.i++;if(game.i<ROUNDS.length)startRound();else finish()}
 
+// The score is in the image itself, so the page shows only the image, as big as the screen allows (user, 2026-12-12:
+// "remove the number from the top since it's already in the image itself as well. That way the image can be bigger too").
 function finish(){
- const right=game.results.reduce((n,r)=>n+r.right,0),max=game.results.reduce((n,r)=>n+r.max,0),result={right,max,rounds:game.results.map(({id,right,max,missed})=>({id,right,max,missed})),at:Date.now()};
+ const right=game.results.reduce((n,r)=>n+r.right,0),max=game.results.reduce((n,r)=>n+r.max,0),result={right,max,rounds:game.results.map(({id,right,max,missed,skipped,lost})=>({id,right,max,missed,skipped,lost})),at:Date.now()};
  ctx.saveGame(result);
  const best=ctx.gameResult();
- show(`<div class="hol-final"><p class="hol-kicker">50K player survey</p><h2>Higher or Lower</h2><p class="hol-big">${right}</p><p class="hol-rank">Right picks</p>${best&&best.right>right?`<p class="hol-muted">${esc(t(`Your best: ${num(best.right)}`))}</p>`:''}<canvas class="run-card-canvas hol-canvas" width="1080" height="1350" aria-label="Your Higher or Lower score"></canvas><p class="run-card-status hol-status" role="status"></p><div class="survey-actions hol-share"><button data-hol="copy" disabled>Copy image</button><button data-hol="save" disabled>Download</button><span class="survey-spacer"></span><button class="primary" data-hol="results">See results</button></div></div>`,'hol-stage-final');
+ show(`<div class="hol-final"><p class="hol-kicker">50K player survey</p><h2>Higher or Lower</h2>${best&&best.right>right?`<p class="hol-muted">${esc(t(`Your best: ${num(best.right)}`))}</p>`:''}<canvas class="run-card-canvas hol-canvas" width="1080" height="1350" aria-label="Your Higher or Lower score"></canvas><p class="run-card-status hol-status" role="status"></p><div class="survey-actions hol-share"><button data-hol="copy" disabled>Copy image</button><button data-hol="save" disabled>Download</button><span class="survey-spacer"></span><button class="primary" data-hol="results">See results</button></div></div>`,'hol-stage-final');
  effectSound('assets/sfx/perfect-chime.wav');
  const canvas=ctx.modal.querySelector('.hol-canvas');
  drawShareImage(canvas,result).then(()=>{if(canvas.isConnected)ctx.modal.querySelectorAll('[data-hol="copy"],[data-hol="save"]').forEach(b=>b.disabled=false)}).catch(e=>{console.error(e);const s=ctx.modal.querySelector('.hol-status');if(s)s.textContent=t('The score image could not be drawn.')});
@@ -250,9 +268,11 @@ const loadImage=src=>new Promise(resolve=>{if(!src)return resolve(null);const i=
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 function fit(c,text,max,size,font){let s=size;do{c.font=font.replace('{s}',s)}while(c.measureText(text).width>max&&--s>12);return s}
 // Each row's picture: the winner of that question (its top answer).
-const winner=id=>id==='places'?null:data.questions[id]?.counts?.[0]?.[0];
 export async function drawShareImage(canvas,{right,max,rounds}){
- const pics=await Promise.all(rounds.map(r=>loadImage(picture(winner(r.id)||'').src)));
+ // Each row shows the answer the player lost on (user, 2026-12-12: "show the image of the one the player lost at in the
+ // shareable sheet"): its picture, or for places the country's shape; a ✓ when every pair was right, a dash when skipped.
+ const pics=await Promise.all(rounds.map(r=>r.lost&&r.id!=='places'?loadImage(picture(r.lost).src):null));
+ const outlines=rounds.some(r=>r.lost&&r.id==='places')?await loadShapes().catch(()=>null):null;
  await displayFont();
  const c=canvas.getContext('2d');
  let g=c.createRadialGradient(W/2,H*.3,80,W/2,H*.45,H*.85);g.addColorStop(0,'#2b4fb3');g.addColorStop(.55,'#101f58');g.addColorStop(1,'#050a1e');c.fillStyle=g;c.fillRect(0,0,W,H);
@@ -268,8 +288,11 @@ export async function drawShareImage(canvas,{right,max,rounds}){
  rounds.forEach((r,i)=>{
   const y=top+i*rowH,round=ROUNDS.find(x=>x.id===r.id),pic=pics[i],h=rowH-10;
   c.fillStyle=i%2?'rgba(20,40,100,.75)':'rgba(30,58,140,.75)';rr(c,70,y,W-140,h,14);c.fill();
-  if(pic){c.save();rr(c,84,y+(h-P)/2,P,P,10);c.clip();const s=Math.max(P/pic.width,P/pic.height),w=pic.width*s,ph=pic.height*s;c.drawImage(pic,84+(P-w)/2,y+(h-P)/2+(picture(winner(r.id)).face?0:(P-ph)/2),w,ph);c.restore()}
-  else{c.fillStyle='#16307f';rr(c,84,y+(h-P)/2,P,P,10);c.fill();c.fillStyle=ACCENT;c.font=`${Math.round(P*.55)}px ${UI}`;c.fillText('🌍',84+P/2,y+h/2+P*.2)}
+  const px=84,py=y+(h-P)/2,shape=r.id==='places'&&r.lost?outlines?.[r.lost]:null;
+  if(pic){c.save();rr(c,px,py,P,P,10);c.clip();const s=Math.max(P/pic.width,P/pic.height),w=pic.width*s,ph=pic.height*s;c.drawImage(pic,px+(P-w)/2,py+(picture(r.lost).face?0:(P-ph)/2),w,ph);c.restore()}
+  else{c.fillStyle='#16307f';rr(c,px,py,P,P,10);c.fill();
+   if(shape)drawShape(c,shape,px+P*.1,py+P*.1,P*.8,P*.8,ACCENT);
+   else{const done=!r.lost&&!r.skipped&&!r.missed;c.fillStyle=done?'#7dff9c':SOFT;c.font=`700 ${Math.round(P*.5)}px ${UI}`;c.fillText(r.lost?'🌍':done?'✓':'–',px+P/2,y+h/2+P*.18)}}
   c.textAlign='left';c.fillStyle=INK;fit(c,t(round?.title||''),W-470,30,`700 {s}px ${UI}`);c.fillText(t(round?.title||''),84+P+20,y+h/2+11);
   // The count, with a bar of how far into the answers it got.
   const bw2=160,bx2=W-110-bw2,frac=r.max?Math.min(1,r.right/r.max):0;

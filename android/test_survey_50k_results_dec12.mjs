@@ -58,9 +58,13 @@ for(const r of ROUNDS){
   if(s===1)shownShare.push(`${r.id} ${round.pairs.length} pairs/${entries.length}`);
  }
 }
-// One wrong pick ends the question.
-{const round=newRound([{name:'a',count:5},{name:'b',count:3},{name:'c',count:1}],seeded(3)),[a,b]=round.sides;
- assert.equal(guess(round,a.count>b.count?1:0),false);assert.ok(round.over&&round.missed);assert.equal(round.right,0)}
+// One wrong pick ends the question; the answer picked is the one the score sheet shows (user, 2026-12-12).
+{const round=newRound([{name:'a',count:5},{name:'b',count:3},{name:'c',count:1}],seeded(3)),[a,b]=round.sides,wrong=a.count>b.count?1:0;
+ assert.equal(guess(round,wrong),false);assert.ok(round.over&&round.missed);assert.equal(round.right,0);assert.equal(round.lost,round.sides[wrong])}
+// Places have their own outlines (tools/survey_quiz_shapes.py): every place in the question, outlines only, small.
+{const raw2=read('./web/survey-50k-shapes.json'),own=JSON.parse(raw2).shapes;
+ for(const [code] of data.places.top){const o=own[code];assert.ok(o,`no outline for ${code}`);assert.ok(o[0]>0&&o[1]>0&&Math.max(o[0],o[1])<=160,code);assert.match(o[2],/^(m-?\d+[ -]-?\d+l[-\d ]+z)+$/,`${code}: relative whole-number outline`)}
+ assert.ok(raw2.length<80*1024,`outlines file is ${Math.round(raw2.length/1024)} KB`)}
 // Ties wait in the queue for a later pair; all-equal answers make an empty question.
 {const q=[{name:'x',count:4},{name:'y',count:9}];assert.equal(takeNext(q,{count:4}).name,'y');assert.equal(q.length,1)}
 assert.equal(newRound([{name:'a',count:2},{name:'b',count:2}]).over,true);
