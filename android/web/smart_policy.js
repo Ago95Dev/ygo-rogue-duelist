@@ -2377,8 +2377,10 @@ export function smartContext(e,p,L,prompt=null){
   // holds one at a time) while its lock idles our other monsters. T3 game 29: a 0/0 TER holding a Set Mars beside a 1900
   // Botanical Lion for 30 turns, a 2400 Saturn face-up across, lost on deck-out at 5900 LP to 2300 (4 of 14 T3 losses were
   // such deck-outs). With only Set monsters (or 0 ATK ones: it takes printed stats, so a Fluff Token we handed over gives 0
-  // too) to take and a face-up monster of ours the lock idles, it waits for a face-up one with ATK.
-  if(n==='Thousand-Eyes Restrict'&&c.location===L.MZONE&&effectsEnabled(p)&&!enemy.some(x=>face(x)&&(data(x).attack??0)>0&&!reservedForRemoval(x))&&own.some(x=>!same(x,c)&&face(x)&&atk(x)>0))return -1;
+  // too) to take and a face-up monster of ours the lock idles, it waits for a face-up one with ATK. A Thousand-Eyes Restrict
+  // from Magical Scientist goes back at the End Phase, so it has no later turn to wait for: it took nothing beside a
+  // Magical Scientist while a Royal Magical Library stood across (flag 5debd643, Dec 12).
+  if(n==='Thousand-Eyes Restrict'&&c.location===L.MZONE&&effectsEnabled(p)&&!e.returnsAtEnd?.(c)&&!enemy.some(x=>face(x)&&(data(x).attack??0)>0&&!reservedForRemoval(x))&&own.some(x=>!same(x,c)&&face(x)&&atk(x)>0))return -1;
   if(n==='Thousand-Eyes Restrict')return back.filter(x=>x.sequence<5).length<5&&enemy.some(x=>!reservedForRemoval(x))?140:-1;
   if(n==='Relinquished')return enemy.length&&back.length<5?140:-1;
   if(n==='The Shallow Grave'){
@@ -4466,6 +4468,10 @@ if(!effectsEnabled(p))return 0;
   // their monsters are worth more than ours (the Jar aside): the wipe costs them more, and the monsters it summons for us
   // attack before theirs can. Unseen Set monsters count 1000 (targetValue never reads them).
   if(e.player===p&&e.phase===4&&prompt?.to_bp&&!openingTurn&&enemy.length&&enemy.reduce((v,x)=>v+targetValue(x),0)>own.filter(x=>name(x)!=='Cyber Jar').reduce((v,x)=>v+targetValue(x),0))return true;
+  // flag 14946b15 (Dec 12, watched duel): an empty hand flipped the Jar right after a 21100 ATK Ra was summoned, with a lethal
+  // attack open on a 1000 ATK Sangan, and wiped Ra. A board of ours worth clearly more than theirs (the Jar aside) keeps
+  // the Jar Set whatever our hand.
+  if(own.filter(x=>name(x)!=='Cyber Jar').reduce((v,x)=>v+targetValue(x),0)>=enemy.reduce((v,x)=>v+targetValue(x),0)+2000)return false;
   const largestEnemy=Math.max(0,...enemy.filter(face).map(atk));
   const liveWall=lockUp||own.some(x=>face(x)&&!(x.position&1)&&def(x)>=largestEnemy);
   if(ownPower>=enemyPower&&liveWall)return false;
@@ -4920,6 +4926,14 @@ if(!effectsEnabled(p))return 0;
   if(n==='Soul-Absorbing Bone Tower')return others.some(x=>face(x)&&race(x)==='Zombie');
   return n==='The Legendary Fisherman'&&[...back,...theirBack].some(x=>face(x)&&['Umi','A Legendary Ocean'].includes(name(x)));
  }
+ // The one monster that may trade with a D.D. monster (see printedAttackScore): our weakest attacker whose ATK goes over it,
+ // when that is not our strongest monster and the strongest has more than 500 ATK over the second strongest.
+ function ddTrader(a,dd){
+  const mine=own.filter(x=>face(x)&&(data(x).type&1)).sort((x,y)=>atk(y)-atk(x));
+  if(mine.length<2||same(a,mine[0])||atk(mine[0])<=atk(mine[1])+500)return false;
+  const ready=remainingAttackers(),pool=(ready.length?ready:own.filter(x=>face(x)&&(x.position&1))).filter(x=>!same(x,mine[0])&&atk(x)>atk(dd)).sort((x,y)=>atk(x)-atk(y));
+  return !!pool.length&&same(pool[0],a);
+ }
  function attackScore(a,t,ctx){const h=theirHint(t)?.attack_it;if(h==='never')return -100000;const s=printedAttackScore(a,t,ctx);return h==='first'&&s>-99999?s+3000:s}
  function printedAttackScore(a,t,ctx){const n=name(a),dmg=(ctx&&ctx.dmg)||0,deckOut=!!(ctx&&ctx.deckOut);let s=0;
   if(t&&attackLocked(t))return -100000;
@@ -5011,7 +5025,10 @@ if(!effectsEnabled(p))return 0;
 
   // flag Dec 8 (0b0bdea3): D.D. Warrior banishes itself and the monster it battled after damage calculation, like the Lady
   // (and without her choice): an equipped Queen's Knight attacked a face-up one and both were gone.
-  if(known&&enabled(t)&&['D.D. Assailant','D.D. Warrior Lady','D.D. Warrior'].includes(name(known))&&!(dmg>0&&dmg>=e.lp[1-p])&&atk(a)>atk(known))return -100000;
+  // Discord Dec 12 (Grist: "ai is very scared of monsters like D.D. Assailant"; dev: "make it attack with its weakest
+  // option that still goes over it if it's not the strongest monster on its field AND that monster has more than 500 more
+  // ATK than the second strongest monster on its field"): the trade is taken by a lesser monster, never by our best one.
+  if(known&&enabled(t)&&['D.D. Assailant','D.D. Warrior Lady','D.D. Warrior'].includes(name(known))&&!(dmg>0&&dmg>=e.lp[1-p])&&atk(a)>atk(known)&&!ddTrader(a,known))return -100000;
   if(known&&name(known)==='Yomi Ship'&&enabled(t)&&effectsEnabled(1-p)&&!(dmg>0&&dmg>=e.lp[1-p])&&atk(a)>atk(known)&&!['Dark Balter the Terrible','Dark Ruler Ha Des'].includes(n))return -100000;
   if(known&&name(known)==='Relinquished'&&enabled(known)&&!relinquishedEquipped(known)&&
     (t.position&1)&&atk(a)>=atk(known))s+=16000;
