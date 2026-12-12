@@ -56,6 +56,11 @@ header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;
 .cols{display:flex;align-items:flex-end;gap:3px;height:140px;border-bottom:1px solid var(--text2);padding-top:8px}
 .cols div{flex:1;background:var(--fav);border-radius:4px 4px 0 0;min-height:2px;position:relative}
 .axis{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
+/* Most asked-for things: wish themes (survey_report.py WISH_THEMES) as bars; a tap filters the wishes below. */
+.ask{display:grid;grid-template-columns:minmax(140px,330px) 1fr;align-items:center;gap:10px;width:100%;padding:3px 6px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;font-size:13.5px;text-align:left;cursor:pointer}
+.ask:hover,.ask[aria-pressed="true"]{background:var(--grid)}.ask[aria-pressed="true"] .t{color:var(--text);font-weight:600}
+.ask .t{color:var(--text2);overflow-wrap:anywhere}.ask .track i{height:16px}.ask .track em{white-space:nowrap}
+@media (max-width:620px){.ask{grid-template-columns:1fr;gap:2px;padding:4px 6px}}
 /* Wishes */
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
 .chip{background:var(--chip);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:3px 10px;cursor:pointer;font:inherit;font-size:13px}
@@ -93,7 +98,8 @@ table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}td,th{pa
  <div class="card"><h2>Answers per day</h2><p class="sub" id="days-sub"></p><div id="days"></div></div>
 </section>
 <section class="card"><h2>Where players are from</h2><p class="sub" id="places-sub"></p><div id="world"></div><div id="places"></div></section>
-<section class="card"><h2>What players want added</h2><p class="sub" id="wish-sub"></p><div class="chips" id="words"></div><input class="search" id="wish-search" type="search" placeholder="Search the wishes…" aria-label="Search the wishes"><ul class="wishes" id="wishes"></ul></section>
+<section class="card"><h2>Most asked-for things</h2><p class="sub" id="asks-sub"></p><div id="asks"></div></section>
+<section class="card" id="wish-card"><h2>What players want added</h2><p class="sub" id="wish-sub"></p><div class="chips" id="words"></div><input class="search" id="wish-search" type="search" placeholder="Search the wishes…" aria-label="Search the wishes"><ul class="wishes" id="wishes"></ul></section>
 </main>
 <div id="tip" role="tooltip"></div>
 <script>
@@ -204,13 +210,21 @@ drawMap($('#world'));
  $('#places').innerHTML=c.length?`<div class="grid2" style="gap:0 24px">${c.slice(0,20).map(([n,v],i)=>`<div class="hbar" data-tip="<b>${esc(n)}</b><br>${v} players (${pct(v,t)})"><span class="t">${i+1}. ${esc(n)}</span><span class="track"><i style="width:${v/max*78}%"></i><em>${v}</em></span></div>`).join('')}</div>`+table(c.map(([n,v])=>[n,v,pct(v,t)]),['Place','Players','Share']):'<p class="empty">No answers yet.</p>'}
 
 // Wishes: popular words as filters, plus free search.
-{let word='';const list=$('#wishes'),search=$('#wish-search');
- $('#wish-sub').textContent=`${wishCount} wishes, newest first. Tap a word to filter.`;
+{let word='',theme=-1;const list=$('#wishes'),search=$('#wish-search'),themes=D.themes||[];
+ // Most asked-for things (user, 2026-12-12): one bar per theme, most wishes first. Tapping one shows only its wishes.
+ {const rows=themes.map(([label,n],i)=>({label,n,i})).filter(r=>r.n).sort((a,b)=>b.n-a.n),max=Math.max(1,...rows.map(r=>r.n));
+  const none=D.wishes.filter(w=>w.t&&!w.t.length).length;
+  $('#asks-sub').textContent=rows.length?`Themes in the ${wishCount} wishes, found by keyword rules in several languages. A wish can count for more than one theme; ${none} fit none (mostly thanks). Tap a bar to read its wishes.`:'';
+  $('#asks').innerHTML=rows.length?rows.map(r=>`<button class="ask" type="button" data-theme="${r.i}" aria-pressed="false" data-tip="<b>${esc(r.label)}</b><br>${r.n} wishes (${pct(r.n,wishCount)})"><span class="t">${esc(r.label)}</span><span class="track"><i style="width:${r.n/max*78}%"></i><em>${r.n} · ${pct(r.n,wishCount)}</em></span></button>`).join('')+
+   table(rows.map(r=>[r.label,r.n,pct(r.n,wishCount)]),['Theme','Wishes','Share']):'<p class="empty">No wishes yet.</p>'}
  $('#words').innerHTML=D.words.map(([w,n])=>`<button class="chip" type="button" data-word="${esc(w)}" aria-pressed="false">${esc(w)}<small>${n}</small></button>`).join('');
  const draw=()=>{const term=(word||search.value).trim().toLowerCase(),re=term?new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'):null;
-  const shown=D.wishes.filter(w=>!term||w.text.toLowerCase().includes(term));
+  const shown=D.wishes.filter(w=>(theme<0||(w.t||[]).includes(theme))&&(!term||w.text.toLowerCase().includes(term)));
+  $('#wish-sub').textContent=theme<0?`${wishCount} wishes, newest first. Tap a word to filter.`:`${shown.length} of ${wishCount} wishes about “${themes[theme][0]}”, newest first. Tap its bar again to show all.`;
+  for(const b of $('#asks').querySelectorAll('.ask'))b.setAttribute('aria-pressed',String(+b.dataset.theme===theme));
   list.innerHTML=shown.length?shown.map(w=>`<li>${re?esc(w.text).replace(re,m=>`<mark>${m}</mark>`):esc(w.text)}<small>${esc(w.at)} UTC${w.from?' · '+esc(w.from):''}</small></li>`).join(''):'<li class="empty">No wishes match.</li>'};
  $('#words').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;word=word===b.dataset.word?'':b.dataset.word;search.value='';for(const c of $('#words').children)c.setAttribute('aria-pressed',String(c.dataset.word===word));draw()});
+ $('#asks').addEventListener('click',e=>{const b=e.target.closest('.ask');if(!b)return;theme=theme===+b.dataset.theme?-1:+b.dataset.theme;draw();if(theme>=0){list.scrollTop=0;$('#wish-card').scrollIntoView({behavior:'smooth',block:'start'})}});
  search.addEventListener('input',()=>{word='';for(const c of $('#words').children)c.setAttribute('aria-pressed','false');draw()});
  draw()}
 </script>
