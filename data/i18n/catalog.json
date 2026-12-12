@@ -34573,12 +34573,6 @@
  },
  {
   "group": "ui",
-  "en": "I'm planning to work on a sequel for this game once I'm finished with v1.0, and then a sequel for that afterwards that covers 5D's and so on.",
-  "kind": "exact",
-  "ctx": "Dec 12 (survey reveal): 50K survey results page, my replies to the most asked-for things and the community thank-you"
- },
- {
-  "group": "ui",
   "en": "I'm not planning to add any more cards to the game. I've given a lot of archetypes extra support through relics, and for those archetypes that just didn't have any support in DM but got it later on, you can look forward to playing them in the sequel once I'm done with this game!",
   "kind": "exact",
   "ctx": "Dec 12 (survey reveal): 50K survey results page, my replies to the most asked-for things and the community thank-you"
@@ -34604,6 +34598,12 @@
  {
   "group": "ui",
   "en": "For playable characters, I'm absolutely not planning to add any more to this game. 36 is already a lot, and I'm still not done fine-tuning the balancing on each one of them. That being said, the Mod Maker and loader make it extremely easy for people to add their own character ideas to the game, please try it!",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results page, my replies to the most asked-for things and the community thank-you"
+ },
+ {
+  "group": "ui",
+  "en": "I'm planning to work on a GX sequel for this game once I'm finished with v1.0, and then a sequel for that afterwards that covers 5D's and so on.",
   "kind": "exact",
   "ctx": "Dec 12 (survey reveal): 50K survey results page, my replies to the most asked-for things and the community thank-you"
  }

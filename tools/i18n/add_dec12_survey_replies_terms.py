@@ -20,7 +20,7 @@ THANKS = 'Thank you to the whole community for all the feedback and support. You
 WISHES_LINE = 'The 6 things players asked for most, out of {0} wishes'
 # Theme (tools/survey_report.py WISH_THEMES label) -> my reply, in English.
 REPLIES = {
-    "GX, 5D's and later eras": "I'm planning to work on a sequel for this game once I'm finished with v1.0, and then a sequel for that afterwards that covers 5D's and so on.",
+    "GX, 5D's and later eras": "I'm planning to work on a GX sequel for this game once I'm finished with v1.0, and then a sequel for that afterwards that covers 5D's and so on.",
     'Archetype and card support': "I'm not planning to add any more cards to the game. I've given a lot of archetypes extra support through relics, and for those archetypes that just didn't have any support in DM but got it later on, you can look forward to playing them in the sequel once I'm done with this game!",
     'More cards and packs': 'Same as the previous answer.',
     'Balance, difficulty and luck': "I got a lot of feedback about the game being too hard or too easy. The game definitely has a learning curve to it, and players that come from a roguelike deck builder background tend to have an easier time with it than players that come from competitive Yu-Gi-Oh! This game is very different from normal Yu-Gi-Oh!, and I promise that once you get used to the systems in place and know how to better prepare your decks for runs, it will become a lot easier, especially on the lower difficulties. I personally believe I've currently hit a good sweet spot in balancing, but if you disagree, feel free to voice that in the Discord. I really appreciate all the feedback I get, and I try to reply to everyone on there and have conversations about their feedback and suggestions to see if they fit in the game.",
@@ -55,16 +55,16 @@ TERMS = {
         'أكثر 6 أشياء طلبها اللاعبون، من أصل {0} أمنية',
     ),
     R[0]: (
-        'Ich plane, nach v1.0 an einem Nachfolger dieses Spiels zu arbeiten und danach an einem weiteren Nachfolger, der 5D\'s und alles Weitere abdeckt.',
-        "Planeo trabajar en una secuela de este juego cuando termine la v1.0, y después en una secuela de esa que cubra 5D's y lo que vino después.",
-        "Je prévois de travailler sur une suite de ce jeu une fois la v1.0 terminée, puis sur une suite de celle-ci qui couvrira 5D's et les séries suivantes.",
-        "Ho in programma di lavorare a un seguito di questo gioco una volta finita la v1.0, e poi a un seguito di quello che coprirà 5D's e le serie successive.",
-        "Pretendo trabalhar numa sequência deste jogo quando terminar a v1.0 e, depois, numa sequência dessa que cubra 5D's e as séries seguintes.",
-        "v1.0が完成したら、このゲームの続編に取り組む予定です。その後、5D'sなどを扱うさらに次の続編も作るつもりです。",
-        "v1.0을 마치면 이 게임의 후속작을 작업할 계획이고, 그다음에는 5D's 이후를 다루는 또 다른 후속작을 만들 생각입니다.",
-        "完成 v1.0 之后，我计划制作这款游戏的续作，之后还会再做一部涵盖 5D's 及以后时代的续作。",
-        "完成 v1.0 之後，我計畫製作這款遊戲的續作，之後還會再做一部涵蓋 5D's 及之後時代的續作。",
-        "أخطط للعمل على جزء ثانٍ لهذه اللعبة بعد أن أنتهي من الإصدار v1.0، ثم على جزء آخر بعده يغطي 5D's وما يليه.",
+        'Ich plane, nach v1.0 an einem GX-Nachfolger dieses Spiels zu arbeiten und danach an einem weiteren Nachfolger, der 5D\'s und alles Weitere abdeckt.',
+        "Planeo trabajar en una secuela de GX de este juego cuando termine la v1.0, y después en una secuela de esa que cubra 5D's y lo que vino después.",
+        "Je prévois de travailler sur une suite GX de ce jeu une fois la v1.0 terminée, puis sur une suite de celle-ci qui couvrira 5D's et les séries suivantes.",
+        "Ho in programma di lavorare a un seguito GX di questo gioco una volta finita la v1.0, e poi a un seguito di quello che coprirà 5D's e le serie successive.",
+        "Pretendo trabalhar numa sequência GX deste jogo quando terminar a v1.0 e, depois, numa sequência dessa que cubra 5D's e as séries seguintes.",
+        "v1.0が完成したら、このゲームのGXの続編に取り組む予定です。その後、5D'sなどを扱うさらに次の続編も作るつもりです。",
+        "v1.0을 마치면 이 게임의 GX 후속작을 작업할 계획이고, 그다음에는 5D's 이후를 다루는 또 다른 후속작을 만들 생각입니다.",
+        "完成 v1.0 之后，我计划制作这款游戏的 GX 续作，之后还会再做一部涵盖 5D's 及以后时代的续作。",
+        "完成 v1.0 之後，我計畫製作這款遊戲的 GX 續作，之後還會再做一部涵蓋 5D's 及之後時代的續作。",
+        "أخطط للعمل على جزء ثانٍ لهذه اللعبة عن GX بعد أن أنتهي من الإصدار v1.0، ثم على جزء آخر بعده يغطي 5D's وما يليه.",
     ),
     R[1]: (
         'Ich plane nicht, dem Spiel weitere Karten hinzuzufügen. Viele Archetypen haben durch Relikte zusätzliche Unterstützung bekommen, und auf die Archetypen, die in DM einfach keine Unterstützung hatten und sie erst später bekamen, kannst du dich im Nachfolger freuen, sobald ich mit diesem Spiel fertig bin!',
@@ -127,6 +127,10 @@ TERMS = {
         'لا أخطط إطلاقًا لإضافة شخصيات قابلة للعب أخرى إلى هذه اللعبة. 36 شخصية عدد كبير أصلًا، ولم أنتهِ بعد من ضبط توازن كل واحدة منها. ومع ذلك، يجعل Mod Maker والمُحمّل إضافة أفكار شخصياتك الخاصة إلى اللعبة سهلًا للغاية، جرّبهما!',
     ),
 }
+# Older wording of a reply, taken out of the tables when it changes (user, 2026-12-12: "I forgot to say 'a GX sequel'").
+RETIRED = (
+    "I'm planning to work on a sequel for this game once I'm finished with v1.0, and then a sequel for that afterwards that covers 5D's and so on.",
+)
 CTX = 'Dec 12 (survey reveal): 50K survey results page, my replies to the most asked-for things and the community thank-you'
 
 
@@ -136,7 +140,10 @@ def main():
         path = ROOT / f'data/i18n/ui/{lang}.json'
         table = json.loads(path.read_text(encoding='utf8'))
         fresh = {key: values[index] for key, values in TERMS.items() if key not in table}
-        if fresh:
+        gone = [key for key in RETIRED if key in table]
+        for key in gone:
+            del table[key]
+        if fresh or gone:
             table.update(fresh)
             write_text(path, json.dumps(table, ensure_ascii=False, indent=1) + '\n', encoding='utf8', newline='\n')
         added[lang] = len(fresh)
@@ -144,9 +151,11 @@ def main():
     rows = json.loads(catalog_path.read_text(encoding='utf8'))
     known = {r['en'] for r in rows}
     fresh = [key for key in TERMS if key not in known]
+    gone = [r for r in rows if r['en'] in RETIRED]
+    rows = [r for r in rows if r['en'] not in RETIRED]
     for key in fresh:
         rows.append({'group': 'ui', 'en': key, 'kind': 'pattern' if '{0}' in key else 'exact', 'ctx': CTX})
-    if fresh:
+    if fresh or gone:
         write_text(catalog_path, json.dumps(rows, ensure_ascii=False, indent=1) + '\n', encoding='utf8', newline='\n')
     print('added', added, 'catalog rows', len(fresh))
 
