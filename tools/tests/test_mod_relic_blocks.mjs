@@ -26,7 +26,7 @@ def block(part, k):
     return b
 # Summon procedures, their costs and the "it" blocks have their own test (test_mod_relic_procedure.mjs), so has
 # redirect_attack (test_mod_redirect_attack.mjs: only at the opponent's attack declaration).
-regular = [block('do', k) for k in C['do'] if k not in m.ALWAYS_ACTIONS | m.CAMPAIGN_ACTIONS | m.IT_ACTIONS | {'redirect_attack'}]
+regular = [block('do', k) for k in C['do'] if k not in m.ALWAYS_ACTIONS | m.CAMPAIGN_ACTIONS | m.IT_ACTIONS | {'redirect_attack', 'negate_attack'}]
 # "your LP become 1" then "lose 1 LP" at every trigger would end the duel on turn 1.
 regular = [dict(b, n=8000) if b['k'] == 'set_lp' else b for b in regular] + [block('do', k) for k in ('boost_atk', 'weaken_def')]
 # Archetype monsters (player question, Dec 10): "set:<name>" checks the set code and quotes the name in the text.
@@ -35,9 +35,11 @@ assert m.text([{'do': [{'k': 'boost_atk', 'monster': 'set:Harpie', 'n': 300}]}])
 assert 'c:IsSetCard(0x64)' in m.lua([{'do': [{'k': 'boost_atk', 'monster': 'set:Harpie', 'n': 300}]}])
 assert 'Harpie' in m.catalogue()['archetypes']
 # Drawing, milling and searching at every trigger empties both Decks on turn 1: they run once, at the end of each turn.
-deck_actions = {'draw', 'opponent_draw', 'mill_self', 'mill_opponent', 'search_deck', 'search_spell', 'search_trap', 'search_deck_choose', 'set_spell_trap', 'summon_from_deck', 'gy_to_deck'}
+deck_actions = {'draw', 'opponent_draw', 'mill_self', 'mill_opponent', 'search_deck', 'search_spell', 'search_trap', 'search_deck_choose', 'set_spell_trap', 'summon_from_deck', 'gy_to_deck', 'draw_until', 'search_choose', 'search_spell_choose', 'search_trap_choose'}
 effects = [dict(when=block('when', k), do=[b for b in regular if b['k'] not in deck_actions]) for k in C['when'] if k not in m.CAMPAIGN_WHENS | {'always'} | m.PROCEDURES]
 effects.append(dict(when={'k': 'end_phase', 'whose': 'each'}, do=[b for b in regular if b['k'] in deck_actions]))
+# "negate the attack" only at attack moments (mod_relic_blocks.ATTACK_WHENS).
+effects += [dict(when={'k': k, 'side': 'opponent'}, do=[{'k': 'negate_attack'}]) for k in sorted(m.ATTACK_WHENS)]
 effects += [dict(when={'k': 'turn_start', 'whose': 'each'}, **{'if': [block('if', k)]}, do=[{'k': 'gain_lp', 'n': 1}]) for k in C['if'] if k not in m.COSTS]
 effects += [dict(when={'k': 'always'}, **{'if': [{'k': 'lp_at_least', 'n': 0}]}, do=[block('do', k) for k in sorted(m.ALWAYS_ACTIONS - set(m.PASSIVE_ACTIONS))])]
 # Shop and after-victory blocks (user 2026-12-07): no Lua, they add to the game's own relic totals and pay at shop moments.
@@ -82,7 +84,7 @@ print(json.dumps(dict(nowhen=nowhen, more=more, passive_kinds=len(set(m.PASSIVE_
 `;
 const out=JSON.parse(execFileSync(path.join(ROOT,'python/python.exe'),['-B','-c',PY],{cwd:ROOT,encoding:'utf8',maxBuffer:1<<26}).trim().split('\n').pop());
 assert.equal(out.nowhen.lua,true,'no "when" block: the always-active Lua');
-assert.equal(out.nowhen.text,'Monsters you control lose 100 ATK. Shop prices are 10% lower.');
+assert.equal(out.nowhen.text,'Monsters you control lose 100 ATK. Shop prices are 10% lower.');   // sentence starts upper case
 assert.deepEqual(out.nowhen.passives,{discount:10});
 assert.match(out.nowhen.draw||'',/While you own this relic/,'no "when" block takes only always-active actions');
 assert.deepEqual(out.run,{gold:40,lp:1500},'After you win a duel: coins and healing');

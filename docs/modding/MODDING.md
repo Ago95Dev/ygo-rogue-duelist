@@ -632,7 +632,8 @@ Example: `examples/relic-sample`.
   - `when` (one): `duel_start`, `turn_start`, `standby`, `battle_phase`, `end_phase` (`whose`); `summon`,
     `normal_summon`, `special_summon` (`side`, `monster`); `tribute_summon`, `fusion_summon`, `ritual_summon`, `flipped`, `card_set`,
     `attack_declared`, `battle_damage`, `battle_destroyed`, `destroyed`, `sent_to_gy`, `banished`, `drawn`,
-    `spell_activated`, `trap_activated`, `monster_effect` (`side`); `damage_taken`, `opponent_damaged`, `lp_gained`;
+    `spell_activated`, `trap_activated`, `monster_effect`, `direct_attack`, `attack_targeted`, `added_to_hand` (not by
+    drawing), `discarded`, `tributed`, `leaves_field` (`side`); `main_phase` (`whose`); `damage_taken`, `opponent_damaged`, `lp_gained`;
     `always` (while the relic is owned). Leave `when` out (or the Mod Maker's "when" slot empty) and the effect is
     `always`: active during every duel, for relics and curses alike.
   - `if` (any number, all must hold): `lp_at_most`, `lp_at_least`, `opponent_lp_at_most`, `opponent_lp_at_least`,
@@ -641,7 +642,9 @@ Example: `examples/relic-sample`.
     `opponent_gy_at_least`, `banished_at_least`, `spell_trap_at_least`, `opponent_spell_trap_at_least`,
     `deck_at_most`, `turn_at_least`, `turn_at_most`, `control_atk_at_least`, `opponent_control_atk_at_least` (`n`);
     `lp_lower`, `lp_higher`, `opponent_more_monsters`, `control_monster` (`monster`), `no_spell_trap`, `your_turn`,
-    `opponent_turn`, `chance` (`n` = percent), `once_per_turn`, `once_per_duel`.
+    `opponent_turn`, `chance` (`n` = percent), `once_per_turn`, `once_per_duel`, `you_choose`; `control_card`,
+    `card_in_gy`, `card_in_hand` (`card`); `control_monsters_of`, `gy_monsters_at_least` (`n`, `monster`);
+    `control_level_at_least` (`n`); `field_spell` (a Field Spell is face-up), `battle_phase_now`.
   - `do` (in order): `gain_lp`, `lose_lp`, `set_lp`, `damage`, `damage_both`, `opponent_gain_lp`, `draw`,
     `opponent_draw`, `mill_opponent`, `mill_self`, `gy_to_deck` (`n`); `discard_random`, `opponent_discard_random`;
     `search_deck`, `recover_gy`, `revive`, `summon_from_deck` (`monster`); `search_spell`, `search_trap`,
@@ -651,9 +654,16 @@ Example: `examples/relic-sample`.
     `destroy_opponent_spell_traps`, `destroy_own_random`, `banish_random`, `banish_opponent_gy`, `bounce_random`,
     `opponent_defense`, `opponent_attack_position`; `redirect_attack` (`monster`: the player may move the attack to
     another of their monsters; only with `attack_declared` and `"side": "opponent"`).
+  - The player chooses (not a target): `destroy_choose`, `destroy_spell_trap_choose`, `bounce_choose`, `banish_choose`
+    (the opponent's cards); `search_choose`, `recover_gy_choose`, `revive_choose` (`monster`); `search_spell_choose`,
+    `search_trap_choose`. Also `destroy_highest_atk`, `destroy_all_monsters`, `draw_until` (`n` cards in the hand),
+    `gain_lp_per_monster`, `damage_per_monster`, `damage_per_opponent_hand` (`n` each), `token` (`n` Beast/EARTH
+    Level 1 Tokens, 0/0, in Defense Position), `boost_atk_turn` (`monster`, `n`), `weaken_atk_turn` (`n`) until the end
+    of the turn, and `negate_attack` (only with `attack_declared`, `direct_attack` or `attack_targeted`).
   - Only under `always` (they last as long as the relic is owned): `pierce`, `extra_attack`,
     `indestructible_battle`, `indestructible_effect`, `extra_normal_summon` (`monster`); `halve_battle_damage`,
-    `no_battle_damage`, `double_battle_damage`, `no_effect_damage`.
+    `no_battle_damage`, `double_battle_damage`, `no_effect_damage`; `cannot_be_targeted` (by the opponent's card
+    effects), `direct_attack_all` (`monster`); `extra_draw` (`n` more cards in the Draw Phase).
   - `whose` is `you`, `opponent` or `each`; `side` is `you` or `opponent`; `monster` is `any`, a Type, an Attribute, or an archetype as `set:<name>`
     with an archetype's name (`"set:Harpie"`: "Harpie" monsters, by their set code): any EDOPro archetype, or one of a
     mod's own (see **archetypes** on cards).

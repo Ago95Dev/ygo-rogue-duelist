@@ -53,4 +53,11 @@ assert.ok(moved.asked,'the relic asks for a new target');
 assert.ok(moved.elfDead&&!moved.kuribohDead,'the attack goes to Blue-Eyes: the Elf is destroyed, Kuriboh stays');
 const kept=await duel([REDIRECT],null);
 assert.ok(kept.asked&&kept.kuribohDead&&!kept.elfDead,'choosing no monster keeps the attack on Kuriboh');
-console.log('PASS redirect_attack: the opponent\'s attack moves to the monster we pick, or stays');
+// "negate the attack" (user, Dec 12: more basic blocks): at the attack declaration, or when our monster is targeted.
+for(const when of [{k:'attack_declared',side:'opponent'},{k:'attack_targeted',side:'you'}]){
+ const r=await duel([{when,do:[{k:'negate_attack'}]}],null);
+ assert.deepEqual(r.errors,[]);
+ assert.ok(!r.kuribohDead&&!r.elfDead,`${when.k}: the attack was negated`);
+}
+assert.throws(()=>py([{when:{k:'standby'},do:[{k:'negate_attack'}]}]),/negate the attack/);
+console.log('PASS redirect_attack: the opponent\'s attack moves to the monster we pick, or stays; negate_attack stops it');

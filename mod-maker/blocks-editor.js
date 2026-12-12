@@ -425,7 +425,7 @@ export function relicText(effects){
   const [verb,dest]=TO_WORDS[to];return text.replace('{move}',verb).replace('{dest}',b.k==='named_from_extra'&&to==='summon'?', ignoring its Summoning conditions':dest)};
  const fill=(text,b,always)=>named(text,b).replace('{card}',`"${b.card||''}"`).replace('{from_field}',(FROM_FIELD.find(x=>x[0]===(b.from_field||'hand_field'))||FROM_FIELD[0])[1])
   .replace('{from}',(FROM.find(x=>x[0]===(b.from||'hand'))||FROM[0])[1]).replace('{whose}',W[b.whose||'you']).replace('{side} draws',(b.side||'you')==='you'?'you draw':'your opponent draws').replace('{side}',(b.side||'you')==='you'?'your':"your opponent's")
-  .replace('{monster} monsters',!b.monster||b.monster==='any'?'Monsters':`${monsterWord(b.monster)} monsters`).replace(' {monster} monster',!b.monster||b.monster==='any'?' monster':` ${monsterWord(b.monster)} monster`)
+  .replace('{monster} monsters',!b.monster||b.monster==='any'?'monsters':`${monsterWord(b.monster)} monsters`).replace(' {monster} monster',!b.monster||b.monster==='any'?' monster':` ${monsterWord(b.monster)} monster`)
   .replace('{duration}','').replace('{n}',Number(b.n??0).toLocaleString('en-US')).replace('{s}',b.n===1?'':'s').replace(b.n===1?/\b1 (additional )?coins/:/$^/,'1 $1coin');
  const W2=cat('when'),I=cat('if'),D=cat('do');
  return (effects||[]).map(e=>{

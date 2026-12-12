@@ -24,7 +24,7 @@ const MAIN={k:'main_phase',whose:'you'};
 // answer(m): our answer to a prompt, or undefined for the default one. effects null: no relic. Turn 1 (ours) is skipped by
 // the test set-up but still has a Main Phase 1, so each effect also waits for turn 3.
 async function duel(effects,you,opponent={},answer=()=>undefined){
- effects=effects&&effects.map(x=>({...x,if:[{k:'turn_at_least',n:3},...(x.if||[])]}));
+ effects=effects&&effects.map(x=>x.when?.k==='always'?x:{...x,if:[{k:'turn_at_least',n:3},...(x.if||[])]});
  const s=testDuelSetup({you:{deck_mode:'only',...you},opponent},cards,5);
  const e=await new MobileDuel(cards).init(resources);
  const relic=effects?'Relic={Show=function() Debug.Message("SHOW") end,Flash=function() Debug.Message("FLASH") end}\n'+py(effects).lua:'';
@@ -109,5 +109,34 @@ for(const [k,to,you,ok] of NAMED){
   m=>m.type===M.SELECT_YESNO?{type:R.SELECT_YESNO,yes:true}:undefined);
  assert.deepEqual(yes.errors,[]);
  assert.ok(yes.zone(0,L.HAND).includes(DM),'yes: Dark Magician added');
+}
+// More basic blocks (user, Dec 12: "add more blocks that you think make sense, are basic enough").
+const SPELLCASTER=46986414;
+const basic=async(effects,you,opponent={})=>{const r=await duel(effects,you,opponent);assert.deepEqual(r.errors,[],JSON.stringify(effects));return r};
+{
+ let r=await basic([{when:MAIN,do:[{k:'destroy_choose'}]}],{deck:DECK},{monsters:[BEWD]});
+ assert.ok(!r.zone(1,L.MZONE).includes(BEWD),'destroy_choose');
+ r=await basic([{when:MAIN,do:[{k:'destroy_highest_atk'}]}],{deck:DECK},{monsters:[BEWD,KURIBOH]});
+ assert.ok(!r.zone(1,L.MZONE).includes(BEWD)&&r.zone(1,L.MZONE).includes(KURIBOH),'destroy_highest_atk takes the strongest');
+ r=await basic([{when:MAIN,do:[{k:'token',n:2}]}],{deck:DECK});
+ assert.equal(r.zone(0,L.MZONE).filter(c=>c===73915052).length,2,'2 Tokens');
+ r=await basic([{when:MAIN,do:[{k:'draw_until',n:6}]}],{hand:[KURIBOH],deck:DECK});
+ assert.equal(r.zone(0,L.HAND).length,6,'draw until 6');
+ r=await basic([{when:MAIN,do:[{k:'search_choose',monster:'Spellcaster'}]}],{deck:[DM,...DECK]});
+ assert.ok(r.zone(0,L.HAND).includes(SPELLCASTER),'search_choose: a Spellcaster');
+ r=await basic([{when:MAIN,do:[{k:'revive_choose'}]}],{gy:[DM],deck:DECK});
+ assert.ok(r.zone(0,L.MZONE).includes(DM),'revive_choose');
+ r=await basic([{when:MAIN,do:[{k:'boost_atk_turn',n:300}]}],{monsters:[DM],deck:DECK});
+ assert.equal(r.e.query(0,L.MZONE).find(c=>c?.code===DM)?.attack,2800,'gain 300 ATK this turn');
+ r=await basic([{when:MAIN,do:[{k:'gain_lp_per_monster',n:100}]}],{monsters:[DM,KURIBOH],deck:DECK});
+ assert.equal(r.e.lp[0],8200,'100 LP for each of 2 monsters');
+ const yes=await basic([{when:MAIN,if:[{k:'control_card',card:'Dark Magician'}],do:[{k:'draw',n:1}]}],{monsters:[DM],hand:[KURIBOH],deck:DECK});
+ const no=await basic([{when:MAIN,if:[{k:'control_card',card:'Dark Magician'}],do:[{k:'draw',n:1}]}],{hand:[KURIBOH],deck:DECK});
+ assert.equal(yes.zone(0,L.HAND).length,no.zone(0,L.HAND).length+1,'control_card');
+ r=await basic([{when:MAIN,if:[{k:'card_in_gy',card:'Dark Magician'},{k:'gy_monsters_at_least',n:1,monster:'Spellcaster'}],do:[{k:'draw',n:1}]}],{gy:[DM],hand:[KURIBOH],deck:DECK});
+ assert.equal(r.zone(0,L.HAND).length,baseline.zone(0,L.HAND).length+1,'card_in_gy + gy_monsters_at_least');
+ // A lasting extra draw: 1 more card in turn 3's Draw Phase.
+ r=await basic([{when:{k:'always'},do:[{k:'extra_draw',n:1}]}],{hand:[KURIBOH],deck:DECK});
+ assert.equal(r.zone(0,L.HAND).length,baseline.zone(0,L.HAND).length+1,'extra draw');
 }
 console.log('PASS mod relic card blocks: texts, checks, card actions and conditions, targeting, lasting effects, named cards from every place, "you choose to", the picture');

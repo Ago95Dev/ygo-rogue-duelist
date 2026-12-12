@@ -123,6 +123,13 @@ CATALOGUE = {
         # Normal Summons only (Tribute Summons too), not Special or Flip Summons (Dragunfire on Discord, Dec 9).
         'normal_summon': dict(text='When {side} {monster} monster is Normal Summoned', params={'side': 'side', 'monster': 'monster'}),
         'flipped': dict(text='When {side} monster is flipped face-up', params={'side': 'side'}),
+        # More basic moments (user, Dec 12: "add more blocks that you think make sense, are basic enough").
+        'direct_attack': dict(text='When {side} monster declares a direct attack', params={'side': 'side'}),
+        'attack_targeted': dict(text='When {side} monster is targeted for an attack', params={'side': 'side'}),
+        'added_to_hand': dict(text='When a card is added to {side} hand, except by drawing it', params={'side': 'side'}),
+        'discarded': dict(text='When a card is discarded from {side} hand', params={'side': 'side'}),
+        'tributed': dict(text='When {side} monster is Tributed', params={'side': 'side'}),
+        'leaves_field': dict(text='When {side} monster leaves the field', params={'side': 'side'}),
         'attack_declared': dict(text='When {side} monster declares an attack', params={'side': 'side'}),
         'battle_damage': dict(text='When {side} monster inflicts battle damage', params={'side': 'side'}),
         'battle_destroyed': dict(text='When {side} monster is destroyed by battle', params={'side': 'side'}),
@@ -189,6 +196,14 @@ CATALOGUE = {
         'opponent_control_atk_at_least': dict(text='your opponent controls a face-up monster with {n} or more ATK', params={'n': N(0, 100000)}),
         'turn_at_most': dict(text='it is turn {n} or earlier', params={'n': N(1, 99)}),
         'chance': dict(text='{n}% of the time', params={'n': N(1, 100)}),
+        'control_card': dict(text='you control a face-up {card}', params={'card': 'card'}),
+        'card_in_gy': dict(text='{card} is in your Graveyard', params={'card': 'card'}),
+        'card_in_hand': dict(text='you have {card} in your hand', params={'card': 'card'}),
+        'control_monsters_of': dict(text='you control {n} or more face-up {monster} monsters', params={'n': N(1, 5), 'monster': 'monster'}),
+        'gy_monsters_at_least': dict(text='you have {n} or more {monster} monsters in your Graveyard', params={'n': N(1, 40), 'monster': 'monster'}),
+        'control_level_at_least': dict(text='you control a face-up Level {n} or higher monster', params={'n': N(1, 12)}),
+        'field_spell': dict(text='a Field Spell is face-up on the field', params={}),
+        'battle_phase_now': dict(text='it is the Battle Phase', params={}),
         'once_per_turn': dict(text='once per turn', params={}),
         'once_per_duel': dict(text='once per duel', params={}),
         # Optional (user, Dec 12): the relic asks its owner first ("...: you can draw 1 card"). Not with "While you own".
@@ -241,6 +256,26 @@ CATALOGUE = {
         'opponent_attack_position': dict(text='change all monsters your opponent controls to face-up Attack Position', params={}),
         'destroy_opponent_spell_traps': dict(text='destroy all Spells and Traps your opponent controls', params={}),
         'damage_both': dict(text='inflict {n} damage to each player', params={'n': N(1, 100000)}),
+        # The player chooses (not targeting), where the older blocks pick at random.
+        'destroy_choose': dict(text='destroy 1 monster your opponent controls', params={}),
+        'destroy_spell_trap_choose': dict(text='destroy 1 Spell or Trap your opponent controls', params={}),
+        'bounce_choose': dict(text='return 1 monster your opponent controls to the hand', params={}),
+        'banish_choose': dict(text='banish 1 monster your opponent controls', params={}),
+        'destroy_highest_atk': dict(text='destroy 1 face-up monster your opponent controls with the highest ATK', params={}),
+        'destroy_all_monsters': dict(text='destroy all monsters on the field', params={}),
+        'search_choose': dict(text='add 1 {monster} monster from your Deck to your hand', params={'monster': 'monster'}),
+        'search_spell_choose': dict(text='add 1 Spell from your Deck to your hand', params={}),
+        'search_trap_choose': dict(text='add 1 Trap from your Deck to your hand', params={}),
+        'recover_gy_choose': dict(text='add 1 {monster} monster from your Graveyard to your hand', params={'monster': 'monster'}),
+        'revive_choose': dict(text='Special Summon 1 {monster} monster from your Graveyard', params={'monster': 'monster'}),
+        'draw_until': dict(text='draw until you have {n} cards in your hand', params={'n': N(1, 10)}),
+        'gain_lp_per_monster': dict(text='gain {n} LP for each monster you control', params={'n': N(1, 10000)}),
+        'damage_per_monster': dict(text='inflict {n} damage to your opponent for each monster you control', params={'n': N(1, 10000)}),
+        'damage_per_opponent_hand': dict(text='inflict {n} damage to your opponent for each card in their hand', params={'n': N(1, 10000)}),
+        'token': dict(text='Special Summon {n} Token{s} (Beast/EARTH/Level 1/ATK 0/DEF 0) in Defense Position', params={'n': N(1, 5)}),
+        'boost_atk_turn': dict(text='{monster} monsters you control gain {n} ATK until the end of this turn', params={'monster': 'monster', 'n': N(1, 10000)}),
+        'weaken_atk_turn': dict(text='monsters your opponent controls lose {n} ATK until the end of this turn', params={'n': N(1, 10000)}),
+        'negate_attack': dict(text='negate the attack', params={}),
         # One named card from one place (user, Dec 12: "a block that allows modders to decide which card is searched
         # specifically. One for from the field, one for from the grave, ... the deck ... the fusion deck ... the hand"):
         # where it goes is the "to" choice (NAMED_TO lists what makes sense from each place).
@@ -268,6 +303,9 @@ CATALOGUE = {
         'extra_attack': dict(text='{monster} monsters you control can make a second attack during each Battle Phase', params={'monster': 'monster'}),
         'indestructible_battle': dict(text='{monster} monsters you control cannot be destroyed by battle', params={'monster': 'monster'}),
         'indestructible_effect': dict(text='{monster} monsters you control cannot be destroyed by card effects', params={'monster': 'monster'}),
+        'cannot_be_targeted': dict(text="{monster} monsters you control cannot be targeted by your opponent's card effects", params={'monster': 'monster'}),
+        'direct_attack_all': dict(text='{monster} monsters you control can attack directly', params={'monster': 'monster'}),
+        'extra_draw': dict(text='draw {n} additional card{s} during your Draw Phase', params={'n': N(1, 2)}),
         'extra_normal_summon': dict(text='you can Normal Summon 1 {monster} monster in addition to your Normal Summon each turn', params={'monster': 'monster'}),
         # Campaign moments (After you win a duel...) only.
         'gain_coins': dict(text='gain {n} coins', params={'n': N(1, 100000)}),
@@ -291,7 +329,8 @@ CATALOGUE = {
 }
 STAT_ACTIONS = {'boost_atk', 'boost_def', 'lower_atk', 'weaken_atk', 'weaken_def', 'opponent_boost_atk', 'opponent_boost_def'}
 CONTINUOUS_ONLY = {'pierce', 'halve_battle_damage', 'no_battle_damage', 'double_battle_damage', 'no_effect_damage', 'extra_attack',
-                   'indestructible_battle', 'indestructible_effect', 'extra_normal_summon'}
+                   'indestructible_battle', 'indestructible_effect', 'extra_normal_summon', 'cannot_be_targeted', 'direct_attack_all',
+                   'extra_draw'}
 # Run-wide block -> the effect kind whose amount it adds to (campaign_expansion.amount via mod_hooks.relic_amount).
 PASSIVE_ACTIONS = {'shop_discount': 'discount', 'extra_relic_slot': 'extra_artifact', 'duel_coins': 'gold', 'interest': 'interest',
                    'victory_heal': 'victory_heal', 'extra_reward_card': 'reward_card', 'pack_refund': 'pack_refund',
@@ -308,6 +347,8 @@ IT_ACTIONS = {'it_unaffected', 'it_gain_atk', 'it_gain_def', 'it_pierce', 'it_in
 # Moments with a summoned monster for the "it" blocks.
 SUMMON_WHENS = PROCEDURES | {'summon', 'normal_summon', 'special_summon', 'tribute_summon', 'fusion_summon', 'ritual_summon', 'flipped'}
 USES_PER_TURN = 20
+# "negate the attack" needs an attack going on.
+ATTACK_WHENS = {'attack_declared', 'direct_attack', 'attack_targeted'}
 LIMITS = LIMITS + ('you_choose',)
 
 # The named-card blocks: where each takes the card from, and where it may send it ("to"), first the usual one.
@@ -466,7 +507,8 @@ def _fill(text, block):
     out = out.replace('{side} draws', 'you draw' if side == 'you' else 'your opponent draws')
     out = out.replace('{side}', 'your' if side == 'you' else "your opponent's")
     m = _monster_name(block.get('monster', 'any'))
-    out = out.replace('{monster} monsters', 'Monsters' if m is None else f'{m} monsters')
+    # Lower case: a sentence's first letter is made upper case where the sentence is put together (text).
+    out = out.replace('{monster} monsters', 'monsters' if m is None else f'{m} monsters')
     out = out.replace(' {monster} monster', ' monster' if m is None else f' {m} monster')
     n = block.get('n')
     out = out.replace('{n}', f'{n:,}' if isinstance(n, int) else str(n)).replace('{s}', '' if n == 1 else 's')
@@ -552,13 +594,27 @@ def _condition(block, me, op):
             'control_atk_at_least': f'Duel.IsExistingMatchingCard(function(c) return c:IsFaceup() and c:IsAttackAbove({n}) end,{me},LOCATION_MZONE,0,1,nil)',
             'opponent_control_atk_at_least': f'Duel.IsExistingMatchingCard(function(c) return c:IsFaceup() and c:IsAttackAbove({n}) end,{op},LOCATION_MZONE,0,1,nil)',
             'opponent_turn': f'Duel.GetTurnPlayer()=={op}',
+            'control_card': f'Duel.IsExistingMatchingCard(function(c) return c:IsFaceup() and c:IsCode({card_code(block.get("card")) if k == "control_card" else 0}) end,{me},LOCATION_ONFIELD,0,1,nil)',
+            'card_in_gy': f'Duel.IsExistingMatchingCard(Card.IsCode,{me},LOCATION_GRAVE,0,1,nil,{card_code(block.get("card")) if k == "card_in_gy" else 0})',
+            'card_in_hand': f'Duel.IsExistingMatchingCard(Card.IsCode,{me},LOCATION_HAND,0,1,nil,{card_code(block.get("card")) if k == "card_in_hand" else 0})',
+            'control_monsters_of': f'Duel.GetMatchingGroupCount(function(c) return c:IsFaceup() and {_monster_filter(block.get("monster"))} end,{me},LOCATION_MZONE,0,nil)>={n}',
+            'gy_monsters_at_least': f'Duel.GetMatchingGroupCount(function(c) return c:IsType(TYPE_MONSTER) and {_monster_filter(block.get("monster"))} end,{me},LOCATION_GRAVE,0,nil)>={n}',
+            'control_level_at_least': f'Duel.IsExistingMatchingCard(function(c) return c:IsFaceup() and c:IsLevelAbove({n}) end,{me},LOCATION_MZONE,0,1,nil)',
+            'field_spell': 'Duel.IsExistingMatchingCard(function(c) return c:IsFaceup() and c:IsType(TYPE_FIELD) end,0,LOCATION_FZONE,LOCATION_FZONE,1,nil)',
+            'battle_phase_now': 'Duel.GetCurrentPhase()>=PHASE_BATTLE_START and Duel.GetCurrentPhase()<=PHASE_BATTLE',
             'once_per_turn': 'last_turn~=Duel.GetTurnCount()', 'once_per_duel': 'not used'}.get(k)
 
 
-def _stat(code, value, who, flt):
+def _stat(code, value, who, flt, reset='RESET_EVENT+RESETS_STANDARD'):
     return (f'local g=Duel.GetMatchingGroup(function(c) return c:IsFaceup() and {flt} end,{who},LOCATION_MZONE,0,nil) '
             f'for tc in g:Iter() do local x=Effect.CreateEffect(tc) x:SetType(EFFECT_TYPE_SINGLE) x:SetCode({code}) '
-            f'x:SetValue({value}) x:SetReset(RESET_EVENT+RESETS_STANDARD) tc:RegisterEffect(x) end')
+            f'x:SetValue({value}) x:SetReset({reset}) tc:RegisterEffect(x) end')
+
+
+def _choose(me, l1, l2, flt, hint, then):
+    """The owner picks 1 card matching flt (not a target) and `then` acts on it (g)."""
+    return (f'do Duel.Hint(HINT_SELECTMSG,{me},{hint}) local g=Duel.SelectMatchingCard({me},function(c) return {flt} end,{me},{l1},{l2},1,1,nil) '
+            f'if #g>0 then Duel.HintSelection(g) {then} end end')
 
 
 # (code, sign, whose monsters, uses the monster filter) of each ATK/DEF action; "me" or "op".
@@ -659,6 +715,48 @@ def _action(block, me, op):
                 f'if #g>0 then Duel.ChangeAttackTarget(g:GetFirst()) end end')
     if k == 'damage_both':
         return f'Duel.Damage({me},{n},REASON_EFFECT,true) Duel.Damage({op},{n},REASON_EFFECT,true) Duel.RDComplete()'
+    if k == 'destroy_choose':
+        return _choose(me, 0, 'LOCATION_MZONE', 'true', 'HINTMSG_DESTROY', 'Duel.Destroy(g,REASON_EFFECT)')
+    if k == 'destroy_spell_trap_choose':
+        return _choose(me, 0, 'LOCATION_ONFIELD', 'c:IsType(TYPE_SPELL+TYPE_TRAP)', 'HINTMSG_DESTROY', 'Duel.Destroy(g,REASON_EFFECT)')
+    if k == 'bounce_choose':
+        return _choose(me, 0, 'LOCATION_MZONE', 'c:IsAbleToHand()', 'HINTMSG_RTOHAND', 'Duel.SendtoHand(g,nil,REASON_EFFECT)')
+    if k == 'banish_choose':
+        return _choose(me, 0, 'LOCATION_MZONE', 'c:IsAbleToRemove()', 'HINTMSG_REMOVE', 'Duel.Remove(g,POS_FACEUP,REASON_EFFECT)')
+    if k == 'destroy_highest_atk':
+        return (f'local g=Duel.GetMatchingGroup(Card.IsFaceup,{op},LOCATION_MZONE,0,nil) if #g>0 then local mg=g:GetMaxGroup(Card.GetAttack) '
+                f'if #mg>1 then Duel.Hint(HINT_SELECTMSG,{me},HINTMSG_DESTROY) mg=mg:Select({me},1,1,nil) end Duel.HintSelection(mg) Duel.Destroy(mg,REASON_EFFECT) end')
+    if k == 'destroy_all_monsters':
+        return 'local g=Duel.GetFieldGroup(0,LOCATION_MZONE,LOCATION_MZONE) if #g>0 then Duel.Destroy(g,REASON_EFFECT) end'
+    if k in ('search_choose', 'search_spell_choose', 'search_trap_choose'):
+        kind = {'search_spell_choose': 'c:IsType(TYPE_SPELL)', 'search_trap_choose': 'c:IsType(TYPE_TRAP)'}.get(k, f'c:IsType(TYPE_MONSTER) and {flt}')
+        return _choose(me, 'LOCATION_DECK', 0, f'{kind} and c:IsAbleToHand()', 'HINTMSG_ATOHAND', f'Duel.SendtoHand(g,nil,REASON_EFFECT) Duel.ConfirmCards({op},g)')
+    if k == 'recover_gy_choose':
+        return _choose(me, 'LOCATION_GRAVE', 0, f'c:IsType(TYPE_MONSTER) and {flt} and c:IsAbleToHand() and not c:IsHasEffect(EFFECT_NECRO_VALLEY)',
+                       'HINTMSG_ATOHAND', f'Duel.SendtoHand(g,nil,REASON_EFFECT) Duel.ConfirmCards({op},g)')
+    if k == 'revive_choose':
+        return (f'if Duel.GetLocationCount({me},LOCATION_MZONE)>0 then '
+                + _choose(me, 'LOCATION_GRAVE', 0, f'c:IsType(TYPE_MONSTER) and {flt} and c:IsCanBeSpecialSummoned(e,0,{me},false,false) and not c:IsHasEffect(EFFECT_NECRO_VALLEY)',
+                          'HINTMSG_SPSUMMON', f'Duel.SpecialSummon(g,0,{me},{me},false,false,POS_FACEUP)') + ' end')
+    if k == 'draw_until':
+        return f'local ct={n}-Duel.GetFieldGroupCount({me},LOCATION_HAND,0) if ct>0 then Duel.Draw({me},ct,REASON_EFFECT) end'
+    if k == 'gain_lp_per_monster':
+        return f'local ct=Duel.GetFieldGroupCount({me},LOCATION_MZONE,0) if ct>0 then Duel.Recover({me},ct*{n},REASON_EFFECT) end'
+    if k == 'damage_per_monster':
+        return f'local ct=Duel.GetFieldGroupCount({me},LOCATION_MZONE,0) if ct>0 then Duel.Damage({op},ct*{n},REASON_EFFECT) end'
+    if k == 'damage_per_opponent_hand':
+        return f'local ct=Duel.GetFieldGroupCount({op},LOCATION_HAND,0) if ct>0 then Duel.Damage({op},ct*{n},REASON_EFFECT) end'
+    if k == 'token':
+        # Sheep Token (73915052): a Beast/EARTH Level 1 Token with 0 ATK/0 DEF.
+        return (f'local ft=math.min({n},Duel.GetLocationCount({me},LOCATION_MZONE)) '
+                f'if ft>0 and Duel.IsPlayerCanSpecialSummonMonster({me},73915052,0,TYPES_TOKEN,0,0,1,RACE_BEAST,ATTRIBUTE_EARTH) then '
+                f'for i=1,ft do Duel.SpecialSummonStep(Duel.CreateToken({me},73915052),0,{me},{me},false,false,POS_FACEUP_DEFENSE) end Duel.SpecialSummonComplete() end')
+    if k == 'boost_atk_turn':
+        return _stat('EFFECT_UPDATE_ATTACK', n, me, flt, 'RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END')
+    if k == 'weaken_atk_turn':
+        return _stat('EFFECT_UPDATE_ATTACK', -n, op, 'true', 'RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END')
+    if k == 'negate_attack':
+        return 'Duel.NegateAttack()'
     if k in IT_ACTIONS:
         # it: the summoned monsters (a group); it_reset: how long (a summon procedure registers before the card is on
         # the field, so leaving the hand or Deck must not end it).
@@ -753,6 +851,19 @@ def _event_lines(when, me, op):
         return ['EVENT_MSET', 'EVENT_SSET'], f'eg:IsExists(function(c) return c:IsControler({p}) end,1,nil)'
     if k == 'banished':
         return ['EVENT_REMOVE'], f'eg:IsExists(function(c) return c:IsPreviousControler({p}) end,1,nil)'
+    if k == 'direct_attack':
+        return ['EVENT_ATTACK_ANNOUNCE'], f'Duel.GetAttacker():IsControler({p}) and Duel.GetAttackTarget()==nil'
+    if k == 'attack_targeted':
+        return ['EVENT_BE_BATTLE_TARGET'], f'Duel.GetAttackTarget() and Duel.GetAttackTarget():IsControler({p})'
+    if k == 'added_to_hand':
+        return ['EVENT_TO_HAND'], f'eg:IsExists(function(c) return c:IsControler({p}) and not c:IsReason(REASON_DRAW) end,1,nil)'
+    if k == 'discarded':
+        return (['EVENT_TO_GRAVE'], f'eg:IsExists(function(c) return c:IsPreviousControler({p}) and c:IsPreviousLocation(LOCATION_HAND) '
+                f'and c:IsReason(REASON_DISCARD) end,1,nil)')
+    if k == 'tributed':
+        return ['EVENT_RELEASE'], f'eg:IsExists(function(c) return c:IsPreviousControler({p}) end,1,nil)'
+    if k == 'leaves_field':
+        return ['EVENT_LEAVE_FIELD'], f'eg:IsExists(function(c) return c:IsPreviousControler({p}) and c:IsPreviousLocation(LOCATION_MZONE) end,1,nil)'
     raise ValueError(f'unknown trigger {k}')
 
 
@@ -777,6 +888,8 @@ def check(effects):
             raise ValueError('costs ("send ... to the GY", "pay ... LP"...) only go with "You can Special Summon"')
         if 'redirect_attack' in acts and not (k == 'attack_declared' and e['when'].get('side') == 'opponent'):
             raise ValueError('"change the attack target" needs the moment "When your opponent\'s monster declares an attack"')
+        if 'negate_attack' in acts and k not in ATTACK_WHENS:
+            raise ValueError('"negate the attack" needs a moment with an attack ("When ... declares an attack", "... is targeted for an attack")')
         if acts & IT_ACTIONS and k not in SUMMON_WHENS:
             raise ValueError('"it" blocks need a moment with a summoned monster ("You can Special Summon", "When ... is Summoned")')
         if k in PROCEDURES:
@@ -831,8 +944,14 @@ def _always(b, conds, me, op):
                 f'e:SetProperty(EFFECT_FLAG_PLAYER_TARGET) e:SetTargetRange(1,0) {cond}'
                 f'e:SetValue(function(e,re,val,r) if r&REASON_EFFECT~=0 then return 0 end return val end) Duel.RegisterEffect(e,{me}) '
                 f'local e2=e:Clone() e2:SetCode(EFFECT_NO_EFFECT_DAMAGE) e2:SetValue(1) Duel.RegisterEffect(e2,{me}) end')
+    if k == 'cannot_be_targeted':
+        return (f'do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_CANNOT_BE_EFFECT_TARGET) e:SetTargetRange(LOCATION_MZONE,0) '
+                f'e:SetTarget(function(e,c) return {flt} end) {cond}e:SetValue(function(e,re,rp) return rp=={op} end) Duel.RegisterEffect(e,{me}) end')
+    if k == 'extra_draw':
+        return (f'do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_DRAW_COUNT) '
+                f'e:SetProperty(EFFECT_FLAG_PLAYER_TARGET) e:SetTargetRange(1,0) {cond}e:SetValue({1 + b["n"]}) Duel.RegisterEffect(e,{me}) end')
     single = {'extra_attack': 'EFFECT_EXTRA_ATTACK', 'indestructible_battle': 'EFFECT_INDESTRUCTABLE_BATTLE',
-              'indestructible_effect': 'EFFECT_INDESTRUCTABLE_EFFECT'}
+              'indestructible_effect': 'EFFECT_INDESTRUCTABLE_EFFECT', 'direct_attack_all': 'EFFECT_DIRECT_ATTACK'}
     if k in single:
         return (f'do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode({single[k]}) e:SetTargetRange(LOCATION_MZONE,0) '
                 f'e:SetTarget(function(e,c) return {flt} end) {cond}e:SetValue(1) Duel.RegisterEffect(e,{me}) end')
