@@ -881,7 +881,7 @@ def install(g):
    run['lp']=max(run['lp'],min(cap,run['lp']+heal))
    if ar.has(run,'chalice') and overflow>=100:
     coins=3*(overflow//100);run['gold']+=coins;run['last_gold']=run.get('last_gold',0)+coins;run['last_rewards']['Silver Chalice']=run['last_rewards'].get('Silver Chalice',0)+coins
-    stats=run.setdefault('stats',{});stats['coins_earned']=stats.get('coins_earned',0)+coins
+    # coins_earned counts these with last_gold at the end of finish_duel.
    for _ in range(int(amount(run,'reward_card')) if defeated_deck and not copies_deck(run) and not CHARACTERS[run['character']].get('engine_deck') else 0):
     bonus=rng.choice(defeated_deck);run['pool'].append(bonus);run['last_reward_cards'].append(bonus)
    for _ in range(2*ar.copies(run,'cursed_collectors_burden') if defeated_deck else 0):
