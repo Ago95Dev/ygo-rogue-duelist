@@ -23,6 +23,8 @@ const SPECIAL={
  relicless:{frame:[[0,'#2b2f33'],[.2,'#8d969e'],[.4,'#4a5157'],[.5,'#d6dde2'],[.6,'#4a5157'],[.8,'#8d969e'],[1,'#2b2f33']],metal:['#4a5157','#8d969e','#d6dde2'],flair:null,accent:'#d6dde2',good:'#d6dde2',soft:'#c3ccd2',line:'rgba(141,150,158,.6)',glow:'rgba(214,221,226,.12)'},
  champion:{frame:[[0,'#120d05'],[.18,'#b8862a'],[.34,'#2a1e0a'],[.5,'#ffe9a3'],[.66,'#2a1e0a'],[.84,'#b8862a'],[1,'#120d05']],metal:['#2a1e0a','#b8862a','#ffe9a3'],flair:'glitter',accent:'#ffd76e',good:'#ffd76e',soft:'#e8d7a8',line:'rgba(184,134,42,.6)',glow:'rgba(255,215,110,.16)',tint:'rgba(8,6,2,.62)',panel:'rgba(14,10,4,.88)',row:'rgba(34,26,12,.92)'},
  flawless:{frame:[[0,'#8fa5c9'],[.2,'#ffffff'],[.4,'#c9d8ee'],[.5,'#ffffff'],[.6,'#c9d8ee'],[.8,'#ffffff'],[1,'#8fa5c9']],metal:['#c9d8ee','#ffffff','#ffffff'],flair:'prism',accent:'#e6f0ff',good:'#bfe0ff',soft:'#dbe6f5',line:'rgba(201,216,238,.7)',glow:'rgba(255,255,255,.2)'},
+ // Easy mode clears (user, 2026-12-12): their own lime frame; before, they looked like a Level 0 clear.
+ easy:{frame:[[0,'#24400c'],[.18,'#9ad94a'],[.34,'#4f7f1c'],[.5,'#efffc8'],[.66,'#4f7f1c'],[.84,'#9ad94a'],[1,'#24400c']],metal:['#4f7f1c','#9ad94a','#efffc8'],flair:null,accent:'#c6f27e',good:'#c6f27e',soft:'#dcefc0',line:'rgba(154,217,74,.6)',glow:'rgba(154,217,74,.2)'},
  shadow:{frame:[[0,'#160622'],[.18,'#7a3fd1'],[.34,'#2a0f4a'],[.5,'#e6c8ff'],[.66,'#2a0f4a'],[.84,'#7a3fd1'],[1,'#160622']],metal:['#2a0f4a','#7a3fd1','#e6c8ff'],flair:'prism',accent:'#d9b0ff',good:'#d9b0ff',soft:'#d8c6ec',line:'rgba(122,63,209,.65)',glow:'rgba(166,107,255,.2)',tint:'rgba(14,4,24,.6)',panel:'rgba(16,6,28,.88)',row:'rgba(34,16,54,.92)'}
 };
 // Beating the optional champion (Obelisk, 2004 World Champion) keeps the challenge level's colour: a gold champion frame
@@ -147,7 +149,35 @@ function edges(ctx,d,t,shape){
 
 function header(ctx,d,t){
  if(d.eyebrow)text(ctx,t,d.eyebrow,W/2,104,{size:22,spacing:3,align:'center',color:d.won?t.accent:t.bad});
- text(ctx,t,d.title,W/2,d.eyebrow?166:150,{upper:true,size:62,family:DISPLAY,weight:'normal',spacing:1,fit:R-L,min:36,align:'center',color:d.won?'#ffe066':t.ink,glow:t.flair&&rgba(t.accent,.85)});
+ const o={upper:true,size:62,family:DISPLAY,weight:'normal',spacing:1,fit:R-L,min:36,align:'center',color:d.won?'#ffe066':t.ink,glow:t.flair&&rgba(t.accent,.85)};
+ if(d.won&&d.easy&&!d.variant)rainbowWord(ctx,t,d.title,tr('Easy'),W/2,d.eyebrow?166:150,o);else text(ctx,t,d.title,W/2,d.eyebrow?166:150,o);
+}
+// "EASY RUN CLEARED" (user, 2026-12-12): the word "Easy" in bold rainbow colours, the rest as every won title. In other
+// languages the translated word is looked up in the translated title; without it the whole title is drawn as usual.
+const RAINBOW=['#ff4d5e','#ff9a3d','#ffe14d','#5fe36b','#4db8ff','#9a6bff','#e36bff'];
+function rainbowWord(ctx,t,title,word,x,y,o){
+ const str=String(tr(title)).toLocaleUpperCase(currentLocale()),key=String(word).toLocaleUpperCase(currentLocale()),at=str.indexOf(key);
+ if(!key||at<0)return text(ctx,t,title,x,y,o);
+ ctx.save();let size=o.size;const f=(s,w='normal')=>`${w} ${s}px ${o.family}`;
+ if('letterSpacing' in ctx)ctx.letterSpacing=o.spacing+'px';ctx.font=f(size);
+ while(size>o.min&&ctx.measureText(str).width>o.fit){size-=2;ctx.font=f(size)}
+ const parts=[[str.slice(0,at),false],[str.slice(at,at+key.length),true],[str.slice(at+key.length),false]].filter(p=>p[0]);
+ // The bold word gets a little more letter spacing, so its outlined letters do not touch.
+ const style=p=>{ctx.font=f(size,p[1]?'bold':'normal');if('letterSpacing' in ctx)ctx.letterSpacing=(o.spacing+(p[1]?Math.round(size/14):0))+'px'};
+ const width=p=>(style(p),ctx.measureText(p[0]).width);
+ const widths=parts.map(width),total=widths.reduce((a,b)=>a+b,0);let left=x-total/2;
+ ctx.textAlign='left';ctx.textBaseline='alphabetic';
+ parts.forEach((p,i)=>{
+  style(p);
+  ctx.shadowBlur=0;ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillText(p[0],left,y+Math.max(1.5,size/20));
+  if(p[1]){
+   const g=ctx.createLinearGradient(left,0,left+widths[i],0);RAINBOW.forEach((c,k)=>g.addColorStop(k/(RAINBOW.length-1),c));
+   ctx.lineJoin='round';ctx.lineWidth=Math.max(1.5,size/36);ctx.strokeStyle=g;ctx.strokeText(p[0],left,y);
+   ctx.shadowColor='rgba(255,255,255,.35)';ctx.shadowBlur=14;ctx.fillStyle=g;ctx.fillText(p[0],left,y);
+  }else{if(o.glow){ctx.shadowColor=o.glow;ctx.shadowBlur=26}ctx.fillStyle=o.color;ctx.fillText(p[0],left,y)}
+  left+=widths[i];
+ });
+ ctx.restore()
 }
 
 function niche(c,x,y,w,h){const a=64;c.moveTo(x,y+a);c.quadraticCurveTo(x,y,x+w/2,y);c.quadraticCurveTo(x+w,y,x+w,y+a);c.lineTo(x+w,y+h);c.lineTo(x,y+h);c.closePath()}
@@ -318,7 +348,7 @@ function duelRecord(ctx,d,t,x,y,w){
 
 export function drawRunCard(canvas,d){
  canvas.width=W;canvas.height=H;
- const ctx=canvas.getContext('2d'),t=d.won?winStyle(d.challengeLevel,d.variant):LOSS,tex=d.textures||{};
+ const ctx=canvas.getContext('2d'),t=d.won?winStyle(d.challengeLevel,d.variant||(d.easy?'easy':null)):LOSS,tex=d.textures||{};
  let seed=(d.seed>>>0)||1;const rand=()=>{seed^=seed<<13;seed>>>=0;seed^=seed>>>17;seed^=seed<<5;seed>>>=0;return seed/4294967296};
  const shape=slabShape(d.won,rand),top=206;
  ctx.fillStyle='#030a0f';ctx.fillRect(0,0,W,H);
@@ -387,7 +417,7 @@ export function runCardData(r,{content,character,card,cardImage,relicImage,asset
   // Tag leaves out coins earned: each teammate's run counts its own payout, which can differ from the team's.
   :[['DAMAGE DEALT',s.damage_dealt],['ATTACKS',s.attacks_declared],['SUMMONS',s.monsters_summoned],['ACTIVATIONS',s.cards_activated],['BOSSES',s.bosses_defeated],['COINS LEFT',r.gold]]).map(([k,v])=>[k,count(v)]);
  const when=new Date((+r.finished_at||Date.now()/1000)*1000).toLocaleDateString(currentLocale()==='en-US'?'en-GB':currentLocale(),{day:'numeric',month:'short',year:'numeric'}),time=runTime(r);
- const variant=runCardVariant(r,level),d={won,variant,seed:Math.floor(+r.started_at||1),challengeLevel:level,name:character.name,portrait:assetURL(`assets/${character.sprite}`),victories:r.round||0,runLength,duels,relics,curses,stats,
+ const variant=runCardVariant(r,level),d={won,variant,easy:!!r.easy,seed:Math.floor(+r.started_at||1),challengeLevel:level,name:character.name,portrait:assetURL(`assets/${character.sprite}`),victories:r.round||0,runLength,duels,relics,curses,stats,
   recordTitle:mate!=null?`DUEL RECORD · ${tr(character.name).toLocaleUpperCase(currentLocale())}’S OPPONENTS`:loop>1?`DUEL RECORD · LOOP ${loop}`:'DUEL RECORD',footerLeft:time?`${when} · Run time ${time}`:when,footerRight:`YGO ROGUE DUELIST · v${replayVersion}`,
   textures:{backdrop:assetURL('assets/character-select-background.png'),stone:assetURL('assets/ui/run-card-stone.jpg'),cracks:assetURL('assets/ui/run-card-cracks.jpg')}};
  if(mate!=null){
