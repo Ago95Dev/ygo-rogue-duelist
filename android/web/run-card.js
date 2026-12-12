@@ -23,8 +23,8 @@ const SPECIAL={
  relicless:{frame:[[0,'#2b2f33'],[.2,'#8d969e'],[.4,'#4a5157'],[.5,'#d6dde2'],[.6,'#4a5157'],[.8,'#8d969e'],[1,'#2b2f33']],metal:['#4a5157','#8d969e','#d6dde2'],flair:null,accent:'#d6dde2',good:'#d6dde2',soft:'#c3ccd2',line:'rgba(141,150,158,.6)',glow:'rgba(214,221,226,.12)'},
  champion:{frame:[[0,'#120d05'],[.18,'#b8862a'],[.34,'#2a1e0a'],[.5,'#ffe9a3'],[.66,'#2a1e0a'],[.84,'#b8862a'],[1,'#120d05']],metal:['#2a1e0a','#b8862a','#ffe9a3'],flair:'glitter',accent:'#ffd76e',good:'#ffd76e',soft:'#e8d7a8',line:'rgba(184,134,42,.6)',glow:'rgba(255,215,110,.16)',tint:'rgba(8,6,2,.62)',panel:'rgba(14,10,4,.88)',row:'rgba(34,26,12,.92)'},
  flawless:{frame:[[0,'#8fa5c9'],[.2,'#ffffff'],[.4,'#c9d8ee'],[.5,'#ffffff'],[.6,'#c9d8ee'],[.8,'#ffffff'],[1,'#8fa5c9']],metal:['#c9d8ee','#ffffff','#ffffff'],flair:'prism',accent:'#e6f0ff',good:'#bfe0ff',soft:'#dbe6f5',line:'rgba(201,216,238,.7)',glow:'rgba(255,255,255,.2)'},
- // Easy mode clears (user, 2026-12-12): their own lime frame; before, they looked like a Level 0 clear.
- easy:{frame:[[0,'#24400c'],[.18,'#9ad94a'],[.34,'#4f7f1c'],[.5,'#efffc8'],[.66,'#4f7f1c'],[.84,'#9ad94a'],[1,'#24400c']],metal:['#4f7f1c','#9ad94a','#efffc8'],flair:null,accent:'#c6f27e',good:'#c6f27e',soft:'#dcefc0',line:'rgba(154,217,74,.6)',glow:'rgba(154,217,74,.2)'},
+ // Easy mode clears (user, 2026-12-12): a bright pink frame with flowers; before, they looked like a Level 0 clear.
+ easy:{frame:[[0,'#8a0f4f'],[.18,'#ff4fa3'],[.34,'#d61f7a'],[.5,'#ffd1ea'],[.66,'#d61f7a'],[.84,'#ff4fa3'],[1,'#8a0f4f']],metal:['#d61f7a','#ff4fa3','#ffd1ea'],flair:'flowers',accent:'#ff8cc6',good:'#ff9ccf',soft:'#ffd6ea',line:'rgba(255,79,163,.6)',glow:'rgba(255,79,163,.22)'},
  shadow:{frame:[[0,'#160622'],[.18,'#7a3fd1'],[.34,'#2a0f4a'],[.5,'#e6c8ff'],[.66,'#2a0f4a'],[.84,'#7a3fd1'],[1,'#160622']],metal:['#2a0f4a','#7a3fd1','#e6c8ff'],flair:'prism',accent:'#d9b0ff',good:'#d9b0ff',soft:'#d8c6ec',line:'rgba(122,63,209,.65)',glow:'rgba(166,107,255,.2)',tint:'rgba(14,4,24,.6)',panel:'rgba(16,6,28,.88)',row:'rgba(34,16,54,.92)'}
 };
 // Beating the optional champion (Obelisk, 2004 World Champion) keeps the challenge level's colour: a gold champion frame
@@ -115,17 +115,42 @@ function frameFoil(ctx,t,f){
   ctx.globalCompositeOperation='screen';ctx.globalAlpha=1;ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=1.5;ctx.beginPath();
   for(let k=-H;k<W;k+=7){ctx.moveTo(k,0);ctx.lineTo(k+H,H)}ctx.stroke()
  }
+ if(t.flair==='flowers'){blossoms(ctx,f,rand);ctx.restore();return}
  // Glitter scattered over the frame band.
  ctx.globalCompositeOperation='source-over';ctx.fillStyle=t.flair==='prism'?'#f2fdff':'#fff6d2';
  for(let i=0;i<1400;i++){const x=14+rand()*(W-28),y=14+rand()*(H-28);if(x>f&&x<W-f&&y>f&&y<H-f)continue;ctx.globalAlpha=.35+rand()*.65;ctx.fillRect(x,y,1.2+rand()*2,1.2+rand()*2)}
  for(let i=0;i<120;i++){const x=14+rand()*(W-28),y=14+rand()*(H-28);if(x>f&&x<W-f&&y>f&&y<H-f)continue;ctx.globalAlpha=.6+rand()*.4;sparkle(ctx,x,y,4+rand()*rand()*17)}
  ctx.restore()
 }
+// Easy frame flowers: five-petal blossoms all around the band, a few bigger ones over the corners, loose petals between.
+const BLOSSOMS=[['#ffffff','#ffe0f0'],['#ffe3f1','#ff9ccf'],['#fff6fb','#ffc2e0'],['#ffd0e8','#ff6fb5']];
+function blossom(ctx,x,y,r,turn,[petal,edge]){
+ ctx.save();ctx.translate(x,y);ctx.rotate(turn);ctx.shadowColor='rgba(90,0,40,.45)';ctx.shadowBlur=r*.5;ctx.shadowOffsetY=r*.12;
+ for(let i=0;i<5;i++){ctx.rotate(Math.PI*2/5);ctx.beginPath();ctx.ellipse(0,-r*.55,r*.42,r*.6,0,0,Math.PI*2);
+  const g=ctx.createRadialGradient(0,-r*.2,r*.05,0,-r*.55,r*.7);g.addColorStop(0,edge);g.addColorStop(1,petal);ctx.fillStyle=g;ctx.fill()}
+ ctx.shadowColor='transparent';ctx.beginPath();ctx.arc(0,0,r*.24,0,Math.PI*2);ctx.fillStyle='#ffd84d';ctx.fill();
+ ctx.fillStyle='#e89a1c';for(let i=0;i<6;i++){const a=i/6*Math.PI*2;ctx.beginPath();ctx.arc(Math.cos(a)*r*.13,Math.sin(a)*r*.13,r*.045,0,Math.PI*2);ctx.fill()}
+ ctx.restore()
+}
+function blossoms(ctx,f,rand){
+ const mid=(14+f)/2,band=f-14,spots=[];
+ for(let x=90;x<W-60;x+=68+rand()*30)spots.push([x,mid],[x+20,H-mid]);
+ for(let y=100;y<H-60;y+=68+rand()*30)spots.push([mid,y],[W-mid,y+20]);
+ // Loose petals first, so the blossoms sit on top.
+ for(let i=0;i<160;i++){const x=14+rand()*(W-28),y=14+rand()*(H-28);if(x>f&&x<W-f&&y>f&&y<H-f)continue;
+  ctx.save();ctx.translate(x,y);ctx.rotate(rand()*Math.PI*2);ctx.globalAlpha=.55+rand()*.4;ctx.beginPath();ctx.ellipse(0,0,2.5+rand()*2.5,5+rand()*3,0,0,Math.PI*2);ctx.fillStyle=rand()<.5?'#ffe3f1':'#ffffff';ctx.fill();ctx.restore()}
+ for(const [x,y] of spots)blossom(ctx,x+(rand()-.5)*10,y+(rand()-.5)*8,band*(.36+rand()*.16),rand()*Math.PI,BLOSSOMS[Math.floor(rand()*BLOSSOMS.length)]);
+ for(const [x,y] of [[mid+4,mid+4],[W-mid-4,mid+4],[mid+4,H-mid-4],[W-mid-4,H-mid-4]])blossom(ctx,x,y,band*.75,rand()*Math.PI,BLOSSOMS[0]);
+}
 function fieldFoil(ctx,t,field){
  ctx.save();
  if(t.flair==='glitter'){
   // Faint rays of light fanning out from behind the title.
   ctx.fillStyle=rgba(t.accent,.07);for(let i=0;i<32;i++){const a=i/32*Math.PI*2;ctx.beginPath();ctx.moveTo(W/2,140);ctx.arc(W/2,140,1700,a,a+Math.PI/64);ctx.fill()}
+ }else if(t.flair==='flowers'){
+  // A soft pink bloom over the field instead of the rainbow foil.
+  const g=ctx.createRadialGradient(W/2,200,40,W/2,500,1100);g.addColorStop(0,'rgba(255,120,190,.16)');g.addColorStop(1,'rgba(255,120,190,.04)');
+  ctx.globalCompositeOperation='screen';ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='source-over'
  }else{
   const g=gradient(ctx,[[0,'rgba(255,80,140,.16)'],[.18,'rgba(255,170,70,.14)'],[.34,'rgba(255,230,90,.12)'],[.5,'rgba(90,240,150,.14)'],[.66,'rgba(70,200,255,.16)'],[.82,'rgba(145,110,255,.16)'],[1,'rgba(255,95,210,.16)']],0,0,W,H);
   ctx.globalCompositeOperation='screen';ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='source-over'
@@ -154,7 +179,8 @@ function header(ctx,d,t){
 }
 // "EASY RUN CLEARED" (user, 2026-12-12): the word "Easy" in bold rainbow colours, the rest as every won title. In other
 // languages the translated word is looked up in the translated title; without it the whole title is drawn as usual.
-const RAINBOW=['#ff4d5e','#ff9a3d','#ffe14d','#5fe36b','#4db8ff','#9a6bff','#e36bff'];
+// Bright tones and a dark outline keep the word readable on any frame (user: too hard to read without them).
+const RAINBOW=['#ff6b78','#ffad5c','#ffeb66','#7cf28a','#66d0ff','#b99bff','#ff8be6'];
 function rainbowWord(ctx,t,title,word,x,y,o){
  const str=String(tr(title)).toLocaleUpperCase(currentLocale()),key=String(word).toLocaleUpperCase(currentLocale()),at=str.indexOf(key);
  if(!key||at<0)return text(ctx,t,title,x,y,o);
@@ -163,7 +189,7 @@ function rainbowWord(ctx,t,title,word,x,y,o){
  while(size>o.min&&ctx.measureText(str).width>o.fit){size-=2;ctx.font=f(size)}
  const parts=[[str.slice(0,at),false],[str.slice(at,at+key.length),true],[str.slice(at+key.length),false]].filter(p=>p[0]);
  // The bold word gets a little more letter spacing, so its outlined letters do not touch.
- const style=p=>{ctx.font=f(size,p[1]?'bold':'normal');if('letterSpacing' in ctx)ctx.letterSpacing=(o.spacing+(p[1]?Math.round(size/14):0))+'px'};
+ const style=p=>{ctx.font=f(size,p[1]?'bold':'normal');if('letterSpacing' in ctx)ctx.letterSpacing=(o.spacing+(p[1]?Math.round(size/9):0))+'px'};
  const width=p=>(style(p),ctx.measureText(p[0]).width);
  const widths=parts.map(width),total=widths.reduce((a,b)=>a+b,0);let left=x-total/2;
  ctx.textAlign='left';ctx.textBaseline='alphabetic';
@@ -171,9 +197,13 @@ function rainbowWord(ctx,t,title,word,x,y,o){
   style(p);
   ctx.shadowBlur=0;ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillText(p[0],left,y+Math.max(1.5,size/20));
   if(p[1]){
-   const g=ctx.createLinearGradient(left,0,left+widths[i],0);RAINBOW.forEach((c,k)=>g.addColorStop(k/(RAINBOW.length-1),c));
-   ctx.lineJoin='round';ctx.lineWidth=Math.max(1.5,size/36);ctx.strokeStyle=g;ctx.strokeText(p[0],left,y);
-   ctx.shadowColor='rgba(255,255,255,.35)';ctx.shadowBlur=14;ctx.fillStyle=g;ctx.fillText(p[0],left,y);
+   // One solid rainbow colour per letter, spread over the whole rainbow.
+   const letters=Array.from(p[0]),n=letters.length;let lx=left;
+   letters.forEach((ch,k)=>{
+    ctx.lineJoin='round';ctx.lineWidth=Math.max(4,size/8);ctx.strokeStyle='#1c0612';ctx.strokeText(ch,lx,y);
+    ctx.fillStyle=RAINBOW[n>1?Math.round(k*(RAINBOW.length-1)/(n-1)):0];ctx.fillText(ch,lx,y);
+    lx+=ctx.measureText(ch).width;
+   });
   }else{if(o.glow){ctx.shadowColor=o.glow;ctx.shadowBlur=26}ctx.fillStyle=o.color;ctx.fillText(p[0],left,y)}
   left+=widths[i];
  });

@@ -1,5 +1,5 @@
-// Easy mode run cards (user, 2026-12-12): a won Easy run gets its own lime frame instead of Level 0's green, and the
-// word "Easy" in its title is drawn bold in rainbow colours. A lost Easy run keeps the stone of every lost run.
+// Easy mode run cards (user, 2026-12-12): a won Easy run gets its own bright pink frame with flowers instead of Level 0's
+// green, and the word "Easy" in its title is drawn bold, one rainbow colour per letter, with a dark outline. A lost Easy run keeps the stone of every lost run.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {runCardData} from './web/run-card.js';
@@ -17,7 +17,8 @@ const normal=runCardData({stage:'complete',character:1,challenge_level:0,round:9
 assert.equal(normal.easy,false);
 
 const src=fs.readFileSync(new URL('./web/run-card.js',import.meta.url),'utf8');
-assert.match(src,/\n easy:\{frame:/,'SPECIAL has an easy frame');
+assert.match(src,/\n easy:\{frame:[^\n]*flair:'flowers'/,'SPECIAL has a flowered easy frame');
+assert.match(src,/if\(t\.flair==='flowers'\)\{blossoms\(/,'the frame band gets blossoms');
 assert.match(src,/winStyle\(d\.challengeLevel,d\.variant\|\|\(d\.easy\?'easy':null\)\)/,'won Easy runs use the easy frame');
 assert.match(src,/if\(d\.won&&d\.easy&&!d\.variant\)rainbowWord\(/,'won Easy titles draw "Easy" in rainbow');
 assert.match(src,/p\[1\]\?'bold':'normal'/,'the rainbow word is bold');
