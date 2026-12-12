@@ -406,12 +406,17 @@ export function patchEngineData(data,mods){
  return data;
 }
 // generated: {"c<id>.lua": text} written by Python for cards made from blocks.
+// The Mod Maker's example card script (card-studio.js LUA_TEMPLATE): left on an imported real card it replaced the card's
+// own effect (Kageaki on Discord, Dec 12: imported Mitsurugi Ritual Monsters were "bricks with no effect"), so such a
+// card keeps the game's official script.
+const MAKER_EXAMPLE=/-- Example: when this card is Normal Summoned, draw 1 card\./;
 export function patchScripts(scripts,mods,generated={},{trusted=m=>!!m.trusted}={}){
  Object.assign(scripts,generated);
  const global=[];
  for(const mod of mods)for(const [path,bytes] of mod.files){
   if(!trusted(mod))continue;
-  const card=/^cards\/scripts\/(c\d+\.lua)$/.exec(path);if(card)scripts[card[1]]=utf8(bytes);
+  const card=/^cards\/scripts\/(c(\d+)\.lua)$/.exec(path);
+  if(card){const text=utf8(bytes);if(!(isRealCardId(card[2])&&scripts[card[1]]&&MAKER_EXAMPLE.test(text)))scripts[card[1]]=text}
   const rule=/^code\/lua\/([\w-]+\.lua)$/.exec(path);
   if(rule){const name=`mod-${mod.id}-${rule[1]}`;scripts[name]=utf8(bytes);global.push(name)}
  }

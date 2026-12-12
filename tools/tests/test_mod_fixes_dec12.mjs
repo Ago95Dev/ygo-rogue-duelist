@@ -205,6 +205,28 @@ store.project.assets={'icon.png':{bytes:new Uint8Array(1048577),type:'image/png'
 assert.ok(store.check(game).some(c=>/larger than 1 MB/.test(c.text)));
 assert.equal(store.byteSize(new Blob([new Uint8Array(5)])),5);
 
+// An imported real card switched to "One Lua script" starts from its official script, not the example (Kageaki on
+// Discord, Dec 12: imported Mitsurugi Ritual Monsters were "bricks with no effect"); an example left on a real card is
+// an export warning.
+const studioSource=fs.readFileSync(path.join(ROOT,'mod-maker/card-studio.js'),'utf8');
+assert.match(studioSource,/if\(project\.text\[script\]===undefined&&isRealCard\(id\)&&!card\.effects\?\.length\)\{\n\s*const text=await officialScript\(id\);/,'Lua mode loads a real card\'s official script');
+assert.match(studioSource,/if\(!isRealCard\(id\)\)project\.text\[script\]\?\?=LUA_TEMPLATE\(id,card\.name\)/,'and never puts the example on a real card');
+store.project.files={'mod.json':{format:1,id:'real-lua',name:'Real Lua',version:'1.0.0'},'cards/cards.json':{add:[{id:13332685,name:'Ame no Habakiri no Mitsurugi',type:'Ritual Effect Monster',race:'Reptile',attribute:'LIGHT',level:8,atk:3000,defense:0}]}};
+store.project.assets={};
+store.project.text={'cards/scripts/c13332685.lua':'-- Ame\nlocal s,id=GetID()\nfunction s.initial_effect(c)\n  -- Example: when this card is Normal Summoned, draw 1 card.\nend\n'};
+assert.ok(store.check(game).some(c=>c.level==='warning'&&/Card 13332685 .*the Maker's example/.test(c.text)),'the example on a real card is a warning');
+store.project.text={'cards/scripts/c13332685.lua':'--Ame no Habakiri no Mitsurugi\nlocal s,id=GetID()\nfunction s.initial_effect(c)\n\tc:EnableReviveLimit()\nend\n'};
+assert.ok(!store.check(game).some(c=>/the Maker's example/.test(c.text)),'its official script is not');
+// Mods exported before: the game keeps a real card's official script when the mod's is the untouched example.
+{const {patchScripts}=await import('../../android/web/mod-merge.js');
+ const example=enc('-- Ame\nlocal s,id=GetID()\nfunction s.initial_effect(c)\n  -- Example: when this card is Normal Summoned, draw 1 card.\nend\n');
+ const base=()=>({'c13332685.lua':'--official Habakiri','c18176525.lua':'--official Saji'});
+ const mod={id:'m',trusted:true,files:new Map([['cards/scripts/c13332685.lua',example],['cards/scripts/c18176525.lua',enc('--my own Saji')],['cards/scripts/c201000005.lua',example]])};
+ const out=patchScripts(base(),[mod]);
+ assert.equal(out['c13332685.lua'],'--official Habakiri','an imported real card keeps its official script over the example');
+ assert.equal(out['c18176525.lua'],'--my own Saji','a script written for a real card still replaces it');
+ assert.match(out['c201000005.lua'],/Example/,'a mod\'s own card keeps the example it was given');}
+
 const {hintSummary}=await import('../../mod-maker/cpu-hints-editor.js');
 assert.equal(hintSummary({summon:'attack',targets:'weakest'}),'Attack Position · targets: the weakest monster');
 assert.equal(hintSummary({summon:'sideways',targets:'random',set:'sometimes'}),'set "sometimes" (unknown) · summon "sideways" (unknown) · targets "random" (unknown)','unknown values from a hand-written cpu.json');

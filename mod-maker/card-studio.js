@@ -506,7 +506,15 @@ function effectBox(card,rerender){
     project.text[script]=editableBlockScript(card);delete card.effects;
     toast('The blocks are now a Lua script.',{level:'ok',action:{label:'Undo',icon:'undo',run:()=>{card.effects=old.effects;if(old.desc===undefined)delete card.desc;else card.desc=old.desc;
      if(old.script===undefined)delete project.text[script];else project.text[script]=old.script;luaChosen.delete(card);changed();rerender()}}})}
-   luaChosen.add(card);project.text[script]??=LUA_TEMPLATE(id,card.name);
+   // An imported real card starts from its official script, not the example: the example (draw 1 card when Normal
+   // Summoned) replaced the card's own effect, so imported Ritual Monsters became "bricks with no effect" (Kageaki on
+   // Discord, Dec 12, Mitsurugi). Offline, the box stays empty and the card keeps its official script in the game.
+   if(project.text[script]===undefined&&isRealCard(id)&&!card.effects?.length){
+    const text=await officialScript(id);
+    if(text)project.text[script]=text;
+    else toast('Its official script could not be loaded (no internet, or EDOPro has no script for this ID). It keeps its official script in the game until you write one here.',{level:'warning',seconds:10});
+   }
+   luaChosen.add(card);if(!isRealCard(id))project.text[script]??=LUA_TEMPLATE(id,card.name);
   }else{
    if(hasScript&&project.text[script].trim()&&project.text[script]!==LUA_TEMPLATE(id,card.name)){const ok=await ask({title:'Use blocks instead?',icon:'blocks',text:`The Lua script ${script} is deleted (you can undo).`,buttons:[{label:'Use blocks',value:true,kind:'primary'},{label:'Keep the script',value:false}]});if(!ok)return;
     const old=project.text[script];toast('Deleted the script.',{action:{label:'Undo',icon:'undo',run:()=>{project.text[script]=old;changed();rerender()}}})}

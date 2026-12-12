@@ -71,6 +71,24 @@ async function modZip(id,pictures=3,bytes=64){
  }
 }
 
+// ---- 1b. WebKit: stored files are copied out of the ZIP, not kept as slices of it ----------------------------------------
+{
+ assert.equal(Z.slicesCopyWholeFile('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15 YGORogueDuelistLinux/6'),true,'the Linux app (WebKitGTK)');
+ assert.equal(Z.slicesCopyWholeFile('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/120.0 Mobile/15E148 Safari/604.1'),true,'any iPhone browser');
+ for(const ua of ['Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.0.0 Mobile Safari/537.36',
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 Edg/120.0.0.0',
+  'Mozilla/5.0 (X11; Linux x86_64; rv:120.0) Gecko/20100101 Firefox/120.0'])assert.equal(Z.slicesCopyWholeFile(ua),false,'Chromium and Firefox keep slices: '+ua);
+ const zip=await modZip('webkit-mod',3),SLICE=Symbol('slice'),slice=Blob.prototype.slice;
+ Blob.prototype.slice=function(...args){const part=slice.apply(this,args);part[SLICE]=true;return part};
+ try{
+  const kept=await Z.readZip(zip,{blobs:true,copySlices:false}),copied=await Z.readZip(zip,{blobs:true,copySlices:true});
+  assert.equal(kept.get('pics/201000001.jpg')[SLICE],true,'Chromium: a stored picture is a slice of the ZIP');
+  assert.equal(copied.get('pics/201000001.jpg')[SLICE],undefined,'WebKit: a stored picture is its own Blob');
+  assert.equal(copied.get('pics/201000001.jpg').size,64);assert.equal(copied.get('pics/201000001.jpg').type,'image/jpeg');
+  assert.deepEqual(new Uint8Array(await copied.get('pics/201000002.jpg').arrayBuffer()),new Uint8Array(await kept.get('pics/201000002.jpg').arrayBuffer()),'with the same bytes');
+ }finally{Blob.prototype.slice=slice}
+}
+
 // ---- 2. Android streams the mods folder's ZIPs --------------------------------------------------------------------------
 const zips=new Map(),reads=[],fetched=[];
 let beforeFetch=null;
@@ -194,4 +212,4 @@ delete globalThis.ShadowNative;
  assert.match(loader,/a large mod is still being installed/,'a start that does not wait for a large ZIP says so');
 }
 
-console.log('PASS big mods: progress while reading, Android streams folder ZIPs past 64 MB without the Java error, marks saved per ZIP, stopped ZIPs skipped after two starts, removed mods stay removed, the Mods window says reading/saving/removing, Remove names the folder ZIP');
+console.log('PASS big mods: progress while reading, WebKit copies stored files out of the ZIP, Android streams folder ZIPs past 64 MB without the Java error, marks saved per ZIP, stopped ZIPs skipped after two starts, removed mods stay removed, the Mods window says reading/saving/removing, Remove names the folder ZIP');

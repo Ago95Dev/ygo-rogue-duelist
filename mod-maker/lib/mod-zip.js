@@ -11,6 +11,12 @@ const pipe=async(bytes,stream)=>new Uint8Array(await new Response(new Blob([byte
 // as a Blob over 32 MB is read in slices (readZipBlob): its pictures, sounds and other non-text files stay Blobs, which
 // IndexedDB keeps on disk, so neither installing nor starting the game holds the mod in memory.
 export const MAX_MOD_BYTES=2*1024*1024*1024,MAX_MOD_FILES=60000,BIG_ZIP=32*1024*1024;
+// WebKit (the Linux app's WebKitGTK, Safari, every iPhone browser) stores a slice of a picked file in IndexedDB by
+// copying the whole file: installing a 600 MB mod with 12,000 pictures wrote a ZIP-sized "Blob-…" temp file per picture
+// and filled 50 GB in a minute (AgetianMaywind on Discord, Dec 12, Linux app 0.2.59). There the stored files are copied
+// out of the ZIP into their own Blobs; Chromium (Android, Windows, Chrome, Edge) keeps the slices, which it stores right.
+export const slicesCopyWholeFile=ua=>/AppleWebKit/.test(ua)&&!/(Chrome|Chromium)\//.test(ua);
+const SLICES_COPY_WHOLE_FILE=slicesCopyWholeFile(String(globalThis.navigator?.userAgent||''));
 const SIZE_TEXT=n=>n>=1073741824?`${(n/1073741824).toFixed(1)} GB`:`${Math.round(n/1048576)} MB`;
 const MIME={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',svg:'image/svg+xml',m4a:'audio/mp4',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',mp4:'video/mp4',webm:'video/webm',ttf:'font/ttf',otf:'font/otf',woff:'font/woff',woff2:'font/woff2'};
 export const mimeOf=path=>MIME[String(path).split('.').pop().toLowerCase()]||'application/octet-stream';
@@ -56,8 +62,8 @@ function tidy(files){
 // options (the Mod Maker's card import, Dec 10): maxFiles, and keep(name) to skip files it has no use for.
 // onProgress(done, total) is told every 100 files (BabblesBaffoon on Discord, Dec 12: a large mod read for a minute
 // with nothing on screen, "the window closes and nothing happens"); the Mods window shows it.
-export async function readZip(input,{maxFiles=MAX_MOD_FILES,keep=null,blobs,onProgress=null}={}){
- if(input instanceof Blob&&(blobs??input.size>BIG_ZIP))return readZipBlob(input,{maxFiles,keep,onProgress});
+export async function readZip(input,{maxFiles=MAX_MOD_FILES,keep=null,blobs,onProgress=null,copySlices}={}){
+ if(input instanceof Blob&&(blobs??input.size>BIG_ZIP))return readZipBlob(input,{maxFiles,keep,onProgress,copySlices});
  const bytes=input instanceof Uint8Array?input:new Uint8Array(input instanceof Blob?await input.arrayBuffer():input);
  if(bytes.length>MAX_MOD_BYTES)throw Error(`This mod is larger than ${SIZE_TEXT(MAX_MOD_BYTES)}.`);
  for(const [magic,what] of NOT_ZIP)if(magic.every((b,i)=>bytes[i]===b))throw Error(`This file is ${what}, not a ZIP. Unpack it and zip the mod's files again as a .zip (Deflate compression).`);
@@ -98,7 +104,7 @@ export async function readZip(input,{maxFiles=MAX_MOD_FILES,keep=null,blobs,onPr
 // unpacked into bytes as usual; every other file becomes a Blob (a slice of the ZIP when stored, unpacked as a stream
 // when deflated), checked by size. ZIP64 archives (what ZIP tools write past 65,535 files or 4 GB, and some always) are
 // read too.
-async function readZipBlob(blob,{maxFiles,keep,onProgress}){
+async function readZipBlob(blob,{maxFiles,keep,onProgress,copySlices=SLICES_COPY_WHOLE_FILE}){
  if(blob.size>MAX_MOD_BYTES)throw Error(`This mod is larger than ${SIZE_TEXT(MAX_MOD_BYTES)}.`);
  const at=async(a,b)=>new Uint8Array(await blob.slice(a,b).arrayBuffer());
  const head=await at(0,4);for(const [magic,what] of NOT_ZIP)if(magic.every((b,i)=>head[i]===b))throw Error(`This file is ${what}, not a ZIP. Unpack it and zip the mod's files again as a .zip (Deflate compression).`);
@@ -144,7 +150,7 @@ async function readZipBlob(blob,{maxFiles,keep,onProgress}){
    if(data.length!==plain||crc32(data)!==crc)throw Error('The ZIP archive is damaged: '+name);
   }else{
    const type=mimeOf(name);
-   data=method===0?packed.slice(0,size,type):new Blob([await new Response(packed.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob()],{type});
+   data=method===0?(copySlices?new Blob([await packed.arrayBuffer()],{type}):packed.slice(0,size,type)):new Blob([await new Response(packed.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob()],{type});
    if(data.size!==plain)throw Error('The ZIP archive is damaged: '+name);
   }
   files.set(name,data);

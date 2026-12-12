@@ -146,6 +146,24 @@ export function followKey(old,next,{skip=null}={}){
 // [{level: 'error' | 'warning' | 'note', text}]
 // More checks from page modules (pages/*.js push fn(files, err, warn, note)).
 export const CHECKS=[];
+// A relic's picture: a card's name (or none: Pot of Greed, or assets/relics/<key>.png) or a picture file in the mod.
+const RELIC_IMAGE=/\.(png|svg|jpe?g|webp|gif)$/i;
+function relicArtCheck(label,r,files,err,warn){
+ const art=String(r.art??'').trim();
+ const pictures=[...files.keys()].filter(p=>RELIC_IMAGE.test(p));
+ if(!art){
+  const own=pictures.find(p=>p.toLowerCase().replace(RELIC_IMAGE,'')===`assets/relics/${String(r.key).toLowerCase()}`);
+  if(!own&&r.key&&pictures.some(p=>p.toLowerCase().replace(RELIC_IMAGE,'').endsWith('/'+String(r.key).toLowerCase())))warn(`${label}: it has no picture set; the game uses the picture named ${r.key} it finds in the mod, but set it in the relic's Picture box to be sure.`);
+  return;
+ }
+ if(!RELIC_IMAGE.test(art))return;  // a card's name: that card's art
+ if(/^(https?:|data:)/i.test(art))return err(`${label}: its picture must be a file in the mod, not a web address. Upload it in the relic's Picture box.`);
+ const name=art.replace(/\\/g,'/').replace(/^(?:\.\/)?(?:assets\/)?(?:relics\/)?/,'');
+ if(files.has(`assets/relics/${name}`))return;
+ const lower=name.toLowerCase(),hit=pictures.find(p=>p.toLowerCase()===`assets/relics/${lower}`)||pictures.find(p=>p.toLowerCase().endsWith('/'+lower.split('/').pop()));
+ if(hit)warn(`${label}: its picture "${art}" is at ${hit}, not assets/relics/${name}. The game finds it, but upload it in the relic's Picture box to be sure.`);
+ else err(`${label}: its picture "${art}" is not in the mod. Upload it in the relic's Picture box.`);
+}
 export function check(game){
  const out=[],err=t=>out.push({level:'error',text:t}),warn=t=>out.push({level:'warning',text:t}),note=t=>out.push({level:'note',text:t});
  try{checkManifest(project.files['mod.json'])}catch(e){err(e.message)}
@@ -166,6 +184,9 @@ export function check(game){
   const known=id=>gameIds.has(Number(id))||(cards.add||[]).some(x=>Number(x.id)===Number(id));
   // An imported real card (EDOPro's ID) with no effect blocks summons itself with its official script (mod-merge.js builtFromBlocks).
   const official=Number(c.id)>0&&Number(c.id)<191000000&&!c.effects?.length;
+  // The Maker's example Lua (card-studio.js LUA_TEMPLATE) left on a real card replaces what the card does (Kageaki, Dec 12).
+  if(Number(c.id)>0&&Number(c.id)<191000000&&/-- Example: when this card is Normal Summoned, draw 1 card\./.test(project.text[`cards/scripts/c${c.id}.lua`]||''))
+   warn(`Card ${c.id} (${c.name||'?'}): its Lua script is the Maker's example (draw 1 card when Normal Summoned), so it does not do what the real card does. Delete the script (Blocks on its Effect box) to use its official one, or load it with "Edit its Lua…".`);
   if(/Fusion/.test(c.type||'')&&!official){const m=c.materials||[];
    if(!m.length)warn(`Card ${c.id} (${c.name||'?'}): a Fusion Monster without Fusion Materials cannot be Fusion Summoned.`);
    else if(m.length<2)err(`Card ${c.id} (${c.name||'?'}): a Fusion Monster needs at least 2 Fusion Materials.`);
@@ -276,6 +297,9 @@ export function check(game){
    if(r.needed!=null&&!(r.needed>=2&&r.needed<r.fused_from.length))err(`Fused relic ${r.key}: pieces needed must be 2 or more and fewer than its ${r.fused_from.length} pieces.`);
   }
   if(!r.description&&!r.blocks?.length&&(!r.effect||files.has(`relics/${r.key}.lua`)))warn(`Relic ${r.key} needs a description.`);
+  // Its picture (user, Dec 12: "make triple sure the icons player submit show up"): a file name must be a picture in the
+  // mod (the game also finds it in another folder or with another letter case, mod-loader.js modRelicArt, but says so).
+  relicArtCheck(`Relic ${r.key}`,r,files,err,warn);
   for(const e of r.blocks||[]){
    const procedure=['summon_procedure','summon_procedure_ignoring'].includes(e.when?.k);
    if(!e.do?.length&&!procedure)err(`Relic ${r.key}: a block effect has no action.`);
@@ -285,7 +309,9 @@ export function check(game){
    if(procedure&&(e.if||[]).some(b=>b.k==='chance'))err(`Relic ${r.key}: "You can Special Summon" cannot be random.`);
    const names=new Set([...game.cards.map(c=>c[1]),...((project.files['cards/cards.json']||{}).add||[]).map(c=>c.name)]);
    for(const b of [e.when,...(e.if||[])])if(b&&'card' in b&&!names.has(b.card))err(`Relic ${r.key}: no card is named "${b.card}".`);
-   for(const [part,list] of [['when',e.when?[e.when]:[]],['if',e.if||[]],['do',e.do||[]]])for(const b of list)if(!game.relicBlocks[part].some(x=>x.key===b.k))err(`Relic ${r.key}: "${b.k}" is not a relic ${part} block.`);
+   // Card blocks in a relic ("c:<key>", mod_relic_blocks.card_blocks) are in cardActs / cardConds, and never a moment.
+   const cardOk=(part,k)=>String(k||'').startsWith('c:')&&(game.relicBlocks[part==='do'?'cardActs':part==='if'?'cardConds':'none']||[]).includes(k.slice(2));
+   for(const [part,list] of [['when',e.when?[e.when]:[]],['if',e.if||[]],['do',e.do||[]]])for(const b of list)if(!game.relicBlocks[part].some(x=>x.key===b.k)&&!cardOk(part,b.k))err(`Relic ${r.key}: "${b.k}" is not a relic ${part} block.`);
    alwaysCheck(`Relic ${r.key}`,e);
   }
  }
