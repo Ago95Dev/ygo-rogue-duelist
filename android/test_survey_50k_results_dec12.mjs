@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {playlists} from './web/music-config.js';
-import {ROUNDS,REPLIES,RESULTS_MUSIC,NOT_FIRST,roundEntries,newRound,guess,advance,maxRight,takeNext,shuffle,placeColor} from './web/survey-50k-results.js';
+import {ROUNDS,REPLIES,THANKS,RESULTS_MUSIC,NOT_FIRST,roundEntries,newRound,guess,advance,maxRight,takeNext,shuffle,placeColor} from './web/survey-50k-results.js';
 
 const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
 const raw=read('./web/survey-50k-results.json'),data=JSON.parse(raw);
@@ -83,8 +83,12 @@ const labels=data.wishes.themes.map(([l])=>l);
 assert.ok(labels.every(l=>l in REPLIES),`a theme has no reply slot: ${labels.filter(l=>!(l in REPLIES))}`);
 for(let i=1;i<6;i++)assert.ok(data.wishes.themes[i-1][1]>=data.wishes.themes[i][1]);
 const themesPy=read('../tools/survey_report.py');for(const l of labels)assert.ok(themesPy.includes(JSON.stringify(l).slice(1,-1))||themesPy.includes(l),`${l} is not a WISH_THEMES label`);
-const missing=Object.entries(REPLIES).filter(([,v])=>!v).map(([k])=>k);
-if(missing.length)console.log(`NOTE: ${missing.length} suggestion replies still empty (they show "Reply coming soon"): fill REPLIES before the release.`);
+// My replies are filled in (user, 2026-12-12), and the page opens with the community thank-you.
+assert.deepEqual(Object.entries(REPLIES).filter(([,v])=>!v).map(([k])=>k),[],'every suggestion has my reply');
+assert.ok(THANKS&&module.indexOf('svr-thanks')<module.indexOf('${suggestions()}'),'the thank-you comes before the suggestions');
+// Shares of the wishes written, not of all players (user: "like 40% or so of wishes being about adding GX").
+assert.ok(/pct\(n,w\.answered\)/.test(module),'suggestion shares are out of the wishes');
+assert.ok(data.wishes.answered>0&&data.wishes.answered<=data.players);
 
 // Music, map colours, and no yellow or gold in the new UI (user, 2026-11-30).
 assert.ok(playlists[RESULTS_MUSIC],'the results track is a playlist');
@@ -92,7 +96,7 @@ assert.equal(placeColor(0),'rgb(255,255,255)');
 assert.ok(!/#ffe08c|#ffd700|gold|255,\s*224,\s*140/i.test(css+module),'no yellow or gold in the results UI');
 
 // Every new line of text is translated in all 10 languages.
-const TEXT=['Results minigame','Skip to results','The results are in!','Thank you to all 50K+ players!','Higher or Lower','Most popular suggestions','My reply','Reply coming soon','Skip this question','See your score','See results','Wrong!','You sorted them all!','50K player survey results','Right picks',...ROUNDS.flatMap(r=>[r.title,r.ask]),...labels,'See who won what, then test yourself in a game of Higher or Lower.'];
+const TEXT=[THANKS,...Object.values(REPLIES),'The 6 things players asked for most, out of {0} wishes','Results minigame','Skip to results','The results are in!','Thank you to all 50K+ players!','Higher or Lower','Most popular suggestions','My reply','Reply coming soon','Skip this question','See your score','See results','Wrong!','You sorted them all!','50K player survey results','Right picks',...ROUNDS.flatMap(r=>[r.title,r.ask]),...labels,'See who won what, then test yourself in a game of Higher or Lower.'];
 for(const lang of ['de','es','fr','it','pt','ja','ko','zh','zh-tw','ar']){
  const table=JSON.parse(read(`../data/i18n/ui/${lang}.json`));
  const gaps=TEXT.filter(s=>!table[s]);assert.deepEqual(gaps,[],`${lang} misses translations`);

@@ -35,15 +35,18 @@ export const ROUNDS=[
  {id:'places',title:'Where players are from',ask:'Which place has more players?'},
 ];
 // My reply to each of the 6 most asked-for things, keyed by the theme's English name (tools/survey_report.py
-// WISH_THEMES). These are the user's own words: an empty one shows as "Reply coming soon".
+// WISH_THEMES). The user's own words (2026-12-12); translations in tools/i18n/add_dec12_survey_replies_terms.py.
 export const REPLIES={
- "GX, 5D's and later eras":'',
- 'Archetype and card support':'',
- 'More cards and packs':'',
- 'Balance, difficulty and luck':'',
- 'More relics and relic ideas':'',
- 'More playable characters':'',
+ "GX, 5D's and later eras":"I'm planning to work on a sequel for this game once I'm finished with v1.0, and then a sequel for that afterwards that covers 5D's and so on.",
+ "Archetype and card support":"I'm not planning to add any more cards to the game. I've given a lot of archetypes extra support through relics, and for those archetypes that just didn't have any support in DM but got it later on, you can look forward to playing them in the sequel once I'm done with this game!",
+ "More cards and packs":"Same as the previous answer.",
+ "Balance, difficulty and luck":"I got a lot of feedback about the game being too hard or too easy. The game definitely has a learning curve to it, and players that come from a roguelike deck builder background tend to have an easier time with it than players that come from competitive Yu-Gi-Oh! This game is very different from normal Yu-Gi-Oh!, and I promise that once you get used to the systems in place and know how to better prepare your decks for runs, it will become a lot easier, especially on the lower difficulties. I personally believe I've currently hit a good sweet spot in balancing, but if you disagree, feel free to voice that in the Discord. I really appreciate all the feedback I get, and I try to reply to everyone on there and have conversations about their feedback and suggestions to see if they fit in the game.",
+ "More relics and relic ideas":"I am nearing the end stages for this game, so I'm not planning to add many more relics to it in order to not dilute the pool too much: there are already almost 400 relics in the game. That being said, if I get an exceptionally good idea I'm happy to add it, especially if it's for new fused relics or shadow relics. Please send them on Discord for me to look at. Also, the new mod support makes adding relics very easy, so if you want more relics, feel free to add them yourself or try someone else's mod out. For now the only hub for finding mods is also the Discord.",
+ "More playable characters":"For playable characters, I'm absolutely not planning to add any more to this game. 36 is already a lot, and I'm still not done fine-tuning the balancing on each one of them. That being said, the Mod Maker and loader make it extremely easy for people to add their own character ideas to the game, please try it!",
 };
+// The first thing on the results page (user, 2026-12-12: "start the results page with a message thanking all the feedback
+// support from the community and shaped this game into what it is today").
+export const THANKS="Thank you to the whole community for all the feedback and support. You shaped this game into what it is today.";
 
 // ---- The minigame's rules, kept apart from the screens so tests can play it ----
 // Every answer of a question that got at least one vote (places: those with 2+ players, user: "ignore countries with
@@ -310,9 +313,10 @@ export async function drawShareImage(canvas,{right,max,rounds}){
 }
 
 // ---- 3. Results: the most asked-for things first, then the results like the 10K reveal ----
+// Shares are of the wishes written (user, 2026-12-12: "wasn't it like 40% or so of wishes being about adding GX").
 function suggestions(){
- const w=data.wishes,players=data.players;
- return `<section class="svr-card svr-wishes"><h3>Most popular suggestions</h3><p class="svr-sub">${esc(t(`The 6 things players asked for most, out of ${num(players)} survey answers`))}</p>${w.themes.map(([label,n],i)=>{const reply=REPLIES[label];return `<div class="svr-wish"><div class="svr-wish-head"><b class="svr-rank">${i+1}</b><span class="svr-wish-name">${esc(label)}</span><span class="svr-wish-pct">${pct(n,players)}%</span></div><div class="svr-wish-bar"><i style="width:${n/(w.themes[0][1]||1)*100}%"></i></div><p class="svr-wish-n">${esc(t(`${num(n)} answers asked for it`))}</p><div class="svr-reply ${reply?'':'empty'}"><span class="svr-reply-who">My reply</span><p>${esc(reply||'Reply coming soon')}</p></div></div>`}).join('')}</section>`;
+ const w=data.wishes;
+ return `<section class="svr-card svr-wishes"><h3>Most popular suggestions</h3><p class="svr-sub">${esc(t(`The 6 things players asked for most, out of ${num(w.answered)} wishes`))}</p>${w.themes.map(([label,n],i)=>{const reply=REPLIES[label];return `<div class="svr-wish"><div class="svr-wish-head"><b class="svr-rank">${i+1}</b><span class="svr-wish-name">${esc(label)}</span><span class="svr-wish-pct">${pct(n,w.answered)}%</span></div><div class="svr-wish-bar"><i style="width:${n/(w.themes[0][1]||1)*100}%"></i></div><p class="svr-wish-n">${esc(t(`${num(n)} answers asked for it`))}</p><div class="svr-reply ${reply?'':'empty'}"><span class="svr-reply-who">My reply</span><p>${esc(reply||'Reply coming soon')}</p></div></div>`}).join('')}</section>`;
 }
 function diverging(favKey,leastKey,all=false){
  const f=data.questions[favKey],l=data.questions[leastKey],fm=new Map(f.counts),lm=new Map(l.counts);
@@ -334,6 +338,7 @@ function results(){
  const q=data.questions,modes=q.fav_online_mode,colors=['var(--svr-s1)','var(--svr-s2)','var(--svr-s3)','var(--svr-s4)'];
  const places=data.places,placeMax=places.top[0]?.[1]||1,mine=ctx.gameResult();
  show(`<div class="svr"><header class="svr-head"><div><h2>50K player survey results</h2><p class="svr-sub">${esc(t(`${num(data.players)} players answered. Thank you!`))}</p></div>${mine?`<p class="svr-mine"><span>Your Higher or Lower score</span> <b>${mine.right}</b></p>`:''}</header>
+<section class="svr-thanks"><p>${esc(THANKS)}</p></section>
 ${suggestions()}
 <section class="svr-tiles"><div class="svr-tile"><b>${num(data.players)}</b><span>players answered</span></div><div class="svr-tile"><b>${num(places.count)}</b><span>places represented</span></div><div class="svr-tile"><b class="word">${esc(q.fav_character.counts[0]?.[0]||'—')}</b><span>most loved character</span></div><div class="svr-tile"><b class="word">${esc(modes.counts[0]?.[0]||'—')}</b><span>favourite online mode</span></div></section>
 <section class="svr-card"><h3>Characters: loved vs. disliked</h3><p class="svr-sub">Favourite picks grow right, least favourite picks grow left.</p><div data-pair-box="fav_character">${diverging('fav_character','least_character')}</div></section>

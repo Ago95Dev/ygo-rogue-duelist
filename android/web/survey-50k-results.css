@@ -172,6 +172,8 @@
 .svr-wish-bar{height:10px;margin:6px 0 2px 38px;border-radius:5px;background:var(--svr-chip);overflow:hidden}
 .svr-wish-bar i{display:block;height:100%;background:var(--svr-fav);border-radius:5px}
 .svr-wish-n{margin:0 0 6px 38px;font-size:12.5px;color:var(--svr-text2)}
+.svr-thanks{margin:0 0 14px;padding:14px 18px;border:1px solid #bcdff655;border-radius:12px;background:linear-gradient(135deg,#1d2c55,#1f2430)}
+.svr-thanks p{margin:0;font-size:17px;line-height:1.5;color:var(--svr-text)}
 .svr-reply{margin-left:38px;padding:8px 12px;border-left:3px solid var(--ui-accent,#bcdff6);background:#1f2430;border-radius:0 8px 8px 0}
 .svr-reply-who{display:block;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--ui-accent,#bcdff6)}
 .svr-reply p{margin:2px 0 0;line-height:1.45}
