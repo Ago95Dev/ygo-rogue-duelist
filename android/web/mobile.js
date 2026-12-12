@@ -2553,6 +2553,8 @@ function trackMotion(owner,...effects){
  if(list.length)trackDuelAnimation(owner,Promise.all(list.map(x=>x?.finished?animationSettled(x):Promise.resolve(x).catch(()=>{}))).then(()=>{}));
 }
 
+// Declared before the boot code's top-level await, which may start a test duel (a later const would not exist yet).
+const modRelicShown=new Map();   // relic key -> when its picture last showed (mod relics, playCue)
 async function playDuelCues(playerAction=false,answered=false){
  // Summon Cut-ins off (Settings → Effects, itch.io request; user 2026-11-22): no Fusion Summon or signature cut-in, and the
  // legendary summon below is skipped, so those monsters land with the normal summon effect.
@@ -2627,6 +2629,10 @@ async function playDuelCue(cue,{field,playerAction,quick=false,owner,legendarySh
  // flag Dec 7 (05f83c7b2d): a relic of the opponent's (Relic Mirror copies) flashes in the opponent's strip and never spends the player's own.
  if(cue.kind==='relic'&&cue.player===1){pulseRelic(app,cue.relic,true);return true}
  if(cue.kind==='relic-ask'&&cue.player===1)return true;
+ // A relic a mod added shows its picture whenever it acts (user, Dec 12: "relics that trigger also pop up their relic image
+ // on screen always"): its block effects call Relic.Show + Relic.Flash, a Lua relic Relic.Flash or its hinted calls.
+ // Once a second at most, so one activation never shows it twice.
+ if((cue.kind==='relic'||cue.kind==='relic-ask')&&content.artifactInfo?.[cue.relic]?.mod){const now=performance.now(),last=modRelicShown.get(cue.relic)||0;modRelicShown.set(cue.relic,now);if(now-last>1000){const info=content.artifactInfo[cue.relic];relicUsedSet().add('ask:'+cue.relic);await relicAskArt(field,{src:relicImage(info.art),name:content.artifacts?.[cue.relic]?.[0]||'',reduced})}if(cue.kind==='relic'){if(onceRelic(cue.relic)&&!relicUsed(cue.relic))markRelicUsed(cue.relic);pulseRelic(app,cue.relic)}return true}
  if(cue.kind==='relic'){if(onceRelic(cue.relic)&&!relicUsed(cue.relic)){markRelicUsed(cue.relic);const info=content.artifactInfo?.[cue.relic];if(info&&!relicUsedSet().has('ask:'+cue.relic))await relicAskArt(field,{src:relicImage(info.art),name:content.artifacts?.[cue.relic]?.[0]||'',reduced})}pulseRelic(app,cue.relic);return true}
  // A mandatory effect's card choice: its card pops up for 2 seconds without holding up the prompt (selection-feedback.js).
  if(cue.kind==='forced-source'){if(cue.player===0&&cue.code)void showForcedSource(cue.code,reduced);return true}

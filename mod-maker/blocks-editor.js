@@ -164,21 +164,43 @@ function relicField(k,spec){
  // A card name (summon procedures and their costs; DwayneHardt, Dec 10: Blue-Eyes Radiance from blocks). The Check page and
  // the game report a name no card has.
  if(spec.kind==='card')return {type:'field_input',name,text:'Blue-Eyes White Dragon',spellcheck:false};
+ // Where a named card goes (mod_relic_blocks.NAMED_TO): only what makes sense from that place.
+ if(spec.kind==='to')return {type:'field_dropdown',name,options:spec.options};
  const options={from:FROM.map(([v,t])=>[t,v]),from_field:FROM_FIELD.map(([v,t])=>[t,v]),whose:[['your','you'],["your opponent's",'opponent'],['each','each']],side:[['your','you'],["your opponent's",'opponent']],
   // Archetypes (player question, Dec 10: "all Harpie monsters gain XX"): "set:<name>", checked by set code in the game.
   // A menu made each time it opens: the mod's own archetypes and those its cards are in come first (user, Dec 11).
   monster:relicMonsters}[spec.kind];
  return {type:'field_dropdown',name,options};
 }
+// Card blocks in relics (user, Dec 12: "reuse a lot of the card blocks"): the card actions and conditions that work in a
+// relic (game-data relicBlocks.cardActs / cardConds, mod_relic_blocks.card_blocks) snap into a relic's "do" and "if"
+// and are saved as "c:<key>". Relic and card blocks share these connection checks.
+const RELIC_LINK={when:['relic_when'],if:['relic_if','ygo_conds'],do:['relic_do','ygo_acts']};
+const CARD_PART={do:'acts',if:'conds'};
+const cardRelicBlocks=part=>{const keys=new Set(game.relicBlocks[part==='do'?'cardActs':'cardConds']||[]);return game.blocks[CARD_PART[part]].filter(b=>keys.has(b.key))};
+// Summon rules (user, Dec 12: "these blocks are in when not in do, make sure that the blocks make sense with where they
+// are"): a summon procedure is a rule a relic gives a card, not a moment, so it has its own category and says so. To
+// Special Summon a card as an action, a "do" block does it ("Special Summon 1 ... from your Deck").
+const isRule=b=>(game.relicBlocks.procedures||['summon_procedure','summon_procedure_ignoring']).includes(b.key);
 function defineRelicBlocks(){
  const defs=[];
  for(const [part,,colour] of RELIC_PARTS)for(const b of game.relicBlocks[part]){
   const args=[];
-  const msg=b.text.replace(/%/g,'%%').replace(/\{(\w+)\}/g,(all,k)=>{if(k==='s')return '';const spec=b.params[k];if(!spec)return '';args.push(relicField(k,spec));return `%${args.length}`});
-  defs.push({type:`ygo_relic_${part}__${b.key}`,message0:msg,args0:args,previousStatement:'relic_'+part,nextStatement:part==='when'?null:'relic_'+part,colour,tooltip:b.text});
+  let msg=b.text.replace(/%/g,'%%').replace(/\{(\w+)\}/g,(all,k)=>{if(k==='s'||k==='dest')return '';if(k==='move'&&b.params.to){args.push(relicField('to',b.params.to));return `%${args.length}`}
+   const spec=b.params[k];if(!spec)return '';args.push(relicField(k,spec));return `%${args.length}`});
+  if(isRule(b))msg='Summon rule: '+msg;
+  const tip=isRule(b)?`${b.text.replace(/\{(\w+)\}/g,'…')}\n\nA rule the relic gives the card: while you own the relic, you may Special Summon it this way, like Blue-Eyes Radiance. Costs ("send … to the GY", "pay … LP") go in "if"; "it" blocks in "do" act on the summoned monster.`:b.text.replace(/\{(\w+)\}/g,'…');
+  defs.push({type:`ygo_relic_${part}__${b.key}`,message0:msg,args0:args,previousStatement:RELIC_LINK[part],nextStatement:part==='when'?null:RELIC_LINK[part],colour,tooltip:tip});
  }
+ // A summon rule is its own block, not a moment in "when" (user, Dec 12: "why are the summon rules put in when"). It is
+ // saved as before, {"when": {"k": "summon_procedure" or "summon_procedure_ignoring", "card", "from"}, "if": costs and
+ // conditions, "do": what happens after the summon}, so mods made earlier open the same.
+ defs.push({type:'ygo_relic_rule',message0:'Summon rule: you can Special Summon 1 %1 from %2 %3',
+  args0:[relicField('card',{kind:'card'}),relicField('from',{kind:'from'}),{type:'field_dropdown',name:'RULE',options:[['by this rule','summon_procedure'],['ignoring its Summoning conditions','summon_procedure_ignoring']]}],
+  message1:'cost / if %1',args1:[{type:'input_statement',name:'if',check:RELIC_LINK.if}],message2:'then %1',args2:[{type:'input_statement',name:'do',check:RELIC_LINK.do}],colour:260,
+  tooltip:'A rule the relic gives a card: while you own the relic, you may Special Summon it this way, like Blue-Eyes Radiance. Costs ("send … to the GY", "pay … LP") and "once per turn" go in "cost / if"; "it" blocks in "then" act on the summoned monster.'});
  defs.push({type:'ygo_relic_effect',message0:'Effect',message1:'when %1',args1:[{type:'input_statement',name:'when',check:'relic_when'}],
-  message2:'if %1',args2:[{type:'input_statement',name:'if',check:'relic_if'}],message3:'do %1',args3:[{type:'input_statement',name:'do',check:'relic_do'}],colour:230,tooltip:'One effect. Leave "when" empty for an effect that is always active during duels.'});
+  message2:'if %1',args2:[{type:'input_statement',name:'if',check:RELIC_LINK.if}],message3:'do %1',args3:[{type:'input_statement',name:'do',check:RELIC_LINK.do}],colour:230,tooltip:'One effect. Leave "when" empty for an effect that is always active during duels. "When" also holds a summon rule (the "Summon rules" category).'});
  B().defineBlocksWithJsonArray(defs);
  // Blocks that make a token get a token picker (tokens.js): the mod's Token cards, then the game's.
  const options=()=>[['— its own token','']].concat(tokenList().map(t=>[`${t.name}${t.mod?' (this mod)':''} · ${[t.race,t.attr].filter(Boolean).join('/')} ${t.atk}/${t.defense}`,String(t.id)]));
@@ -252,10 +274,12 @@ function blockArgs(type){
  }
  return argCache.get(type);
 }
-function readChain(block,prefix){
+// relic: a relic's chain, where card blocks are saved as "c:<key>".
+function readChain(block,prefix,relic=false){
  const out=[];
  for(let b=block;b;b=b.getNextBlock()){
   const key=b.type.split('__')[1],item={k:key};
+  const card=relic&&/^ygo_(acts|conds)__/.test(b.type);if(card)prefix=b.type.startsWith('ygo_acts__')?'acts':'conds';
   if(b.data)try{Object.assign(item,JSON.parse(b.data))}catch{}
   for(const input of b.inputList)for(const f of input.fieldRow){
    if(!f.name)continue;
@@ -289,6 +313,7 @@ function readChain(block,prefix){
    for(const x of bands)if(x.lo>x.hi)throw Error(`A die range reads ${x.lo} to ${x.hi}: put the lower result first.`);
    const seen=bands.flatMap(x=>Array.from({length:x.hi-x.lo+1},(_,i)=>x.lo+i));if(new Set(seen).size!==seen.length)throw Error('Two ranges of the die share a result.');
    if(bands.length)item.bands=bands;else delete item.bands}
+  if(card)item.k='c:'+key;
   out.push(item);
  }
  return out;
@@ -298,15 +323,23 @@ function readChain(block,prefix){
 function buildState(kind,owner){
  const state={blocks:{languageVersion:0,blocks:[]}};
  if(kind==='card')(owner.effects||[]).forEach((e,i)=>{const inputs={};for(const [cat] of CATS){const c=chain(e[cat]||[],x=>blockType(cat,x.k),cardFields,cat==='others'?wrapInputs:undefined);if(c)inputs[cat]=c}state.blocks.blocks.push({type:'ygo_effect',x:20,y:20+i*260,fields:{KIND:e.kind||'activated'},inputs})});
- else (owner.blocks||[]).forEach((e,i)=>{const inputs={};const rf=x=>Object.fromEntries(Object.entries(x).filter(([k])=>k!=='k').map(([k,v])=>['P_'+k,v]));
-  const w=chain(e.when?[e.when]:[],x=>`ygo_relic_when__${x.k}`,rf),c=chain(e.if||[],x=>`ygo_relic_if__${x.k}`,rf),d=chain(e.do||[],x=>`ygo_relic_do__${x.k}`,rf);if(w)inputs.when=w;if(c)inputs.if=c;if(d)inputs.do=d;state.blocks.blocks.push({type:'ygo_relic_effect',x:20,y:20+i*220,inputs})});
+ else{let y=20;(owner.blocks||[]).forEach((e,i)=>{const inputs={};const rf=x=>Object.fromEntries(Object.entries(x).filter(([k])=>k!=='k').map(([k,v])=>['P_'+k,v]));
+  const isCard=x=>String(x.k||'').startsWith('c:'),typeOf=part=>x=>isCard(x)?blockType(CARD_PART[part],x.k.slice(2)):`ygo_relic_${part}__${x.k}`;
+  const fieldsOf=(x,type)=>isCard(x)?cardFields({...x,k:x.k.slice(2)},type):rf(x);
+  const rule=PROCEDURES.includes(e.when?.k);
+  const w=rule?null:chain(e.when?[e.when]:[],x=>`ygo_relic_when__${x.k}`,rf),c=chain(e.if||[],typeOf('if'),fieldsOf),d=chain(e.do||[],typeOf('do'),fieldsOf);if(w)inputs.when=w;if(c)inputs.if=c;if(d)inputs.do=d;
+  if(rule){state.blocks.blocks.push({type:'ygo_relic_rule',x:20,y,fields:{P_card:e.when.card||'Blue-Eyes White Dragon',P_from:e.when.from||'hand',RULE:e.when.k},inputs});y+=50+26*(Math.max(1,(e.if||[]).length)+Math.max(1,(e.do||[]).length));return}state.blocks.blocks.push({type:'ygo_relic_effect',x:20,y,inputs});
+  // The next effect goes below this one (each block row is about 26 px): long effects no longer overlap the next.
+  y+=70+26*(Math.max(1,e.when?1:0)+Math.max(1,(e.if||[]).length)+Math.max(1,(e.do||[]).length))})}
  return state;
 }
 // Effects read back from a workspace, top to bottom.
 function readWorkspace(kind,ws){
  const tops=ws.getTopBlocks(true);
  if(kind==='card')return tops.filter(b=>b.type==='ygo_effect').map(b=>{const e={kind:b.getFieldValue('KIND')};for(const [cat] of CATS)e[cat]=readChain(b.getInputTargetBlock(cat),cat);return e});
- return tops.filter(b=>b.type==='ygo_relic_effect').map(b=>{const when=readChain(b.getInputTargetBlock('when'))[0];return {when,if:readChain(b.getInputTargetBlock('if')),do:readChain(b.getInputTargetBlock('do'))}});
+ return tops.filter(b=>b.type==='ygo_relic_effect'||b.type==='ygo_relic_rule').map(b=>{
+  const when=b.type==='ygo_relic_rule'?{k:b.getFieldValue('RULE'),card:b.getFieldValue('P_card'),from:b.getFieldValue('P_from')}:readChain(b.getInputTargetBlock('when'))[0];
+  return {when,if:readChain(b.getInputTargetBlock('if'),undefined,true),do:readChain(b.getInputTargetBlock('do'),undefined,true)}});
 }
 // For tests: load a value into a workspace without a window, and read it back.
 export function roundTrip(kind,owner){
@@ -333,18 +366,25 @@ export function openBlockEditor(kind,owner,onSave){
  const found={kind:'category',name:'Found',colour:'#bcdff6',custom:'YGO_FOUND',toolboxitemid:'ygo-found'};
  const toolbox={kind:'categoryToolbox',contents:kind==='card'
   ?[found,{kind:'category',name:'Effect',colour:'230',contents:[{kind:'block',type:'ygo_effect'}]},...CATS.map(([cat,label,colour])=>({kind:'category',name:label,colour:String(colour),custom:'YGO_'+cat}))]
-  :[found,{kind:'category',name:'Effect',colour:'230',contents:[{kind:'block',type:'ygo_relic_effect'}]},...RELIC_PARTS.map(([part,label,colour])=>({kind:'category',name:label,colour:String(colour),custom:'RELIC_'+part}))]};
+  :[found,{kind:'category',name:'Effect',colour:'230',contents:[{kind:'block',type:'ygo_relic_effect'}]},...RELIC_PARTS.map(([part,label,colour])=>({kind:'category',name:label,colour:String(colour),custom:'RELIC_'+part})),
+   {kind:'category',name:'Summon rules',colour:'260',custom:'RELIC_rules'},{kind:'category',name:'Card conditions',colour:'200',custom:'RELIC_cardif'},{kind:'category',name:'Card actions',colour:'120',custom:'RELIC_carddo'}]};
  const ws=B().inject(area,{toolbox,sounds:false,media:'vendor/blockly/media/',trashcan:true,zoom:{controls:true,wheel:true,startScale:0.85},move:{scrollbars:true,drag:true,wheel:false},grid:{spacing:24,length:2,colour:'#24414e',snap:false}});
  // Category contents follow the search box; card blocks show only those that fit the card (at most 80 at a time).
  for(const [cat] of CATS)ws.registerToolboxCategoryCallback('YGO_'+cat,()=>{const q=search.value.trim().toLowerCase();const list=game.blocks[cat].filter(b=>(!b.fits?.length||b.fits.includes(slot))&&match(b,q)).slice(0,80);const blocks=list.map(b=>toolboxBlock(cat,b));if(cat==='others'&&list.some(b=>b.key==='dice_branch'))blocks.push({kind:'block',type:'ygo_band',fields:{LO:'1',HI:'6'}});return blocks.length?blocks:[{kind:'label',text:'No block matches the search.'}]});
- for(const [part] of RELIC_PARTS)ws.registerToolboxCategoryCallback('RELIC_'+part,()=>{const q=search.value.trim().toLowerCase();return RB(part).filter(b=>match(b,q)).map(b=>({kind:'block',type:`ygo_relic_${part}__${b.key}`}))});
+ for(const [part] of RELIC_PARTS)ws.registerToolboxCategoryCallback('RELIC_'+part,()=>{const q=search.value.trim().toLowerCase();return RB(part).filter(b=>!isRule(b)&&match(b,q)).map(b=>({kind:'block',type:`ygo_relic_${part}__${b.key}`}))});
+ ws.registerToolboxCategoryCallback('RELIC_rules',()=>[{kind:'label',text:'A rule the relic gives a card: it can be Special Summoned this way. Costs go in "cost / if".'},{kind:'block',type:'ygo_relic_rule'}]);
+ // The card blocks that work in a relic, at most 80 at a time (search to find the others).
+ for(const part of ['if','do'])ws.registerToolboxCategoryCallback('RELIC_card'+part,()=>{const q=search.value.trim().toLowerCase(),list=cardRelicBlocks(part).filter(b=>match(b,q)).slice(0,80);
+  return list.length?[{kind:'label',text:part==='do'?'Card actions: they go in "do", as on a Spell Card. "You" is the relic\'s owner.':'Card conditions: they go in "if".'},...list.map(b=>toolboxBlock(CARD_PART[part],b))]:[{kind:'label',text:'No block matches the search.'}]});
  // "Found": the blocks of every category that match the search, with a label per category (user 2026-12-07: the
  // search bar did nothing until a category was open).
  ws.registerToolboxCategoryCallback('YGO_FOUND',()=>{
   const q=search.value.trim().toLowerCase();if(!q)return [{kind:'label',text:'Type in the search box to find blocks.'}];
   const out=[];
   if(kind==='card')for(const [cat,label] of CATS){const list=game.blocks[cat].filter(b=>(!b.fits?.length||b.fits.includes(slot))&&match(b,q)).slice(0,40);if(list.length)out.push({kind:'label',text:label},...list.map(b=>toolboxBlock(cat,b)))}
-  else for(const [part,label] of RELIC_PARTS){const list=RB(part).filter(b=>match(b,q));if(list.length)out.push({kind:'label',text:label},...list.map(b=>({kind:'block',type:`ygo_relic_${part}__${b.key}`})))}
+  else{if('summon rule special summon'.includes(q)||/summon|rule/.test(q))out.push({kind:'label',text:'Summon rules'},{kind:'block',type:'ygo_relic_rule'});
+   for(const [part,label] of RELIC_PARTS){const list=RB(part).filter(b=>!isRule(b)&&match(b,q));if(list.length)out.push({kind:'label',text:label},...list.map(b=>({kind:'block',type:`ygo_relic_${part}__${b.key}`})))}
+   for(const part of ['if','do']){const list=cardRelicBlocks(part).filter(b=>match(b,q)).slice(0,40);if(list.length)out.push({kind:'label',text:part==='do'?'Card actions':'Card conditions'},...list.map(b=>toolboxBlock(CARD_PART[part],b)))}}
   return out.length?out:[{kind:'label',text:'No block matches the search.'}];
  });
  let typing=0;
@@ -363,16 +403,27 @@ export function openBlockEditor(kind,owner,onSave){
  cancel.onclick=close;
  save.onclick=()=>{let v;try{v=read()}catch(e){toast(e.message,{level:'error'});return}if(kind!=='card'&&v.some(e=>!e.do?.length)){toast(`Every ${kind} effect needs at least one "do" block.`,{level:'error'});return}
  const bad=kind==='card'?null:v.flatMap(e=>!e.when||e.when.k==='always'?(e.do||[]).filter(b=>!game.relicBlocks.always.includes(b.k)):[])[0];
- if(bad){toast(`An effect with no "when" block is always active, and "${RB('do').find(b=>b.key===bad.k)?.text.replace(/\{(\w+)\}/g,'…')||bad.k}" cannot be always active: give that effect a "when" block.`,{level:'error',seconds:8});return}
+ if(bad){const name=String(bad.k).startsWith('c:')?game.blocks.acts.find(b=>b.key===bad.k.slice(2))?.text:RB('do').find(b=>b.key===bad.k)?.text;toast(`An effect with no "when" block is always active, and "${String(name||bad.k).replace(/\{(\w+)\}/g,'…')}" cannot be always active: give that effect a "when" block.`,{level:'error',seconds:8});return}
  if(kind==='curse'&&v.some(e=>curseOnly('when',e.when?.k)||(e.do||[]).some(b=>curseOnly('do',b.k)))){toast('A curse lasts one duel: take out the shop and after-duel blocks.',{level:'error'});return}onSave(v);close()};
 }
 
 // Blocks a curse cannot take: shop and after-duel moments, run coins and LP, and shop amounts.
 const curseOnly=(part,key)=>part==='when'?game.relicBlocks.campaignWhens.includes(key):part==='do'&&(game.relicBlocks.campaignActions.includes(key)||game.relicBlocks.passive.includes(key));
 // The relic's text, as the game writes it (mod_relic_blocks.text).
+// The words of a card block in a relic, as an approximation of the card text the game writes (mod_relic_blocks._card_text):
+// its settings in place of {n}, {name}..., and "target ...; " first for a targeting action.
+const TO_WORDS={hand:['add',' to your hand'],summon:['Special Summon',''],gy:['send',' to the GY'],banish:['banish',''],deck:['shuffle',' into the Deck']};
+function cardBlockText(b,part){
+ const meta=game.blocks[CARD_PART[part]].find(x=>x.key===b.k.slice(2));if(!meta)return b.k.slice(2);
+ const vals={...(meta.example||{}),...b};
+ const put=t=>String(t||'').replace(/\{s\}/g,Number(vals.n)===1?'':'s').replace(/\{(\w+)\}/g,(all,k)=>{const v=vals[k]??vals[k.replace(/s$/,'')];return v==null||typeof v==='object'?(Array.isArray(v)?v.join(', '):'…'):String(v)}).replace(/\s+/g,' ').trim();
+ return meta.tclause?`${put(meta.tclause)}; ${put(meta.text)}`:put(meta.text);
+}
 export function relicText(effects){
  const W={you:'your',opponent:"your opponent's",each:'each'},cat=part=>Object.fromEntries(game.relicBlocks[part].map(b=>[b.key,b.text]));
- const fill=(text,b,always)=>text.replace('{card}',`"${b.card||''}"`).replace('{from_field}',(FROM_FIELD.find(x=>x[0]===(b.from_field||'hand_field'))||FROM_FIELD[0])[1])
+ const named=(text,b)=>{if(!b.k?.startsWith('named_from_'))return text;const to=b.to||game.relicBlocks.do.find(x=>x.key===b.k)?.params.to?.options?.[0]?.[1]||'hand';
+  const [verb,dest]=TO_WORDS[to];return text.replace('{move}',verb).replace('{dest}',b.k==='named_from_extra'&&to==='summon'?', ignoring its Summoning conditions':dest)};
+ const fill=(text,b,always)=>named(text,b).replace('{card}',`"${b.card||''}"`).replace('{from_field}',(FROM_FIELD.find(x=>x[0]===(b.from_field||'hand_field'))||FROM_FIELD[0])[1])
   .replace('{from}',(FROM.find(x=>x[0]===(b.from||'hand'))||FROM[0])[1]).replace('{whose}',W[b.whose||'you']).replace('{side} draws',(b.side||'you')==='you'?'you draw':'your opponent draws').replace('{side}',(b.side||'you')==='you'?'your':"your opponent's")
   .replace('{monster} monsters',!b.monster||b.monster==='any'?'Monsters':`${monsterWord(b.monster)} monsters`).replace(' {monster} monster',!b.monster||b.monster==='any'?' monster':` ${monsterWord(b.monster)} monster`)
   .replace('{duration}','').replace('{n}',Number(b.n??0).toLocaleString('en-US')).replace('{s}',b.n===1?'':'s').replace(b.n===1?/\b1 (additional )?coins/:/$^/,'1 $1coin');
@@ -381,14 +432,15 @@ export function relicText(effects){
   // "Once per turn: You can send 3 ... to the GY; Special Summon 1 ..." (mod_relic_blocks._procedure_text).
   if(PROCEDURES.includes(e.when?.k)){
    const ifs=e.if||[],limit=ifs.some(b=>b.k==='once_per_turn')?'Once per turn':ifs.some(b=>b.k==='once_per_duel')?'Once per duel':'';
-   const isCost=b=>b.k.startsWith('cost_'),conds=ifs.filter(b=>!isCost(b)&&!['once_per_turn','once_per_duel','chance'].includes(b.k)).map(b=>fill(I[b.k]||b.k,b)),costs=ifs.filter(isCost).map(b=>fill(I[b.k]||b.k,b));
+   const isCost=b=>b.k.startsWith('cost_'),conds=ifs.filter(b=>!isCost(b)&&!['once_per_turn','once_per_duel','chance','you_choose'].includes(b.k)).map(b=>b.k.startsWith('c:')?cardBlockText(b,'if'):fill(I[b.k]||b.k,b)),costs=ifs.filter(isCost).map(b=>fill(I[b.k]||b.k,b));
    const summon=fill(W2[e.when.k],e.when).replace(/^You can /,''),head=[limit,conds.length?(limit?'if ':'If ')+conds.join(' and '):''].filter(Boolean).join(', ');
    let s=(head?head+': ':'')+'You can '+(costs.length?costs.join(' and ')+'; '+summon:summon)+'.';
-   for(const b of e.do||[]){const a=fill(D[b.k]||b.k,b);s+=' '+(b.k.startsWith('it_')?a.charAt(0).toUpperCase()+a.slice(1):'Then, '+a)+'.'}
+   for(const b of e.do||[]){const a=b.k.startsWith('c:')?cardBlockText(b,'do'):fill(D[b.k]||b.k,b);s+=' '+(b.k.startsWith('it_')?a.charAt(0).toUpperCase()+a.slice(1):'Then, '+a)+'.'}
    return s;
   }
-  const always=!e.when||e.when.k==='always',limits=(e.if||[]).filter(b=>['once_per_turn','once_per_duel','chance'].includes(b.k)),conds=(e.if||[]).filter(b=>!limits.includes(b)).map(b=>fill(I[b.k]||b.k,b));
-  const acts=(e.do||[]).map(b=>fill(D[b.k]||b.k,b,always));let body=acts.join(', then ');
+  const card=(b,part,dict)=>b.k.startsWith('c:')?cardBlockText(b,part):fill(dict[b.k]||b.k,b,always);
+  const always=!e.when||e.when.k==='always',limits=(e.if||[]).filter(b=>['once_per_turn','once_per_duel','chance'].includes(b.k)),conds=(e.if||[]).filter(b=>!limits.includes(b)&&b.k!=='you_choose').map(b=>card(b,'if',I));
+  const acts=(e.do||[]).map(b=>card(b,'do',D));let body=(e.if||[]).some(b=>b.k==='you_choose')?'you can '+acts.join(', then '):acts.join(', then ');
   // Lasting effects are separate statements ("Shop prices are 10% lower. Shops offer 1 additional relic").
   let s=always?(conds.length?'While '+conds.join(' and ')+', '+acts.join(', and '):acts.map(a=>a.charAt(0).toUpperCase()+a.slice(1)).join('. ')):`${fill(W2[e.when.k]||e.when.k,e.when)}: ${conds.length?'if '+conds.join(' and ')+', ':''}${body}`;
   if(limits.length)s+=` (${limits.map(b=>fill(I[b.k],b)).join(', ')})`;

@@ -20,6 +20,8 @@ C = m.CATALOGUE
 def block(part, k):
     b = {'k': k}
     for key, kind in C[part][k]['params'].items():
+        if kind == 'to':  # the named-card blocks: where to send it (the first choice for each place)
+            b[key] = m.NAMED_TO[k][0]; continue
         b[key] = kind[1] if isinstance(kind, tuple) and kind[1] > 0 else (kind[2] if isinstance(kind, tuple) else {'whose': 'each', 'side': 'opponent', 'monster': 'any', 'card': 'Blue-Eyes White Dragon', 'from': 'hand_deck', 'from_field': 'hand_field'}[kind])
     return b
 # Summon procedures, their costs and the "it" blocks have their own test (test_mod_relic_procedure.mjs), so has

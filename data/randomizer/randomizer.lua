@@ -29212,3 +29212,42 @@ R.Aura.destroy_card_target_nth_standby=function(e,p,field,c)
 	end)
 end
 --end of Dec 7 splits
+--Card actions and conditions in mod relics (mod_relic_blocks.py "c:<key>" blocks; user, Dec 12: "add a lot more blocks to
+--the relic maker, reuse a lot of the card blocks"). A relic's effect is a global continuous effect: no card of its own and
+--no chain. So the target of a targeting action is chosen here and given to it as Duel.GetFirstTarget/GetTargetCards would
+--on a card, and the effects an action makes belong to a Sheep Token kept off the field (the duel engine refuses effects
+--owned by a global effect's empty handler: "+500 ATK" did nothing). tools/relic_card_blocks.mjs lists the blocks that
+--work this way (data/relic-card-blocks.json). Returns false when the action could not happen.
+function Randomizer.RelicAct(e,tp,eg,ep,ev,re,r,rp,p,rand)
+	local R=Randomizer
+	local a=R.Act[p.k] if not a then return false end
+	rand=rand or {slot='s_normal',acts={p},conds={},costs={},limits={},others={},effects={}}
+	local h=e:GetHandler()
+	R.RelicStand=R.RelicStand or {}
+	local stand=R.RelicStand[tp] or Duel.CreateToken(tp,73915052) R.RelicStand[tp]=stand
+	local gf,gt,ce=Duel.GetFirstTarget,Duel.GetTargetCards,Effect.CreateEffect
+	Effect.CreateEffect=function(c,...) if c==h or c==nil then c=stand end return ce(c,...) end
+	local ok,res=pcall(function()
+		if a.check and not a.check(e,tp,eg,ep,ev,re,r,rp,p) then return false end
+		if a.target and not a.notarget then
+			local l1,l2=a.loc1,a.loc2 if a.locs then l1,l2=a.locs(p) end
+			Duel.Hint(HINT_SELECTMSG,tp,a.hint or HINTMSG_TARGET)
+			local g=Duel.SelectMatchingCard(tp,function(c) return a.filter(c,e,tp,p) end,tp,l1 or 0,l2 or 0,1,1,nil)
+			if #g==0 then return false end
+			Duel.HintSelection(g)
+			for tc in g:Iter() do tc:CreateEffectRelation(e) end
+			Duel.GetFirstTarget=function() return g:GetFirst() end
+			Duel.GetTargetCards=function() return g end
+		elseif a.prep then a.prep(e,tp,eg,ep,ev,re,r,rp,p) end
+		local out=a.op(e,tp,eg,ep,ev,re,r,rp,p,1,rand)
+		return out==nil or out
+	end)
+	Duel.GetFirstTarget,Duel.GetTargetCards,Effect.CreateEffect=gf,gt,ce
+	if not ok then error(res,0) end
+	return res
+end
+--A card condition in a relic: the same check a card makes, for the relic's owner.
+function Randomizer.RelicState(e,tp,p)
+	local f=Randomizer.State[p.k]
+	return f==nil or f(e,tp,p) and true or false
+end

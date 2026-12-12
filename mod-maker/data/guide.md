@@ -697,6 +697,25 @@ Example: `examples/relic-sample`.
     Its text: "Once per turn: You can send 3 "Blue-Eyes White Dragon" from your hand and/or field to the GY; Special
     Summon 1 "Blue-Eyes Shining Dragon" from your hand or Deck, ignoring its Summoning conditions. It is unaffected by
     other card effects until the end of your opponent's next turn."
+  - **Named cards** (`do`): one card the player names, from one place, sent where `to` says. `card` is a card name;
+    the player picks which copy. `named_from_deck` (`to`: `hand`, `summon`, `gy`, `banish`), `named_from_hand`
+    (`summon`, `gy`, `banish`, `deck`), `named_from_gy` (`hand`, `summon`, `banish`, `deck`; not under Necrovalley),
+    `named_from_banished` (`hand`, `summon`, `gy`, `deck`), `named_from_field` (cards you control: `hand`, `gy`,
+    `banish`, `deck`), `named_from_extra` (`summon`, `gy`, `banish`). A monster Special Summoned from the Extra Deck
+    this way ignores its Summoning conditions, so it is not properly Summoned (official rules), and the text says so.
+    `{"k": "named_from_gy", "to": "summon", "card": "Dark Magician"}`: "Special Summon 1 "Dark Magician" from your GY".
+  - **More moments and choices:** `main_phase` (`whose`: at the start of Main Phase 1) and the `if` block `you_choose`:
+    the player is asked first ("...: you can draw 1 card"); a "no" does not use up `once_per_turn` / `once_per_duel`.
+  - **Card blocks in relics:** a relic's `do` takes the card actions and its `if` the card conditions of
+    "Effects from blocks" (cards), written `"c:<key>"` with the same settings: `{"k": "c:destroy_mon"}` (target 1
+    monster your opponent controls; destroy it), `{"k": "c:draw", "n": 2}`, `{"k": "c:main1"}`. "You" is the relic's
+    owner. Only those that need no card of their own work: about 300 actions and 60 conditions, listed in the game's
+    `data/relic-card-blocks.json` and in the Mod Maker's "Card actions" and "Card conditions". Not under `always`,
+    not in the moments outside duels.
+  - Every block effect that acts shows the relic's picture over the field and flashes its icon.
+  - Summon procedures are rules, not moments: in the Mod Maker they are in "Summon rules" and read "Summon rule: You
+    can Special Summon ...". To Special Summon a card when something happens, use a `do` block (`named_from_hand`
+    with `"to": "summon"`, `revive`, `summon_from_deck`...).
   - The Mod Maker edits these as drag-and-drop blocks ("Build an effect from blocks…" on a relic), with a search box.
 - **Effects with code:** `relics/<key>.lua` runs in every duel while the player owns the relic (the player is
   player 0). Lua is code: players are asked to trust the mod. Give a `description`. `Relic.Show()` (its picture over
@@ -726,7 +745,9 @@ Example: `examples/relic-sample`.
    "blocks": [{"when": {"k": "duel_start"}, "do": [{"k": "gain_lp", "n": 1500}]}]}
   ```
 - **art:** a picture in the mod's `assets/relics/` (`"storm-charm.png"`) or a card name. A changed game relic keeps
-  the game's picture unless its change gives `art`.
+  the game's picture unless its change gives `art`. The picture is found whatever its letter case or folder
+  (`"Storm-Charm.PNG"`, `"assets/relics/storm-charm.png"`) and with another image type (`.jpg` for `.png`). A relic
+  with no `art` uses `assets/relics/<key>.png` (or `.jpg`, `.webp`...) when the mod has one, also for Lua relics.
 - **tag:** the relic group (`offense`, `healing`, `draw`, `economy`, `other`...).
 - **Price, rarity, levels and locks** (new relics, and `change` on a game relic):
 
@@ -1561,8 +1582,8 @@ Each relic's script runs in its own `do ... end`, so its `local` variables are i
 
 - `Relic.Show()`: the relic's picture appears over the field for half a second, as when a game relic asks something.
   Call it when the relic acts, so the player sees why something happened.
-- `Relic.Flash()`: the relic's icon in the relic bar flashes, as a game relic's does when it acts. The first time, a
-  relic whose text says "once per duel" also shows its picture and is marked used for the duel.
+- `Relic.Flash()`: the relic's icon in the relic bar flashes, as a game relic's does when it acts. A mod relic also
+  shows its picture each time (at most once a second), as `Relic.Show()` does.
 - `Relic.key`: the relic's key.
 - `Duel.Draw`, `Duel.Recover`, `Duel.Damage`, `Duel.SendtoHand`, `Duel.SetLP` and `Duel.NegateEffect` in a relic's
   script flash it by themselves.

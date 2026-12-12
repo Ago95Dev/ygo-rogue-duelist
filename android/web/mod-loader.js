@@ -257,6 +257,29 @@ export const modAssetURL=path=>state.active?state.assets.get(decodeURIComponent(
 // own relics only. Mod relics with other cards had a broken picture in the relic bar, so their activation flash
 // (pulseRelic) showed nothing either (Discord, Dec 12: a Lua relic's icon was missing in the Maker's test duel). The
 // same crop is made here once per card at start-up, from the card's picture (the mod's own for its cards).
+// A mod relic's own picture (user, Dec 12: "the relic icons of added relics sometimes don't show. Make sure that the
+// submitted images work for relics even if they are made with lua"). The picture is looked up in the mod's
+// assets/relics/ by its name whatever the letter case ("Storm.PNG" for "storm.png"), then by the same name with another
+// image type (a picture re-saved as .jpg); a relic that names no picture (artAuto, mod_hooks.relic_ui) takes the mod's
+// assets/relics/<key>.<png|jpg|...> instead of Pot of Greed. The found file is also stored under the exact path the
+// relic names, so every place that shows relic pictures (relicImage) finds it. Returns the new "art", or undefined.
+const RELIC_DIR='assets/relics/',bare=name=>String(name).replace(/\.(png|svg|jpe?g|webp|gif)$/i,'').toLowerCase();
+function modRelicArt(key,info){
+ if(!info)return;
+ const files=[...state.assets.keys()].filter(p=>p.toLowerCase().startsWith(RELIC_DIR)&&/\.(png|svg|jpe?g|webp|gif)$/i.test(p));
+ if(!files.length)return;
+ const use=(file,name)=>{const path=RELIC_DIR+name;if(!state.assets.has(path))Map.prototype.set.call(state.assets,path,Map.prototype.get.call(state.assets,file));return name};
+ const art=info.art;
+ if(typeof art==='string'){
+  if(state.assets.has(RELIC_DIR+art))return;
+  const hit=files.find(p=>p.slice(RELIC_DIR.length).toLowerCase()===art.toLowerCase())||files.find(p=>bare(p.slice(RELIC_DIR.length))===bare(art));
+  if(!hit)return;
+  // The same name (other letter case) keeps the relic's own name; another image type takes the file's.
+  const sameName=hit.slice(RELIC_DIR.length).toLowerCase()===art.toLowerCase();
+  return use(hit,sameName?art:art.replace(/\.[^.]+$/,'')+hit.slice(hit.lastIndexOf('.')));
+ }
+ if(info.artAuto){const hit=files.find(p=>bare(p.slice(RELIC_DIR.length))===String(key).toLowerCase());if(hit)return use(hit,key+hit.slice(hit.lastIndexOf('.')).toLowerCase())}
+}
 async function relicCardArt(ids){
  for(const id of new Set(ids)){
   const path=`assets/relics/${id}.jpg`;if(state.assets.has(path))continue;
@@ -339,7 +362,8 @@ export async function refreshContentFromPython(py,content){
  // A changed game relic comes without "art" unless the mod sets a picture, so it keeps the game's (mod_hooks.relic_ui).
  const gameArts=new Set(Object.values(content.artifactInfo||{}).map(info=>info?.art));
  Object.assign(content.artifacts,relicUi.artifacts||{});for(const [key,info] of Object.entries(relicUi.artifactInfo||{}))content.artifactInfo[key]={...(content.artifactInfo[key]||{}),...info};
- await relicCardArt(Object.values(relicUi.artifactInfo||{}).map(info=>info.art).filter(art=>typeof art==='number'&&!gameArts.has(art)));
+ for(const key of Object.keys(relicUi.artifactInfo||{})){const art=modRelicArt(key,content.artifactInfo[key]);if(art!==undefined)content.artifactInfo[key].art=art}
+ await relicCardArt(Object.keys(relicUi.artifactInfo||{}).map(key=>content.artifactInfo[key]?.art).filter(art=>typeof art==='number'&&!gameArts.has(art)));
  // Fused relics a mod adds: their Fusion Material (shown once fused) and the fused-relic list (user 2026-12-07).
  if(relicUi.fusions&&Object.keys(relicUi.fusions).length){content.fusionMaterials={...(content.fusionMaterials||{}),...relicUi.fusions};content.fusedRelics=[...new Set([...(content.fusedRelics||[]),...Object.keys(relicUi.fusions)])]}
  // Curses with mods' new and changed ones (names and texts on the boss screens).

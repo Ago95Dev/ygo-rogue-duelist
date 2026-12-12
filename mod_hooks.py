@@ -458,6 +458,7 @@ CHANGED_RELICS = set()
 ART_CHANGED = set()
 REMOVED_RELICS = set()
 RELIC_LUA = {}
+MOD_RELIC_NO_ART = set()   # added relics that name no picture (relic_ui artAuto)
 # Code a mod adds to a game relic ("change" with relics/<key>.lua or "blocks"): it runs beside the relic's own effect, or
 # instead of it with "replace": true (the relic's effect kind becomes mod_lua).
 EXTRA_RELIC_LUA = {}
@@ -566,7 +567,11 @@ def relics_reloaded(content):
                     _relic_python(mod, key, python[key])
                 # Fused relics with no price take their pieces' (install_fusions); others default to 80.
                 price = int(raw.get('price', 0 if pieces else 80))
-                info = dict(art=raw.get('art', 'Pot of Greed'), effect=effect, amount=raw.get('amount', 0),
+                if not raw.get('art'):
+                    MOD_RELIC_NO_ART.add(key)
+                else:
+                    MOD_RELIC_NO_ART.discard(key)
+                info = dict(art=raw.get('art') or 'Pot of Greed', effect=effect, amount=raw.get('amount', 0),
                             tag=str(raw.get('tag', 'other')), filter=str(raw.get('filter', '')))
                 content.artifact(key, str(raw.get('name') or key), max(0, price), '', **info)
                 content.ART_INFO[key]['parameters'] = dict(raw.get('parameters') or {})
@@ -868,9 +873,19 @@ def relic_ui():
             info.pop('art', None)
         else:
             art = info.get('art')
+            # A picture written with its folder ("assets/relics/storm.png", "./relics/storm.png") is the same file
+            # (user, Dec 12: added relics' pictures sometimes did not show).
+            if isinstance(art, str):
+                art = re.sub(r'^(?:\./)?(?:assets/)?(?:relics/)?', '', art.strip().replace('\\', '/'))
             if isinstance(art, str) and not re.search(r'\.(png|svg|jpe?g|webp|gif)$', art, re.I):
                 art = g.BY_NAME.get(art, g.BY_NAME['Pot of Greed'])['id'] if not art.isdigit() else int(art)
             info['art'] = art
+        # mod: a relic a mod added (mobile.js shows its picture each time it acts). artAuto: it names no picture, so a
+        # picture the mod has at assets/relics/<key>.png (any image type) is used (mod-loader.js modRelicArt).
+        if key in MOD_RELICS:
+            info['mod'] = True
+            if key in MOD_RELIC_NO_ART:
+                info['artAuto'] = True
         out_a[key], out_i[key] = list(content.ARTIFACTS[key]), info
     return out_a, out_i
 
