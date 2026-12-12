@@ -2,8 +2,8 @@
 
 Where the scripts come from:
 - third_party/CardScripts: ProjectIgnis/CardScripts, untouched, pinned to one upstream commit (a git submodule;
-  `git submodule status` shows which). Clone the game with `git clone --recursive`, or run
-  `git submodule update --init` once.
+  `git submodule status` shows which). After cloning the game, run
+  `git submodule update --init --depth 1` once (this tool does it when the scripts are missing).
 - card-scripts/: every script this game adds or changes, at the same relative path as upstream (card-scripts/
   official/c123.lua replaces upstream's official/c123.lua). card-scripts/README.md says why each file is there.
 
@@ -36,7 +36,7 @@ NOT_SCRIPTS = {'README.md', 'CONTRIBUTING.md', 'MODERNIZING.md'}
 def ensure_upstream():
     """Checks out the CardScripts submodule if this clone has not done so yet."""
     if not (UPSTREAM / 'constant.lua').is_file():
-        subprocess.run(['git', 'submodule', 'update', '--init', 'third_party/CardScripts'], cwd=ROOT, check=True)
+        subprocess.run(['git', 'submodule', 'update', '--init', '--depth', '1', 'third_party/CardScripts'], cwd=ROOT, check=True)
 
 
 def _files(folder, skip=()):

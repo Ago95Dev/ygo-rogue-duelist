@@ -1,9 +1,10 @@
 """Card databases: EDOPro's official card databases (a git submodule) plus this game's own rows, combined at build time.
 
 Where the databases come from:
-- third_party/BabelCDB: ProjectIgnis/BabelCDB, untouched, pinned to one upstream commit (a shallow git submodule;
+- third_party/BabelCDB: ProjectIgnis/BabelCDB, untouched, pinned to one upstream commit (a git submodule;
   `git submodule status` shows which). It is the April 2025 EDOPro release the CardScripts submodule's first copy
-  came from. Clone the game with `git clone --recursive`, or run `git submodule update --init` once.
+  came from. After cloning the game, run `git submodule update --init --depth 1` once (this tool does it when the
+  databases are missing): only the pinned commit, about 6 MB, where the full history is about 180 MB.
 - data/custom-cards.json: this game's own cards. The ones in CUSTOM_ROWS also get a row in cards.cdb, so the tools
   that read cards.cdb know them.
 
@@ -41,7 +42,7 @@ OCG_AND_TCG = 3
 def ensure_upstream():
     """Checks out the BabelCDB submodule if this clone has not done so yet."""
     if not (UPSTREAM / 'cards.cdb').is_file():
-        subprocess.run(['git', 'submodule', 'update', '--init', 'third_party/BabelCDB'], cwd=ROOT, check=True)
+        subprocess.run(['git', 'submodule', 'update', '--init', '--depth', '1', 'third_party/BabelCDB'], cwd=ROOT, check=True)
 
 
 def custom_rows():

@@ -65,7 +65,7 @@ The campaign modules in the root fall into three groups:
 
 What the build needs:
 
-- **The submodule:** clone with `git clone --recursive`, or run `git submodule update --init` once. The build fetches the duel engine package (ocgcore-wasm from npm, checked against its checksum) by itself the first time.
+- **The submodules:** after cloning, run `git submodule update --init --depth 1` once. It fetches only the pinned EDOPro card scripts and card databases; `git clone --recursive` works too but also downloads their whole history (over 200 MB more). The build runs it by itself if you forget. The build fetches the duel engine package (ocgcore-wasm from npm, checked against its checksum) by itself the first time.
 
 - **Python 3 with Pillow** (`pip install pillow`). The build script uses `python/python.exe` if the project has its own copy there, and otherwise the Python installed on the PC (`py` or `python`).
 - **Node.js:** `runtime/ai/node.exe`, or a recent Node on the PATH.
