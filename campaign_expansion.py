@@ -1075,6 +1075,10 @@ def install(g):
     if tag_rewards[0]['key']=='exodia':slots+=[0,1,2]
     if tag_rewards[1]['key']=='exodia':slots+=[3,4]
    top=shop_rewards.guarantee_exodia(top,eligible,rng,slots)
+  # A Spirit or Union shelf always shows at least one monster of its kind (Discord Dec 12).
+  if not general_stock:
+   for i,key in enumerate([r['key'] for r in tag_rewards] if len(tag_rewards)==2 else [bias]):
+    if key in shop_rewards.SHELF_MONSTER_TYPE:top=shop_rewards.guarantee_type(top,eligible,key,rng,([0,1,2] if i==0 else [3,4]) if len(tag_rewards)==2 else None)
   remaining=[c for c in eligible if c not in top]
   rest=stock_sample(remaining,4,affinity=True)
   lens_count=ar.copies(run,'prospector_lens')
