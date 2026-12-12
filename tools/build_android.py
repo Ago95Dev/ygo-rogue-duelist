@@ -56,6 +56,8 @@ def sync():
  from cache_tokens import audit
  audit(game.CARDS)
  tokens=json.loads((ROOT/'data/tokens.json').read_text());token_cards=[]
+ # Card databases (tools/card_databases.py): EDOPro's BabelCDB submodule plus this game's rows make runtime/expansions.
+ import card_databases;card_databases.write()
  with sqlite3.connect(ROOT/'runtime/expansions/cards.cdb') as db:
   for token in tokens:
    cid=token['id'];row=db.execute('SELECT name,desc,type,level,atk,def,race,attribute FROM texts JOIN datas USING(id) WHERE id=?',(cid,)).fetchone()
