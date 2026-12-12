@@ -119,12 +119,21 @@ async function installFromLink(url){
 // Enter in the link field installs, like the button next to it.
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target?.id==='mod-link'){e.preventDefault();document.querySelector('[data-mod-do="link-go"]')?.click()}});
 
+// A large mod takes a while to read, save or remove: the window says what it is doing and, while it reads, how many
+// files are done, or the closed file picker looks like nothing happened (BabblesBaffoon on Discord, Dec 12: "Whenever I
+// click install then pick the zip the window closes and nothing happens"; tKwNw: Remove "seems to do nothing").
+const LARGE=8*1048576;
+function busy(title,text){freeIcons();ui.dialog(title,`<div class="mod-manager"><p>${esc(text)}</p><p class="muted" id="mod-progress" role="status" aria-live="polite"></p></div>`)}
+function showProgress(done,total){
+ const line=document.getElementById('mod-progress');if(!line)return;
+ line.textContent=done<total?`${done.toLocaleString('en')} of ${total.toLocaleString('en')} files read`:'Checking the mod…';
+}
+
 async function importFile(file){
  if(/\.rar$/i.test(file.name))throw Error('RAR mods cannot be read yet. Ask the mod maker for the ZIP version.');
- // A large mod takes a while to read and check: say so, or the closed file picker looks like nothing happened
- // (BabblesBaffoon on Discord, Dec 12: "Whenever I click install then pick the zip the window closes and nothing happens").
- if(file.size>8*1048576)ui.toast(`Reading ${file.name} (${size(file.size)}). Large mods take a minute…`);
- const files=await readZip(file),info=await inspectMod(files);
+ const large=file.size>LARGE;
+ if(large)busy('Install mod',`Reading ${file.name} (${size(file.size)}). Large mods take a minute…`);
+ const files=await readZip(file,{onProgress:large?showProgress:null}),info=await inspectMod(files);
  pending={files,info};confirmInstall(info,files,await getModInfo(info.manifest.id));
 }
 
@@ -162,7 +171,7 @@ document.addEventListener('click',async e=>{
    +`<div class="actions">${button('Restore','backup-restore-confirm',id,'primary')}${button('Back','backups')}</div></div>`);return}
   if(act==='backup-restore-confirm'){requestRestore(id);location.reload();return}
   if(act==='link-go'){await installFromLink(document.querySelector('#mod-link')?.value);return}
-  if(act==='install-confirm'&&pending){const {files,info,update}=pending;pending=null;const old=await getModInfo(info.manifest.id);await installMod({files,...info},{trusted:info.code.length>0});if(update)updateInstalled(update);changed=true;ui.toast(`${info.manifest.name} installed.`);
+  if(act==='install-confirm'&&pending){const {files,info,update}=pending;pending=null;const old=await getModInfo(info.manifest.id);if(info.size>LARGE)busy('Install mod',`Saving ${info.manifest.name}…`);await installMod({files,...info},{trusted:info.code.length>0});if(update)updateInstalled(update);changed=true;ui.toast(`${info.manifest.name} installed.`);
    // A new mod that changes the game asks which save it plays on (an update keeps the choice made before).
    const mod=await getModInfo(info.manifest.id);if(mod?.enabled&&!old?.saveChoice&&!mod.looksOnly){chooseSave(mod,'install');return}
    if(mod?.enabled)await turnOnRequired(mod);
@@ -187,13 +196,13 @@ document.addEventListener('click',async e=>{
   if(act==='options'){const mod=await getModInfo(id);if(!mod)return;freeIcons();ui.dialog(`${mod.manifest.name}: options`,`<div class="mod-manager">${optionsMarkup(mod,esc)}<div class="mod-actions">${button('Save','options-save',id)}${button('Back','back')}</div></div>`);return}
   if(act==='options-save'){const mod=await getModInfo(id);if(!mod)return;await updateMod(id,{options:readOptionInputs(el.closest('.mod-manager')||document,mod)});changed=true;ui.toast('Options saved. Restart the game to use them.');await render();return}
   // Asked in the game's own window: native confirm() is blocked in some WebViews and browsers.
-  if(act==='remove'){const mod=await getModInfo(id);if(!mod)return;freeIcons();ui.dialog('Remove mod',`<div class="mod-manager"><p class="mod-head">${icon(null,mod.manifest,mod.icon)}<span>Remove <b>${esc(mod.manifest.name)}</b> v${esc(mod.manifest.version)}?</span></p><div class="actions">${button('Remove','remove-confirm',mod.id,'danger')}${button('Cancel','back')}</div></div>`);return}
-  if(act==='remove-confirm'){await deleteMod(id);changed=true;await render();return}
- }catch(error){console.error(error);ui.toast(error.message||String(error))}
+  if(act==='remove'){const mod=await getModInfo(id);if(!mod)return;freeIcons();ui.dialog('Remove mod',`<div class="mod-manager"><p class="mod-head">${icon(null,mod.manifest,mod.icon)}<span>Remove <b>${esc(mod.manifest.name)}</b> v${esc(mod.manifest.version)}?</span></p>${mod.from?`<p class="muted">It came from ${esc(mod.from)} in the mods folder. It stays removed while that ZIP is unchanged; delete the ZIP there too if you no longer want it.</p>`:''}<div class="actions">${button('Remove','remove-confirm',mod.id,'danger')}${button('Cancel','back')}</div></div>`);return}
+  if(act==='remove-confirm'){const mod=await getModInfo(id);if(mod?.size>LARGE)busy('Remove mod',`Removing ${mod.manifest.name}…`);await deleteMod(id);changed=true;await render();return}
+ }catch(error){console.error(error);ui.toast(error.message||String(error));if(document.getElementById('mod-progress'))await render().catch(()=>{})}
 },true);
 
 document.addEventListener('change',async e=>{
  if(e.target?.id!=='mod-file'||!ui)return;
  const file=e.target.files?.[0];e.target.value='';if(!file)return;
- try{await importFile(file)}catch(error){console.error(error);ui.toast(error.message||String(error))}
+ try{await importFile(file)}catch(error){console.error(error);ui.toast(error.message||String(error));if(document.getElementById('mod-progress'))await render().catch(()=>{})}
 });

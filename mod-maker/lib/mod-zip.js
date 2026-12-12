@@ -54,8 +54,10 @@ function tidy(files){
  return files;
 }
 // options (the Mod Maker's card import, Dec 10): maxFiles, and keep(name) to skip files it has no use for.
-export async function readZip(input,{maxFiles=MAX_MOD_FILES,keep=null,blobs}={}){
- if(input instanceof Blob&&(blobs??input.size>BIG_ZIP))return readZipBlob(input,{maxFiles,keep});
+// onProgress(done, total) is told every 100 files (BabblesBaffoon on Discord, Dec 12: a large mod read for a minute
+// with nothing on screen, "the window closes and nothing happens"); the Mods window shows it.
+export async function readZip(input,{maxFiles=MAX_MOD_FILES,keep=null,blobs,onProgress=null}={}){
+ if(input instanceof Blob&&(blobs??input.size>BIG_ZIP))return readZipBlob(input,{maxFiles,keep,onProgress});
  const bytes=input instanceof Uint8Array?input:new Uint8Array(input instanceof Blob?await input.arrayBuffer():input);
  if(bytes.length>MAX_MOD_BYTES)throw Error(`This mod is larger than ${SIZE_TEXT(MAX_MOD_BYTES)}.`);
  for(const [magic,what] of NOT_ZIP)if(magic.every((b,i)=>bytes[i]===b))throw Error(`This file is ${what}, not a ZIP. Unpack it and zip the mod's files again as a .zip (Deflate compression).`);
@@ -73,6 +75,7 @@ export async function readZip(input,{maxFiles=MAX_MOD_FILES,keep=null,blobs}={})
   throw Error(hasMod?many:`${many} It has no mod.json either, so it is not a mod for this game's mod loader (packs made for other tools or older versions of the game are not). Make a mod with the Mod Maker, or see the modding guide.`);
  }
  for(let n=0;n<count;n++){
+  if(onProgress&&n%100===0)onProgress(n,count);
   if(view.getUint32(p,true)!==0x02014b50)throw Error('The ZIP archive is damaged.');
   const flags=view.getUint16(p+8,true),method=view.getUint16(p+10,true),crc=view.getUint32(p+16,true),size=view.getUint32(p+20,true),plain=view.getUint32(p+24,true),nameLength=view.getUint16(p+28,true),extraLength=view.getUint16(p+30,true),commentLength=view.getUint16(p+32,true),local=view.getUint32(p+42,true);
   const rawName=utf8.decode(bytes.subarray(p+46,p+46+nameLength));p+=46+nameLength+extraLength+commentLength;
@@ -87,6 +90,7 @@ export async function readZip(input,{maxFiles=MAX_MOD_FILES,keep=null,blobs}={})
   if(data.length!==plain||crc32(data)!==crc)throw Error('The ZIP archive is damaged: '+name);
   files.set(name,data);
  }
+ onProgress?.(count,count);
  return tidy(files);
 }
 
@@ -94,7 +98,7 @@ export async function readZip(input,{maxFiles=MAX_MOD_FILES,keep=null,blobs}={})
 // unpacked into bytes as usual; every other file becomes a Blob (a slice of the ZIP when stored, unpacked as a stream
 // when deflated), checked by size. ZIP64 archives (what ZIP tools write past 65,535 files or 4 GB, and some always) are
 // read too.
-async function readZipBlob(blob,{maxFiles,keep}){
+async function readZipBlob(blob,{maxFiles,keep,onProgress}){
  if(blob.size>MAX_MOD_BYTES)throw Error(`This mod is larger than ${SIZE_TEXT(MAX_MOD_BYTES)}.`);
  const at=async(a,b)=>new Uint8Array(await blob.slice(a,b).arrayBuffer());
  const head=await at(0,4);for(const [magic,what] of NOT_ZIP)if(magic.every((b,i)=>head[i]===b))throw Error(`This file is ${what}, not a ZIP. Unpack it and zip the mod's files again as a .zip (Deflate compression).`);
@@ -111,6 +115,7 @@ async function readZipBlob(blob,{maxFiles,keep}){
  if(count>maxFiles)throw Error(`This ZIP has ${count.toLocaleString('en')} files; a mod can have at most ${maxFiles.toLocaleString('en')}.`);
  const dir=await at(dirOffset,dirOffset+dirSize),view=new DataView(dir.buffer),utf8=new TextDecoder(),files=new Map();let p=0,total=0;
  for(let n=0;n<count;n++){
+  if(onProgress&&n%100===0)onProgress(n,count);
   if(p+46>dir.length||view.getUint32(p,true)!==0x02014b50)throw Error('The ZIP archive is damaged.');
   const flags=view.getUint16(p+8,true),method=view.getUint16(p+10,true),crc=view.getUint32(p+16,true),nameLength=view.getUint16(p+28,true),extraLength=view.getUint16(p+30,true),commentLength=view.getUint16(p+32,true);
   let size=view.getUint32(p+20,true),plain=view.getUint32(p+24,true),local=view.getUint32(p+42,true);
@@ -144,6 +149,7 @@ async function readZipBlob(blob,{maxFiles,keep}){
   }
   files.set(name,data);
  }
+ onProgress?.(count,count);
  return tidy(files);
 }
 

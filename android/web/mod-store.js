@@ -82,7 +82,8 @@ export async function moveMod(id,step){
  [mods[i],mods[j]]=[mods[j],mods[i]];
  await run('readwrite',s=>{mods.forEach((m,n)=>{m.order=n;s.meta.put(m)})});
 }
-export async function installMod({files,manifest,code,hash,size},{trusted=false}={}){
+// from: the mods folder ZIP it came from (mod-folder.js), so Remove can say the ZIP is still there.
+export async function installMod({files,manifest,code,hash,size},{trusted=false,from=null}={}){
  const old=await getModInfo(manifest.id),mods=await listMods();
  const record={id:manifest.id,manifest,files,code,hash,size,enabled:old?old.enabled:true,
   // An update that adds code is asked about again (DESIGN.md: safety rules).
@@ -93,7 +94,8 @@ export async function installMod({files,manifest,code,hash,size},{trusted=false}
   ...(old?.saveChoice?{saveChoice:old.saveChoice}:{}),
   // So do the mod's options (mod-options.js; an update reset them before, Dec 12). Values the new version no longer
   // takes fall back to its defaults (optionValues).
-  ...(old?.options?{options:old.options}:{})};
+  ...(old?.options?{options:old.options}:{}),
+  ...(from||old?.from?{from:String(from||old.from)}:{})};
  await putMod(record);
  // Another version of an installed mod: its "What's new" window opens at the next start (mod-updates.js showModNews).
  if(old&&old.manifest.version!==manifest.version)try{const key='ygo-mod-news-v1',news=JSON.parse(localStorage.getItem(key)||'{}')||{};news[manifest.id]={from:news[manifest.id]?.from??old.manifest.version,to:manifest.version};localStorage.setItem(key,JSON.stringify(news))}catch{}

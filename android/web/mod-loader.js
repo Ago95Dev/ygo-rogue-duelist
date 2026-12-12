@@ -65,8 +65,10 @@ async function loadMods(){
  let crashed=false;try{crashed=!!localStorage.getItem(BOOTING)}catch{}
  // The installed apps' mods folder (mod-folder.js): new ZIPs there are installed first, so they load on this start.
  if(typeof globalThis.ShadowDesktop?.modsFolder==='function'||typeof globalThis.ShadowNative?.modsFolderList==='function'){
-  const folder=await Promise.race([import('./mod-folder.js').then(m=>m.syncModsFolder()).catch(()=>null),new Promise(resolve=>setTimeout(()=>resolve(null),20000))]);
-  if(folder){state.folder=folder.installed;state.problems.push(...folder.problems)}
+  const folder=await Promise.race([import('./mod-folder.js').then(m=>m.syncModsFolder()).catch(()=>null),new Promise(resolve=>setTimeout(()=>resolve('late'),20000))]);
+  // A large ZIP (up to 2 GB on Android since Dec 12) goes on installing while the game starts; it loads next time.
+  if(folder==='late')state.problems.push('Mods folder: a large mod is still being installed. It is ready the next time the game starts.');
+  else if(folder){state.folder=folder.installed;state.problems.push(...folder.problems)}
  }
  // The list is small (mod-store.js meta records); then only the mods that are on are read with their files, one at a
  // time. A device too slow to answer is told so: before, a 4-second limit on reading every mod's files quietly loaded

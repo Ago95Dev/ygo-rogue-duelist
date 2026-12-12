@@ -1741,8 +1741,8 @@ at a time: its pictures, sounds and other non-text files go straight to the devi
 screen shows them, so a large mod starts as fast as a small one and does not fill the phone's memory. ZIP64 archives
 (what ZIP tools write past 65,535 files or 4 GB) are read too. Tips for large mods:
 
-- Install them from the Mods window ("Install a mod…" or a GitHub link); the Android mods folder only takes ZIPs
-  up to 64 MB.
+- Install them from the Mods window ("Install a mod…" or a GitHub link) or the Android mods folder (up to 2 GB; a
+  large one is ready at the next start). The Windows and Linux apps' mods folder only takes ZIPs up to 64 MB.
 - Card pictures go in `assets/cards/<id>.jpg` (or `cards/art/<id>.jpg`), JPG or WebP, about 30-60 KB each.
 - Keep text in a few large files (cards/cards.json, i18n/*.json) rather than thousands of small ones; text is read
   into memory at every start.
