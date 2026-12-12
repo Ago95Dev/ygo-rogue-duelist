@@ -207,6 +207,17 @@ renamable folders); the game ignores it.
   the blocks, and translates it into every language. A block the game does not know is reported and the card has no
   effect. The Mod Maker edits these as drag-and-drop blocks ("Edit effects as blocks…" on a card), and can start from
   any of the game's real cards.
+- **Tribute Summons:** `requires_tributes` ("Requires {n} Tributes to Normal Summon/Set", any Level) is then the only
+  way to Normal Summon or Set the card; `tribute_summon_n` ("You can Normal Summon this card by Tributing {n}
+  monsters") adds a way besides its usual Tributes. Put them in a `continuous` effect. For what happens next, the
+  timing `tribute_summoned_n` ("If this card is Tribute Summoned by Tributing {n} monsters"; `"mandatory": true` makes
+  it forced, without "You can") or `tribute_summoned` (any number), with the actions `self_base_atk_set` /
+  `self_base_def_set` (its original ATK/DEF becomes {n}), `self_base_atk_tributes` / `self_base_def_tributes` (the
+  combined original ATK/DEF of the monsters Tributed for its Summon) and `self_atk_per_summon_tribute` (gains {n} ATK
+  for each of them). Example: "You can Normal Summon this card by Tributing 1 monster. If this card is Tribute Summoned
+  by Tributing 1 monster: This card's original ATK becomes 1800." is `{"kind": "continuous", "acts": [{"k":
+  "tribute_summon_n", "n": 1}]}` and `{"conds": [{"k": "tribute_summoned_n", "n": 1, "mandatory": true}], "acts":
+  [{"k": "self_base_atk_set", "n": 1800}]}`.
 - **Coin tosses and die rolls:** one of these in an effect's `others` wraps its actions. `{"k": "coin"}` runs the
   actions on Heads and its `tails_acts` (a list of action blocks) on Tails; `coins` (1-5) and `heads` (how many must be
   Heads, all when left out) toss several coins. `{"k": "call"}` is a called toss: a right call runs the actions, a

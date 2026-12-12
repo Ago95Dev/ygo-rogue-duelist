@@ -1849,6 +1849,19 @@ AURAS['union_equipped_kill_token']=dict(fits={'m_main'},text='While this card is
 AURAS['contact_fusion_banish']=dict(fits={'m_fusion'},text='Must first be Special Summoned from your Extra Deck by banishing the above cards you control (you do not use "Polymerization")',real_only=True)
 AURAS['equip_activation_discard']=dict(fits={'s_equip'},text='Activate this card by discarding {n} card{s}',real_only=True)
 AURAS['tribute_summon_one_lower_atk']=dict(fits={'m_main'},text='You can Tribute Summon this card by Tributing 1 monster, but its original ATK becomes {n}',real_only=True)
+# Tribute Summon blocks for mods (user, Dec 12: "this card needs N tributes to be normal summoned", "You can normal
+# summon this card by tributing N monsters", and effects such as "if you Normal Summon with 1 Tribute, the ATK becomes N"
+# or "the original ATK becomes the sum of the ATK of every monster Tributed for its Summon"). randomizer.lua R.Rule and
+# R.Act; the follow-up effects are a Tribute Summon timing with these actions, so the blocks combine freely.
+AURAS['requires_tributes']=dict(fits={'m_main'},text='Requires {n} Tribute{s} to Normal Summon/Set',n=R(1,5),real_only=True)
+AURAS['tribute_summon_n']=dict(fits={'m_main'},text='You can Normal Summon this card by Tributing {n} monster{s}',n=R(1,5),real_only=True)
+# Its "mandatory" setting makes it a forced trigger (no "You can"), as on the other mod timings.
+CONDS['tribute_summoned_n']=dict(kind='event',fits={'m_main'},text='If this card is Tribute Summoned by Tributing {n} monster{s}',n=R(1,5),real_only=True)
+ACTS['self_base_atk_set']=dict(fits=MONSTER_SLOTS,text='this card\'s original ATK becomes {n}',n=R(500,3000,100),real_only=True)
+ACTS['self_base_def_set']=dict(fits=MONSTER_SLOTS,text='this card\'s original DEF becomes {n}',n=R(500,3000,100),real_only=True)
+ACTS['self_base_atk_tributes']=dict(fits={'m_main'},text='this card\'s original ATK becomes the combined original ATK of the monsters Tributed for its Summon',real_only=True)
+ACTS['self_base_def_tributes']=dict(fits={'m_main'},text='this card\'s original DEF becomes the combined original DEF of the monsters Tributed for its Summon',real_only=True)
+ACTS['self_atk_per_summon_tribute']=dict(fits={'m_main'},text='this card gains {n} ATK for each monster Tributed for its Summon',n=R(100,1000,100),real_only=True)
 AURAS['cannot_ss_other_ways']=dict(fits=MONSTER_SLOTS,text='Cannot be Special Summoned by other ways',real_only=True)
 CONDS['attr_on_field']=dict(kind='state',fits=ALL,text='a face-up {attr} monster is on the field',real_only=True)
 CONDS['gy_named']=dict(kind='state',fits=ALL,text='{names} is in your GY',real_only=True)

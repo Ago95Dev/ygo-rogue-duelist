@@ -26536,6 +26536,72 @@ R.Rule.tribute_summon_one_lower_atk={reg=function(c,rand,p)
 		tc:RegisterEffect(atk)
 	end)
 end}
+--Tribute Summon blocks for mods (user, Dec 12: "this card needs N tributes to be normal summoned", "You can normal summon
+--this card by tributing N monsters", "if you normal summon with 1 monster tribute, the ATK becomes N", "The original ATK
+--of this card becomes the sum of the ATK of every monster tributed for its summon"). randomizer.py has their texts.
+--"Requires N Tributes to Normal Summon/Set": the only way to Normal Summon or Set it (Gilford the Legend's procedure).
+R.Rule.requires_tributes={reg=function(c,rand,p)
+	local n=math.max(1,p.n or 1)
+	aux.AddNormalSummonProcedure(c,true,false,n,n)
+	aux.AddNormalSetProcedure(c,true,false,n,n)
+end}
+--"You can Normal Summon this card by Tributing N monsters": one more way besides its usual Tributes (Behemoth's procedure).
+--It is a Tribute Summon, its Tributes are its materials (the timing and actions below count them).
+R.Rule.tribute_summon_n={reg=function(c,rand,p)
+	local n=math.max(1,p.n or 1)
+	local e=Effect.CreateEffect(c)
+	e:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
+	e:SetType(EFFECT_TYPE_SINGLE)
+	e:SetCode(EFFECT_SUMMON_PROC)
+	e:SetCondition(function(se,sc,minc,zone,relzone)
+		if sc==nil then return true end
+		local lv=sc:GetLevel()
+		--the same count as its usual Tributes is the usual Tribute Summon: no second choice for it
+		if n==(lv>=7 and 2 or lv>=5 and 1 or 0) then return false end
+		local tp=sc:GetControler()
+		local mg=Duel.GetTributeGroup(sc):Match(aux.IsZone,nil,relzone,tp)
+		return minc<=n and Duel.CheckTribute(sc,n,n,mg,tp,zone)
+	end)
+	e:SetTarget(aux.NormalSummonTarget(n,n))
+	e:SetOperation(aux.NormalSummonOperation(n,n))
+	e:SetValue(SUMMON_TYPE_TRIBUTE)
+	c:RegisterEffect(e)
+end}
+--"If this card is Tribute Summoned by Tributing N monsters": "mandatory" makes it a forced trigger (no "You can").
+R.Event.tribute_summoned_n={build=function(p)
+	return {single=true,code=EVENT_SUMMON_SUCCESS,delay=true,forced=p.mandatory,
+		con=function(e) local c=e:GetHandler() return c:IsTributeSummoned() and c:GetMaterialCount()==(p.n or 1) end}
+end}
+--Actions on this card's own stats: the original ATK/DEF (as Behemoth, the King of All Animals) or a gain, kept while it
+--stays face-up on the field. The Tributes are the materials of its Tribute Summon (none: 0).
+local function set_own_stat(code,value)
+	return {cat=code==EFFECT_SET_BASE_DEFENSE and CATEGORY_DEFCHANGE or CATEGORY_ATKCHANGE,
+		check=function(e) return e:GetHandler():IsFaceup() end,
+		op=function(e,tp,eg,ep,ev,re,r,rp,p)
+			local c=e:GetHandler()
+			if not (c:IsRelateToEffect(e) and c:IsFaceup()) then return end
+			local e1=Effect.CreateEffect(c)
+			e1:SetType(EFFECT_TYPE_SINGLE)
+			e1:SetCode(code)
+			e1:SetValue(value(c,p))
+			e1:SetReset(RESET_EVENT|RESETS_STANDARD_DISABLE)
+			c:RegisterEffect(e1)
+		end}
+end
+local function tributes(c) return c:IsTributeSummoned() and c:GetMaterial() or Group.CreateGroup() end
+local function tribute_sum(c,def)
+	local sum=0
+	for tc in aux.Next(tributes(c)) do
+		local v=def and tc:GetTextDefense() or tc:GetTextAttack()
+		sum=sum+math.max(0,v)
+	end
+	return sum
+end
+R.Act.self_base_atk_set=set_own_stat(EFFECT_SET_BASE_ATTACK,function(c,p) return p.n or 0 end)
+R.Act.self_base_def_set=set_own_stat(EFFECT_SET_BASE_DEFENSE,function(c,p) return p.n or 0 end)
+R.Act.self_base_atk_tributes=set_own_stat(EFFECT_SET_BASE_ATTACK,function(c) return tribute_sum(c,false) end)
+R.Act.self_base_def_tributes=set_own_stat(EFFECT_SET_BASE_DEFENSE,function(c) return tribute_sum(c,true) end)
+R.Act.self_atk_per_summon_tribute=set_own_stat(EFFECT_UPDATE_ATTACK,function(c,p) return #tributes(c)*(p.n or 0) end)
 R.Rule.cannot_ss_other_ways={reg=function(c)
 	c:EnableReviveLimit()
 	local e=Effect.CreateEffect(c)

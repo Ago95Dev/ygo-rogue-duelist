@@ -331,6 +331,8 @@ def blocks():
                     rows[-1]['forced'] = True
             if cat == 'limits' and key in LIMIT_LABEL and not rows[-1]['label']:
                 rows[-1]['label'] = LIMIT_LABEL[key]
+            if (cat, key) in MOD_LABEL and not rows[-1]['label']:
+                rows[-1]['label'] = MOD_LABEL[(cat, key)]
         out[cat] = rows
     return out
 
@@ -341,7 +343,19 @@ MOD_PARAMS = {('acts', 'stat_mod_all'): {'duration': list(randomizer.STAT_DURATI
               ('acts', 'destroy_all_except_sel'): {'kind': ['', 'monster', 'spell', 'trap', 'st'], 'race': [''], 'attr': [''],
                                                    'faceup': [False], 'normal': [False]},
               # Search by name (Dennis on Discord, Dec 11): how many and from where; the cards go in its card box.
-              ('acts', 'search_named'): {'n': [1, 2, 3], 'zone': ['deck', 'gy', 'deck_gy']}}
+              ('acts', 'search_named'): {'n': [1, 2, 3], 'zone': ['deck', 'gy', 'deck_gy']},
+              # Tribute Summoned by Tributing N monsters (user, Dec 12): ticked, a forced trigger ("ATK becomes N").
+              ('conds', 'tribute_summoned_n'): {'mandatory': [False]}}
+
+# Names for the Tribute Summon blocks (user, Dec 12), so they are easy to find in the Maker's block lists.
+MOD_LABEL = {('acts', 'requires_tributes'): 'Needs N Tributes to Normal Summon',
+             ('acts', 'tribute_summon_n'): 'Can be Normal Summoned with N Tributes',
+             ('conds', 'tribute_summoned_n'): 'Tribute Summoned with N Tributes',
+             ('acts', 'self_base_atk_set'): 'Original ATK becomes N',
+             ('acts', 'self_base_def_set'): 'Original DEF becomes N',
+             ('acts', 'self_base_atk_tributes'): 'Original ATK = combined ATK of its Tributes',
+             ('acts', 'self_base_def_tributes'): 'Original DEF = combined DEF of its Tributes',
+             ('acts', 'self_atk_per_summon_tribute'): 'Gains ATK per Tribute'}
 
 LIMIT_LABEL = {'opt': 'Once per turn', 'hopt': 'Once per turn (by card name)', 'once_duel': 'Once per Duel (by card name)'}
 
