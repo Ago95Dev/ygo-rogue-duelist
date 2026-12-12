@@ -39,6 +39,9 @@ RENAMED = {('fav_online_mode', 'Draft Duels'): 'Draft Duels (1v1)'}
 # Relics renamed while the survey ran (Dec 10, Deds' art): their votes count for today's name.
 RELIC_RENAMED = {'Amber Fossil': 'Scales and Claws', "Underdog's Banner": "Underdog's Emblem"}
 RELIC_QUESTIONS = {'fav_relic', 'fav_shadow_relic', 'fav_fused_relic'}
+# Left out of every question, the minigame and the results, votes included (user, 2026-12-12: "remove soul hunter
+# entirely from the questions and results"; not placed in the game yet).
+LEFT_OUT = {'Soul Hunter'}
 
 
 def known_names():
@@ -54,7 +57,7 @@ def snapshot(text, known=None):
     questions, dropped = {}, []
     for key in QUESTIONS:
         counts = Counter(RENAMED.get((key, r[key]), RELIC_RENAMED.get(r[key], r[key]) if key in RELIC_QUESTIONS else r[key])
-                         for r in rows if (r.get(key) or '').strip())
+                         for r in rows if (r.get(key) or '').strip() and r[key] not in LEFT_OUT)
         answered = sum(counts.values())
         # A relic the game no longer has (or a mod's) has no picture or translation: its votes still count in
         # `answered`, but it is not one of the answers shown.

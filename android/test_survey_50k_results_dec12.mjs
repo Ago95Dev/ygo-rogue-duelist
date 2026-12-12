@@ -7,6 +7,8 @@ import {ROUNDS,REPLIES,RESULTS_MUSIC,NOT_FIRST,roundEntries,newRound,guess,advan
 
 const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
 const raw=read('./web/survey-50k-results.json'),data=JSON.parse(raw);
+// Soul Hunter is left out entirely, votes included (user, 2026-12-12: "remove soul hunter entirely from the questions and results").
+assert.ok(!/Soul Hunter/.test(raw)&&/LEFT_OUT = \{'Soul Hunter'\}/.test(read('../tools/survey_50k_results_snapshot.py')),'no Soul Hunter in the questions or results');
 const content=JSON.parse(read('./web/content.json'));
 const survey=read('./web/survey-50k.js'),module=read('./web/survey-50k-results.js'),css=read('./web/survey-50k-results.css');
 
