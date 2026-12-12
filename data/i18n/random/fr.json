@@ -6111,6 +6111,7 @@
   "increase the ATK and DEF of all face-up monsters you control by {n1} until the end of the Battle Phase.": "augmentez de {n1} l'ATK et la DEF de tous les monstres face recto que vous contrôlez jusqu'à la fin de la Battle Phase.",
   "You can increase the ATK and DEF of all face-up monsters you control by {n1} until the end of your opponent's turn, then": "Vous pouvez augmenter de {n1} l'ATK et la DEF de tous les monstres face recto que vous contrôlez jusqu'à la fin du tour de votre adversaire, puis",
   "You can increase the ATK and DEF of all face-up monsters you control by {n1} until the end of the Battle Phase, then": "Vous pouvez augmenter de {n1} l'ATK et la DEF de tous les monstres face recto que vous contrôlez jusqu'à la fin de la Battle Phase, puis",
-  "You can increase the ATK and DEF of all face-up monsters you control by {n1} until the End Phase, then": "Vous pouvez augmenter de {n1} l'ATK et la DEF de tous les monstres face recto que vous contrôlez jusqu'à l'End Phase, puis"
+  "You can increase the ATK and DEF of all face-up monsters you control by {n1} until the End Phase, then": "Vous pouvez augmenter de {n1} l'ATK et la DEF de tous les monstres face recto que vous contrôlez jusqu'à l'End Phase, puis",
+  "Special Summon the targeted monster from your GY in Attack Position and equip this card to it;": "Invoquez Spécialement le monstre ciblé depuis votre Cimetière en Position d'Attaque et équipez-lui cette carte;"
  }
 }

@@ -10,7 +10,7 @@ Mod makers see everything about how the game works (user, 2026-12-07): fused rel
 relic lists and every shop weight are in it. Never in it: hidden coin feats, cheat mode and debug codes, secret duels,
 the Time Wizard secret. tools/tests/test_mod_maker_data.py checks the file for them.
 """
-import glob, json, os, sys
+import glob, json, os, re, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -289,10 +289,40 @@ def effect_kinds():
 
 
 SELECTORS = set()
+LUA_FORCED = {}
+
+
+def lua_event_forced():
+    """Whether each timing in randomizer.lua (R.Event) is a mandatory trigger, read from its own table entry only.
+    The deal's facts (tools/build_randomizer_templates.lua_facts) read 700 characters past a one-line entry into the
+    next one, so "During your Standby Phase, if this card is in your GY" (sinister_serpent_standby) came out forced
+    from bounder_attacked_faceup below it (guide blocks, Dec 12). The Maker writes "You can" from this."""
+    lua = (ROOT / 'data/randomizer/randomizer.lua').read_text(encoding='utf8')
+    out = {}
+    start = lua.find('\nR.Event={')
+    for m in re.finditer(r'(?m)^(?:\t(\w+)|R\.Event\.(\w+))\s*=\s*\{', lua):
+        key = m.group(1) or m.group(2)
+        if m.group(1) and not (start < m.start() < lua.find('\n}', start)):
+            continue
+        depth, i = 1, m.end()
+        while i < len(lua) and depth:
+            ch = lua[i]
+            if ch == '{':
+                depth += 1
+            elif ch == '}':
+                depth -= 1
+            elif ch in '"\'':
+                i = lua.find(ch, i + 1)
+            elif lua.startswith('--', i):
+                i = lua.find('\n', i) - 1
+            i += 1
+        out[key] = bool(re.search(r'\bforced\s*=\s*true\b', lua[m.end():i]))
+    return out
 
 
 def blocks():
     out = {}
+    LUA_FORCED.update(lua_event_forced())
     SELECTORS.update(selector_blocks())
     for cat, table in randomizer.CATEGORIES.items():
         rows = []
@@ -325,9 +355,10 @@ def blocks():
             # Limits the game writes around the effect ("Once per turn: ...", "You can only use this effect of ... once
             # per turn."): no text of their own, so the Maker's blocks read "opt" without a label (Dec 8).
             # Timings and forced timings: the game writes "You can ..." after a timing unless it is forced (Dec 8).
+            # forced as the Lua plays it (a timing with no R.Event entry of its own keeps the block's flag)
             if cat == 'conds' and spec.get('kind') == 'event':
                 rows[-1]['event'] = True
-                if spec.get('forced'):
+                if LUA_FORCED.get(key, spec.get('forced')):
                     rows[-1]['forced'] = True
             if cat == 'limits' and key in LIMIT_LABEL and not rows[-1]['label']:
                 rows[-1]['label'] = LIMIT_LABEL[key]
@@ -392,6 +423,21 @@ def split_effects(card, splits):
     return out
 
 
+def drop_repeated_limits(effects):
+    """Leaves out an effect that only repeats restrictions another effect already has: a split whole-card block brings
+    its own "Cannot be Normal Summoned/Set", so the card's separate one became an empty 4th effect (Black Luster
+    Soldier - Envoy of the Beginning, guide blocks, Dec 12)."""
+    key = lambda p: json.dumps(p, sort_keys=True)
+    out = []
+    for e in effects:
+        bare = not any(e.get(cat) for cat in ('conds', 'costs', 'acts', 'others'))
+        held = {key(p) for f in out for p in f.get('limits', [])}
+        if bare and e.get('limits') and all(key(p) in held for p in e['limits']):
+            continue
+        out.append(e)
+    return out
+
+
 def recreations():
     """Each real card's effects as blocks (fully covered ones), keyed by card id: a mod card can start from them.
     Whole-card blocks come split into their pieces (conditions, costs, actions...), as the randomizer deals them."""
@@ -401,7 +447,7 @@ def recreations():
         for c in json.loads(Path(path).read_text(encoding='utf-8-sig')):
             if c.get('coverage') == 'full' and c.get('effects') and c['id'] in g.BY_ID:
                 out[str(c['id'])] = dict(slot=c['slot'], frame=c.get('frame', ''), frame_tags=c.get('frame_tags', []),
-                                         effects=split_effects(c, splits))
+                                         effects=drop_repeated_limits(split_effects(c, splits)))
     return out
 
 

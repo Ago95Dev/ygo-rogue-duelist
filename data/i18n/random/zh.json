@@ -6111,6 +6111,7 @@
   "increase the ATK and DEF of all face-up monsters you control by {n1} until the end of the Battle Phase.": "直到战斗阶段结束时，自己场上的表侧表示怪兽的攻击力·守备力上升{n1}。",
   "You can increase the ATK and DEF of all face-up monsters you control by {n1} until the end of your opponent's turn, then": "直到对方回合结束时，可以让自己场上的表侧表示怪兽的攻击力·守备力上升{n1}，",
   "You can increase the ATK and DEF of all face-up monsters you control by {n1} until the end of the Battle Phase, then": "直到战斗阶段结束时，可以让自己场上的表侧表示怪兽的攻击力·守备力上升{n1}，",
-  "You can increase the ATK and DEF of all face-up monsters you control by {n1} until the End Phase, then": "直到结束阶段，可以让自己场上的表侧表示怪兽的攻击力·守备力上升{n1}，"
+  "You can increase the ATK and DEF of all face-up monsters you control by {n1} until the End Phase, then": "直到结束阶段，可以让自己场上的表侧表示怪兽的攻击力·守备力上升{n1}，",
+  "Special Summon the targeted monster from your GY in Attack Position and equip this card to it;": "把作为对象的怪兽从墓地攻击表示特殊召唤，把这张卡装备给那只怪兽。"
  }
 }

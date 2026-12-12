@@ -131,6 +131,11 @@ def pick(rng,weights):
 MONSTER_SLOTS={'m_main','m_fusion','m_ritual'}
 FIELD_SLOTS=MONSTER_SLOTS|{'s_cont','s_equip','s_field','t_cont'}     # cards that stay on the field
 ONE_SHOT={'s_normal','s_quick','t_normal','t_counter','s_ritual'}       # used once, then gone
+# Actions that equip this Equip Spell as they resolve (Premature Burial): with no timing they are the card's activation, as
+# in randomizer.lua activated() (guide blocks, Dec 12), so the card has no plain equip procedure and no "You can".
+EQUIPS_SELF={'equip_revive','equip_revive_destroy','equip_revive_gy','equip_self_to_target','equip_self_target_sel'}
+def _equips_self(slot,parts):
+ return slot=='s_equip' and not any(CONDS.get(p['k'],{}).get('kind')=='event' for p in parts.get('conds',[])) and any(p['k'] in EQUIPS_SELF for p in parts.get('acts',[]))
 # s_ritual: a Ritual Spell's extra pieces. Its effects happen after the Ritual Summon ("Then, ...").
 ACTIVATED=MONSTER_SLOTS|{'s_normal','s_quick','s_cont','t_normal','t_cont','t_counter','s_ritual'}
 ALL=ACTIVATED|{'s_equip','s_field'}
@@ -1074,7 +1079,7 @@ ACTS['fairy_hand_mirror_redirect']=dict(fits={'t_normal'},target=True,text='targ
 ACTS['dark_renewal']=dict(fits={'t_normal'},target=True,text='target the opponent’s Summoned monster and 1 Spellcaster you control; send both to the GY, then you can Special Summon a DARK Spellcaster from your Deck or GY',real_only=True)
 ACTS['multiplication_of_ants_tokens']=dict(fits={'s_normal'},ss=True,text='Special Summon 2 Insect/EARTH Level 4 Army Ant Tokens (500 ATK/1200 DEF) that cannot be Tributed for a Tribute Summon',real_only=True)
 ACTS['archfiend_roar_summon']=dict(fits={'t_normal'},target=True,text='target 1 Archfiend monster in your GY; Special Summon it, it cannot be Tributed, and destroy it during the End Phase',real_only=True)
-ACTS['equip_revive_destroy']=dict(fits={'s_equip'},target=True,text='Special Summon the targeted monster from your GY and equip this card to it; if this Equip Card is destroyed, destroy that monster',real_only=True)
+ACTS['equip_revive_destroy']=dict(fits={'s_equip'},target=True,text='Special Summon the targeted monster from your GY in Attack Position and equip this card to it; if this Equip Card is destroyed, destroy that monster',real_only=True)
 ACTS['bubble_crash']=dict(fits={'t_normal'},text='if either player has 6 or more cards in their hand and on the field, each player who does sends cards of their choice to the GY until they have 5',real_only=True)
 ACTS['abyssal_designator']=dict(fits={'s_normal'},text='pay 1000 LP; declare an Attribute and a Type, then your opponent sends 1 matching monster from their hand or Deck to the GY',real_only=True)
 ACTS['secret_of_bandit']=dict(fits={'s_normal'},target=True,text='target 1 face-up monster; until the End Phase, whenever it inflicts Battle Damage to your opponent, they discard 1 random card',real_only=True)
@@ -3453,7 +3458,7 @@ def effect_text(card):
  else:
   event=_event(parts);wrap=_wrap(others)
   once=next((p['k'] for p in limits if LIMITS[p['k']].get('once')),None)
-  one_shot=slot in ONE_SHOT
+  one_shot=slot in ONE_SHOT or _equips_self(slot,parts)
   lead=[]
   if once=='opt':lead.append('Once per turn')
   if event and event!='flip':
@@ -4842,7 +4847,7 @@ def _deal_text(card):
  # Equip only to a non-Machine monster."); a second that excludes the first makes the effect invalid (_deal_ok)
  eqs=re.findall(r'Equip only to ([^.;]+)[.;]',text)
  for extra in eqs[1:]:text=re.sub(r'(?<=[.;] )Equip only to '+re.escape(extra)+r'[.;] ?','',text,count=1)
- if slot=='s_equip' and text and 'Equip only to' not in text:text='Equip only to a face-up monster. '+text
+ if slot=='s_equip' and text and 'Equip only to' not in text and not any(_equips_self(slot,e) for e in card['effects']):text='Equip only to a face-up monster. '+text
  # "Cannot be Special Summoned. Must be Normal Summoned/Set by Tributing exactly 3 monsters; cannot be Special
  # Summoned." says it once (Nov 24)
  if text.startswith('Cannot be Special Summoned.'):text=text[:27]+re.sub(r'; (?:it )?cannot be Special Summoned(?=[.;])','',text[27:])

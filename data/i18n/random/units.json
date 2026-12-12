@@ -6110,5 +6110,6 @@
 {"key":"You can increase the ATK and DEF of all face-up monsters you control by {n1} until the end of your opponent's turn, then","count":0,"example":""},
 {"key":"You can increase the ATK and DEF of all face-up monsters you control by {n1} until the end of the Battle Phase, then","count":0,"example":""},
 {"key":"You can increase the ATK and DEF of all face-up monsters you control by {n1} until the End Phase, then","count":0,"example":""},
-{"key":"You can increase the ATK and DEF of all face-up monsters you control by {n1}, then","count":0,"example":""}
+{"key":"You can increase the ATK and DEF of all face-up monsters you control by {n1}, then","count":0,"example":""},
+{"key":"Special Summon the targeted monster from your GY in Attack Position and equip this card to it;","count":0,"example":"Pay 800 LP; Special Summon the targeted monster from your GY in Attack Position and equip this card to it; if this Equip Card is destroyed, destroy that monster."}
 ]

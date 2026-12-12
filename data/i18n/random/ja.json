@@ -6111,6 +6111,7 @@
   "increase the ATK and DEF of all face-up monsters you control by {n1} until the end of the Battle Phase.": "バトルフェイズ終了時まで、自分フィールドの表側表示モンスターの攻撃力・守備力は{n1}アップする。",
   "You can increase the ATK and DEF of all face-up monsters you control by {n1} until the end of your opponent's turn, then": "相手ターン終了時まで、自分フィールドの表側表示モンスターの攻撃力・守備力を{n1}アップし、",
   "You can increase the ATK and DEF of all face-up monsters you control by {n1} until the end of the Battle Phase, then": "バトルフェイズ終了時まで、自分フィールドの表側表示モンスターの攻撃力・守備力を{n1}アップし、",
-  "You can increase the ATK and DEF of all face-up monsters you control by {n1} until the End Phase, then": "エンドフェイズまで、自分フィールドの表側表示モンスターの攻撃力・守備力を{n1}アップし、"
+  "You can increase the ATK and DEF of all face-up monsters you control by {n1} until the End Phase, then": "エンドフェイズまで、自分フィールドの表側表示モンスターの攻撃力・守備力を{n1}アップし、",
+  "Special Summon the targeted monster from your GY in Attack Position and equip this card to it;": "対象のモンスターを墓地から攻撃表示で特殊召喚し、このカードをそれに装備する。"
  }
 }

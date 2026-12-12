@@ -4872,9 +4872,10 @@ R.Act.equip_revive={cat=CATEGORY_SPECIAL_SUMMON+CATEGORY_EQUIP,target=true,locs=
 		end)
 		c:RegisterEffect(leave)
 	end}
+--Premature Burial: Special Summoned in Attack Position (guide blocks, Dec 12: the player could choose Defense).
 R.Act.equip_revive_destroy={cat=CATEGORY_SPECIAL_SUMMON+CATEGORY_EQUIP,target=true,locs=real_locs,
 	filter=function(tc,e,tp,p)
-		return real_sel(tc,p) and tc:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP)
+		return real_sel(tc,p) and tc:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP_ATTACK)
 	end,
 	check=function(e,tp,eg,ep,ev,re,r,rp,p)
 		return Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and Duel.IsExistingTarget(
@@ -4891,7 +4892,7 @@ R.Act.equip_revive_destroy={cat=CATEGORY_SPECIAL_SUMMON+CATEGORY_EQUIP,target=tr
 		local c=e:GetHandler()
 		local tc=Duel.GetFirstTarget()
 		if not c:IsRelateToEffect(e) or not tc or not tc:IsRelateToEffect(e) then return end
-		if Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)==0 then return end
+		if Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP_ATTACK)==0 then return end
 		if not Duel.Equip(tp,c,tc) then return end
 		local limit=Effect.CreateEffect(tc)
 		limit:SetType(EFFECT_TYPE_SINGLE)
@@ -13741,8 +13742,13 @@ end
 
 --Single effects that real cards apply outside the zone the card is played to (flag Dec 9): checked while the card is
 --Summoned from the hand (Great Maju Garzett's material check, Summon locks) or used as material from the hand or GY.
+--A card's own redirect ("If this face-up card would leave the field, banish it instead", Dark Magician of Chaos) is
+--checked while the card is already leaving, where a ranged effect no longer applies: real cards give it no range
+--(guide blocks, Dec 12: self_banish_if_leaves did nothing).
 local ANYWHERE={[EFFECT_MATERIAL_CHECK]=true,[EFFECT_CANNOT_SUMMON]=true,[EFFECT_CANNOT_MSET]=true,[EFFECT_SPSUMMON_CONDITION]=true,
-	[EFFECT_CANNOT_SPECIAL_SUMMON]=true,[EFFECT_LIMIT_SUMMON_PROC]=true,[EFFECT_FUSION_SUBSTITUTE]=true}
+	[EFFECT_CANNOT_SPECIAL_SUMMON]=true,[EFFECT_LIMIT_SUMMON_PROC]=true,[EFFECT_FUSION_SUBSTITUTE]=true,
+	[EFFECT_LEAVE_FIELD_REDIRECT]=true,[EFFECT_TO_GRAVE_REDIRECT]=true,[EFFECT_TO_HAND_REDIRECT]=true,[EFFECT_TO_DECK_REDIRECT]=true,
+	[EFFECT_REMOVE_REDIRECT]=true}
 local function aura(c,rand,act)
 	local field=rand.slot=='s_field'
 	local cond=#rand.conds>0 and function(e) return states_ok(rand,e,e:GetHandlerPlayer()) end or nil
@@ -13920,6 +13926,9 @@ local function operation(rand)
 	end
 end
 
+--Actions that equip this Equip Spell to a monster as they resolve.
+local EQUIPS_SELF={equip_revive=true,equip_revive_destroy=true,equip_revive_gy=true,equip_self_to_target=true,
+	equip_self_target_sel=true}
 local function activated(c,id,rand)
 	local slot,ev=rand.slot,event_of(rand)
 	local evt=ev and R.Event[ev] or nil
@@ -13954,7 +13963,14 @@ local function activated(c,id,rand)
 	end
 	--flag Dec 9 (6168b92732, Dark Coffin): an event about this card itself ("When this Set card is destroyed and sent to
 	--the GY") is a trigger of the card, like the real Dark Coffin, not a Trap activation: a card in the GY cannot be activated.
-	if ONE_SHOT[slot] and not rand.real_field_ignition and not (evt and evt.single) then
+	--An Equip Spell whose action equips this card (Premature Burial, Fulfillment of the Contract) is the card's
+	--activation from the hand, not an ignition effect in the Spell & Trap Zone (guide blocks, Dec 12: the Maker's own
+	--Premature Burial could not be activated).
+	local equips_self=false
+	if slot=='s_equip' and not evt then
+		for _,p in ipairs(rand.acts) do if EQUIPS_SELF[p.k] then equips_self=true end end
+	end
+	if (ONE_SHOT[slot] or equips_self) and not rand.real_field_ignition and not (evt and evt.single) then
 		e:SetType(EFFECT_TYPE_ACTIVATE)
 		e:SetCode(evt and evt.code or EVENT_FREE_CHAIN)
 	elseif not evt then
@@ -13984,8 +14000,8 @@ local function activated(c,id,rand)
 	e:SetProperty(prop)
 	--Once-per-turn limits. Cards used once count activations of the card instead.
 	if limit(rand,'opt') then e:SetCountLimit(1)
-	elseif limit(rand,'hopt') then e:SetCountLimit(1,id,ONE_SHOT[slot] and EFFECT_COUNT_CODE_OATH or 0)
-	elseif limit(rand,'once_duel') then e:SetCountLimit(1,id,(ONE_SHOT[slot] and EFFECT_COUNT_CODE_OATH or 0)|EFFECT_COUNT_CODE_DUEL)
+	elseif limit(rand,'hopt') then e:SetCountLimit(1,id,(ONE_SHOT[slot] or equips_self) and EFFECT_COUNT_CODE_OATH or 0)
+	elseif limit(rand,'once_duel') then e:SetCountLimit(1,id,((ONE_SHOT[slot] or equips_self) and EFFECT_COUNT_CODE_OATH or 0)|EFFECT_COUNT_CODE_DUEL)
 	elseif evt and evt.once then e:SetCountLimit(1) end
 	e:SetCondition(function(e,tp,eg,ep,ev,re,r,rp)
 		if evt and evt.con and not evt.con(e,tp,eg,ep,ev,re,r,rp) then return false end
@@ -24745,7 +24761,9 @@ R.Act.equip_self_to_target={cat=CATEGORY_EQUIP,
 	op=function(e,tp)
 		local c=e:GetHandler()
 		local tc=Duel.GetFirstTarget()
-		if not c:IsRelateToEffect(e) or not tc or not tc:IsRelateToEffect(e) or not tc:IsLocation(LOCATION_MZONE) or tc:IsFacedown() then return 0 end
+		--the target this effect just Special Summoned from the GY (ss_target before it: Fulfillment of the Contract) is no longer
+		--related to the effect once it moved, so the card stayed unequipped and went to the GY (guide blocks, Dec 12)
+		if not c:IsRelateToEffect(e) or not tc or not (tc:IsRelateToEffect(e) or tc:GetReasonEffect()==e) or not tc:IsLocation(LOCATION_MZONE) or tc:IsFacedown() then return 0 end
 		if not Duel.Equip(tp,c,tc) then return 0 end
 		local limit=Effect.CreateEffect(tc)
 		limit:SetType(EFFECT_TYPE_SINGLE)
