@@ -6,7 +6,7 @@
 //   i18n/<lang>.json     added texts
 //   assets/..., sound/..., textures/...   replaced or added pictures and sounds (blob: URLs)
 // With no mod on, nothing is wrapped and the game runs exactly as before.
-import {listMods,updateMod} from './mod-store.js';
+import {listMods,getMod,updateMod} from './mod-store.js';
 import {loadOrder,readJSON,looksOnly} from './mod-format.js';
 import {patchCampaign as patchCampaignFiles,patchContent as patchContentFile,patchEngineData as patchEngineFile,patchScripts as patchScriptFile,patchLanguage as patchLanguageFile,modCards,officialCardExtras} from './mod-merge.js';
 // Shadow Betting's standalone app (idle-bets-standalone.js isStandalone) never loads mods. Checked here without importing
@@ -56,7 +56,9 @@ async function loadMods(){
   if(!test)return waitForTest();
   state.test=test;watchTest(test);
   const needs=new Set(test.record.manifest.requires),installed=needs.size?await listMods().catch(()=>[]):[];
-  await activate([...installed.filter(m=>needs.has(m.id)&&m.id!==test.record.id&&m.enabled&&(!m.code.length||m.trusted)),test.record]);
+  installedMods=installed;
+  const needed=await Promise.all(installed.filter(m=>needs.has(m.id)&&m.id!==test.record.id&&m.enabled&&(!m.code.length||m.trusted)).map(m=>getMod(m.id).catch(()=>null)));
+  await activate([...needed.filter(Boolean),test.record]);
   return;
  }
  // A start that did not finish with mods on skips them once (DESIGN.md: a broken mod does not break the game).
@@ -66,15 +68,29 @@ async function loadMods(){
   const folder=await Promise.race([import('./mod-folder.js').then(m=>m.syncModsFolder()).catch(()=>null),new Promise(resolve=>setTimeout(()=>resolve(null),20000))]);
   if(folder){state.folder=folder.installed;state.problems.push(...folder.problems)}
  }
- const installed=await Promise.race([listMods().catch(()=>[]),new Promise(resolve=>setTimeout(()=>resolve([]),4000))]);
- const enabled=installed.filter(m=>m.enabled&&(!m.code.length||m.trusted));
+ // The list is small (mod-store.js meta records); then only the mods that are on are read with their files, one at a
+ // time. A device too slow to answer is told so: before, a 4-second limit on reading every mod's files quietly loaded
+ // none (Lezusia on Discord, Dec 12, 17 mods: "all my mods say 'on after restart' despite restarting").
+ const late=(ms,value)=>new Promise(resolve=>setTimeout(()=>resolve(value),ms));
+ const installed=await Promise.race([listMods().catch(()=>[]),late(10000,null)]);
+ if(!installed){state.problems.push('The installed mods could not be read in time, so they are off for this start. Restart the game to try again.');return}
+ installedMods=installed;
+ const listed=installed.filter(m=>m.enabled&&(!m.code.length||m.trusted));
+ if(!listed.length)return;
+ if(crashed){state.skipped=listed.map(m=>m.manifest.name);try{localStorage.removeItem(BOOTING)}catch{}return}
+ const enabled=[];
+ for(const m of listed){
+  const mod=await Promise.race([getMod(m.id).catch(()=>null),late(60000,null)]);
+  if(mod)enabled.push(mod);else state.problems.push(`${m.manifest.name} could not be read, so it is off for this start. Restart the game to try again.`);
+ }
  if(!enabled.length)return;
- if(crashed){state.skipped=enabled.map(m=>m.manifest.name);try{localStorage.removeItem(BOOTING)}catch{}return}
  await activate(enabled);
  if(state.active)try{localStorage.setItem(BOOTING,String(Date.now()))}catch{}
 }
+// Every installed mod without files (mod-store.js listMods): loadOrder names a required mod that is off or missing.
+let installedMods=[];
 async function activate(enabled){
- const {order,problems}=loadOrder(enabled);state.problems.push(...problems);
+ const {order,problems}=loadOrder(enabled,installedMods);state.problems.push(...problems);
  // Two mods adding the same new card ID: the later one is not loaded, and both are named.
  const seenCards=new Map();
  for(const mod of order){

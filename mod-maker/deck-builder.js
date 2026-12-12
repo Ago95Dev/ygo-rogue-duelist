@@ -9,7 +9,7 @@ import {el} from './form.js';
 import {icon} from './icons.js';
 import {toast} from './ui.js';
 import {game,cardId} from './schemas.js';
-import {cardPicker} from './card-picker.js';
+import {cardPicker,addCopy} from './card-picker.js';
 import {testInGame,gameURL} from './test-in-game.js';
 import {storeAllCardImages} from './card-studio.js';
 import {pickFiles,readDeckFiles,deckImportText} from './edopro.js';
@@ -149,7 +149,7 @@ function deckEditor(name,rerender){
    list.length?el('ul',{class:'checks'},...list.map(t=>el('li',{class:'warning'},icon('warn'),el('span',{text:t})))):'');
   ydk.value=writeYdk(deck)};
  const group=(key,label,max)=>({label,max,badge:key==='main'?'M':'E',ids:()=>deck[key],
-  add:id=>{const r=placeCard(deck,id,key,opts);if(r.error){toast(r.error,{level:'error'});return}deck[r.section].push(id);if(r.section!==key)toast(`${opts.name(id)} went to the Extra Deck.`);save()},
+  add:id=>{const r=placeCard(deck,id,key,opts);if(r.error){toast(r.error,{level:'error'});return}deck[r.section]=addCopy(deck[r.section],id);if(r.section!==key)toast(`${opts.name(id)} went to the Extra Deck.`);save()},
   remove:id=>{const i=deck[key].lastIndexOf(id);if(i>=0)deck[key].splice(i,1);save()}});
  const picker=cardPicker({groups:[group('main','Main Deck',RULES.mainMax),group('extra','Extra Deck',RULES.extraMax)],empty:'No cards yet: add some from All cards.'});
  const ydk=el('textarea',{rows:8,'aria-label':'The deck as .ydk text',spellcheck:'false'});

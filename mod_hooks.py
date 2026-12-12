@@ -142,8 +142,14 @@ def _own_pack(packs, pack):
 
 
 def _check_relic(content, relic, where):
-    if relic not in SPECIAL_RELICS and relic not in content.ART_INFO:
-        raise ValueError(f'{where} starts with the relic "{relic}", which does not exist')
+    """Whether the relic exists. A missing one (mostly from a mod that is off) is a Mods-window problem, not a reason to
+    leave the duelist out: a duelist left out moved every later mod duelist to another number, and saves keep duelists
+    by number (Discord, Dec 12: a needed mod was off, every duelist of the Era mods "starts with the relic rder_gx_09,
+    which does not exist", and progress showed on other duelists)."""
+    if relic in SPECIAL_RELICS or relic in content.ART_INFO:
+        return True
+    problems.append(f'{where} starts with the relic "{relic}", which does not exist (is the mod that adds it on?)')
+    return False
 
 
 def _starting_relics(content, row, where):
@@ -158,10 +164,10 @@ def _starting_relics(content, row, where):
         if not isinstance(row['more_starting_relics'], list):
             raise ValueError(f'{where}: "more_starting_relics" must be a list of relics')
         row['more_starting_relics'] = [str(r) for r in row['more_starting_relics'] if r and r != 'none']
-        for relic in row['more_starting_relics']:
-            _check_relic(content, relic, where)
-    if 'starting_relic' in row:
-        _check_relic(content, row['starting_relic'], where)
+        row['more_starting_relics'] = [r for r in row['more_starting_relics'] if _check_relic(content, r, where)]
+    # A missing starting relic: a random one instead.
+    if 'starting_relic' in row and not _check_relic(content, row['starting_relic'], where):
+        row['starting_relic'] = 'random'
 
 
 def _add_character(content, raw):
@@ -829,8 +835,16 @@ def item_bought(run, item, rng=None):
         kind = {'artifact': 'relic_bought', 'pack': 'pack_bought', 'single': 'single_bought'}.get(item.get('kind'))
         if kind:
             relic_moment(run, kind, rng, item=item)
-        if kind == 'pack':
-            relic_moment(run, 'pack_opened', rng, item=item)
+        # A bought pack is opened at once (kind is 'pack_bought': this compared it with 'pack' and never fired; code
+        # review, Dec 12). Like a reward pack (mod_events.apply_rewards), the packs its own rules give run their rules
+        # one level deep, not on and on.
+        if kind == 'pack_bought':
+            import mod_events
+            mod_events._depth += 1
+            try:
+                relic_moment(run, 'pack_opened', rng, item=item)
+            finally:
+                mod_events._depth -= 1
 
 
 def relic_ui():

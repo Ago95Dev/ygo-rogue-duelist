@@ -378,7 +378,7 @@ const listOf=j=>Array.isArray(j)?j:Array.isArray(j?.add)?j.add:Array.isArray(j?.
 export async function importCustomCards(files){
  const all=new Map();
  for(const f of files){
-  if(/\.zip$/i.test(f.name)){const z=await readZip(f,{maxFiles:65535,keep:KEEP});for(const [k,v] of z)all.set(k,v)}
+  if(/\.zip$/i.test(f.name)){const z=await readZip(f,{maxFiles:65535,keep:KEEP,blobs:false});for(const [k,v] of z)all.set(k,v)}
   else if(KEEP(f.name))all.set(f.name,/\.(json|lua)$/i.test(f.name)?await f.text():new Uint8Array(await f.arrayBuffer()));
  }
  const text=v=>typeof v==='string'?v:new TextDecoder().decode(v);

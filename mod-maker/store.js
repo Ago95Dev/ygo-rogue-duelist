@@ -81,7 +81,9 @@ export function modFiles(){
 }
 export async function exportZip(){refreshTokens();return writeZip(modFiles())}
 export async function importZip(blob){
- const files=await readZip(blob);await inspectMod(files);
+ // Bytes, not Blobs: the Maker keeps every file in memory (lib/mod-zip.js is the game's reader, which keeps the
+ // pictures of a ZIP over 32 MB as Blobs).
+ const files=await readZip(blob,{blobs:false});await inspectMod(files);
  project.files={};project.text={};project.assets={};
  for(const [path,bytes] of files){
   if(path.endsWith('.json')&&(JSON_FILES.includes(path)||/^i18n\/[a-z]{2,3}(-[a-z0-9]{2,8})?\.json$/.test(path)||path.startsWith('data/'))){project.files[path]=JSON.parse(dec.decode(bytes).replace(/^﻿/,''));continue}
@@ -95,6 +97,9 @@ function plainLines(lines){
  for(const o of Object.values(lines?.opponents||{}))if(o&&typeof o==='object')for(const [k,v] of Object.entries(o))
   if(Array.isArray(v))o[k]=v.map(l=>typeof l==='string'?{text:l}:l);
 }
+// A picture's or sound's size in bytes: Uint8Array or ArrayBuffer (an ArrayBuffer has no length, so the 1 MB icon check
+// was skipped for one; code review, Dec 12).
+export const byteSize=bytes=>bytes?.byteLength??bytes?.length??bytes?.size??0;
 export const mimeOf=path=>({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',svg:'image/svg+xml',m4a:'audio/mp4',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg'})[path.split('.').pop().toLowerCase()]||'application/octet-stream';
 
 // ---- Renames follow everywhere (user, Dec 10: "settings and selections inside the modmaker should be synched with each
@@ -146,7 +151,7 @@ export function check(game){
  try{checkManifest(project.files['mod.json'])}catch(e){err(e.message)}
  const icon=project.files['mod.json']?.icon;
  if(icon&&!project.assets[icon])err(`The icon "${icon}" is not in the mod: pick the picture again on Mod info.`);
- else if(icon&&project.assets[icon].bytes.length>1048576)err('The icon is larger than 1 MB, so the game does not show it.');
+ else if(icon&&byteSize(project.assets[icon].bytes)>1048576)err('The icon is larger than 1 MB, so the game does not show it.');
  const files=modFiles(),code=[...files.keys()].filter(p=>CODE_FILE.test(p));
  if(code.length)warn(`The mod contains code (${code.join(', ')}). Players are asked to trust it before it installs.`);
  const cards=project.files['cards/cards.json']||{},gameIds=new Set(game.cards.map(c=>c[0])),seen=new Set();

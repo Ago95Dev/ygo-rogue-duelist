@@ -600,6 +600,10 @@ def main(target):
         (icons / f.name[len('genres-'):]).write_bytes(f.read_bytes())
     # The modding guide, which the Maker's Guide panel shows (mod-maker/explain.js).
     Path(target).with_name('guide.md').write_bytes((ROOT / 'docs/modding/MODDING.md').read_bytes())
+    # The Maker's copies of the game's mod files (mod-maker/lib): the same as the game's.
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import sync_mod_maker_lib
+    sync_mod_maker_lib.sync()
     print(f'Wrote {target}: {len(data["cards"])} cards, {len(data["relics"])} relics, {len(data["recreations"])} real-card effects')
 
 

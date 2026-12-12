@@ -92,7 +92,9 @@ export function sha256Stream(){
 }
 
 // Order: "loadAfter" first, then the player's order. A missing "requires" mod is reported, not guessed.
-export function loadOrder(mods){
+// installed: every installed mod ({manifest}, on or off), so a missing mod is named and the player told whether to turn
+// it on or get it (Discord, Dec 12: "needs the mod 'rd-era-relics-gx', which is not on" left players guessing).
+export function loadOrder(mods,installed=[]){
  const byId=new Map(mods.map(m=>[m.manifest.id,m])),done=new Set(),out=[],problems=[];
  const visit=(m,stack=new Set())=>{
   const id=m.manifest.id;if(done.has(id))return;if(stack.has(id)){problems.push(`${m.manifest.name}: its load order loops.`);return}
@@ -100,7 +102,13 @@ export function loadOrder(mods){
   done.add(id);out.push(m);
  };
  for(const m of mods)visit(m);
- for(const m of out)for(const dep of m.manifest.requires)if(!byId.has(dep))problems.push(`${m.manifest.name} needs the mod "${dep}", which is not on.`);
+ const all=new Map(installed.map(m=>[m.manifest?.id??m.id,m]));
+ for(const m of out)for(const dep of m.manifest.requires){
+  if(byId.has(dep))continue;
+  const there=all.get(dep);
+  problems.push(there?`${m.manifest.name} needs the mod ${there.manifest?.name||dep}, which is off: turn it on in Mods.`
+   :`${m.manifest.name} needs the mod "${dep}", which is not installed: get it where you got ${m.manifest.name}.`);
+ }
  return {order:out,problems};
 }
 

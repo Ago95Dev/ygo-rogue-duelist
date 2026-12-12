@@ -168,11 +168,13 @@ def holds(cond, run, mod=None):
         return True
     if 'card' in cond:
         pool = run.get('pool') or []
-        if not all(int(c) in pool for c in (cond['card'] if isinstance(cond['card'], list) else [cond['card']])):
+        wanted = _card_ids(cond['card'], mod, 'the condition card')
+        if len(wanted) < len(_list(cond['card'])) or not all(c in pool for c in wanted):
             return False
     if 'deck_card' in cond:
         deck = _deck(run)
-        if not all(int(c) in deck for c in (cond['deck_card'] if isinstance(cond['deck_card'], list) else [cond['deck_card']])):
+        wanted = _card_ids(cond['deck_card'], mod, 'the condition deck_card')
+        if len(wanted) < len(_list(cond['deck_card'])) or not all(c in deck for c in wanted):
             return False
     for key, value in (('coins', lambda: int(run.get('gold') or 0)), ('lp', lambda: int(run.get('lp') or 0)),
                        ('deck_size', lambda: len(run.get('selected') or []))):
@@ -240,6 +242,28 @@ def _list(value):
     return value if isinstance(value, list) else [value]
 
 
+def _card_ids(values, mod='', where='a card'):
+    """Card ids a mod names (an id, digits or the card's exact name), as ints. Anything else is left out with a problem
+    for the Mods window: int() on it gave the player a raw "invalid literal for int()" error before (code review,
+    Dec 12)."""
+    import campaign as g
+    out = []
+    for value in _list(values):
+        if isinstance(value, bool):
+            cid = None
+        elif isinstance(value, int):
+            cid = value
+        elif isinstance(value, str) and value.strip().isdigit():
+            cid = int(value.strip())
+        else:
+            cid = (g.BY_NAME.get(str(value)) or {}).get('id')
+        if cid is None:
+            _problem(f'{mod or "A mod"}: {where} "{value}" is not a card id or name')
+        else:
+            out.append(cid)
+    return out
+
+
 def apply_rewards(run, do, rng=None, skip=(), mod='', traded=()):
     """Applies the reward keys of a "do" (event action or rule) to the run. Returns what the client shows:
     {"pack": id, "cards": [...]} for an opened pack, {"relic_choice": True} when a relic choice waits."""
@@ -273,7 +297,7 @@ def apply_rewards(run, do, rng=None, skip=(), mod='', traded=()):
             run['artifacts'].remove(key)
     if 'cards' in do and 'cards' not in skip:
         import campaign as g
-        cards = [int(c) for c in _list(do['cards']) if int(c) in g.BY_ID]
+        cards = [c for c in _card_ids(do['cards'], mod, 'the reward card') if c in g.BY_ID]
         run['pool'] = list(run.get('pool') or []) + cards
         out.setdefault('cards', []).extend(cards)
     if do.get('coins_per_card') and traded:
@@ -282,13 +306,13 @@ def apply_rewards(run, do, rng=None, skip=(), mod='', traded=()):
     if isinstance(pick, dict) and 'random_cards' not in skip:
         # {"n": 1, "from": [ids], "per_card": true}: random cards (any card without "from"), n for each traded card.
         import campaign as g
-        pool = [int(c) for c in _list(pick.get('from', [])) if int(c) in g.BY_ID] or [c['id'] for c in g.CARDS]
+        pool = [c for c in _card_ids(pick.get('from', []), mod, 'the random_cards card') if c in g.BY_ID] or [c['id'] for c in g.CARDS]
         n = max(0, min(30, int(pick.get('n', 1)))) * (len(traded) if pick.get('per_card') else 1)
         cards = [rng.choice(pool) for _ in range(n)]
         run['pool'] = list(run.get('pool') or []) + cards
         out.setdefault('cards', []).extend(cards)
-    for cid in _list(do.get('remove_card', [])) if 'remove_card' not in skip else []:
-        _remove_card(run, int(cid))
+    for cid in _card_ids(do.get('remove_card', []), mod, 'the remove_card card') if 'remove_card' not in skip else []:
+        _remove_card(run, cid)
     if do.get('pack') and 'pack' not in skip:
         import campaign as g
         cards = g.open_pack(str(do['pack']), rng)
@@ -322,7 +346,7 @@ def trade_allowed(run, rule, index):
     if not 0 <= index < len(pool) or (index in set(run.get('selected') or []) and not rule.get('from_deck')):
         return False
     cid = int(pool[index])
-    if rule.get('from') and cid not in {int(c) for c in _list(rule['from'])}:
+    if rule.get('from') and cid not in set(_card_ids(rule['from'], rule.get('mod', ''), 'the trade_cards card')):
         return False
     kind = rule.get('kind')
     ctype = int((g.BY_ID.get(cid) or {}).get('data', {}).get('type', 0))

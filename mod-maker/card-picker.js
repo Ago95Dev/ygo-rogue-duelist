@@ -38,6 +38,10 @@ function tile(card,{onclick,title,badge,extra,lazy}){
  return el('article',{class:'cp-card'+(card.mod?' cp-mod':'')},face,badge?el('b',{class:'cp-badge',text:badge}):null,extra||null);
 }
 
+// A list with one more copy of a card: next to its other copies, so the card keeps its place in the deck file and its
+// .ydk text (it went to the end of the list before; code review, Dec 12). New cards still go to the end.
+export function addCopy(list,id){const l=[...(list||[])],i=l.map(String).lastIndexOf(String(id));l.splice(i<0?l.length:i+1,0,id);return l}
+
 // groups: [{key, label, ids: () => [card ids], add(id), remove(id), max}]; onChange: after every change.
 // A group with "max" holds copies (the test duel: 3 of a card in hand, a field of 5): "+" adds one more copy up to max cards
 // in all, chosen tiles show ×N, and tapping one takes one copy out. A group with "copies" holds up to that many of each

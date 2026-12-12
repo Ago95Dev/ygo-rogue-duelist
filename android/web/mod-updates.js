@@ -82,7 +82,9 @@ export async function showModNews({dialog},{wait=true}={}){
  const sections=[];
  for(const id of ids){
   const mod=mods.get(id),n=news[id];if(!mod||mod.manifest.version!==n.to||compareVersions(n.to,n.from)<=0){delete news[id];continue}
-  const entries=notesBetween(changelog(mod.files,mod.manifest),n.from,n.to);
+  // The list has no files (mod-store.js meta records): this mod's are read for its changelog.
+  const files=(await getMod(id).catch(()=>null))?.files||new Map();
+  const entries=notesBetween(changelog(files,mod.manifest),n.from,n.to);
   sections.push({mod,entries,extra:!entries.length?String(n.notes||''):''});
  }
  if(!sections.length){store.set(NEWS_KEY,news);return false}

@@ -9,7 +9,7 @@
 // through globalThis.__modsFolderPicked as its system picker returns later). The list says {custom: true} then.
 import {readZip} from './mod-zip.js';
 import {inspectMod} from './mod-format.js';
-import {getMod,installMod} from './mod-store.js';
+import {getModInfo,installMod} from './mod-store.js';
 
 const SEEN='ygo-mods-folder-v1',MAX_BYTES=64*1024*1024;
 
@@ -56,7 +56,7 @@ export async function syncModsFolder(){
   try{
    if(Number(file.size)>MAX_BYTES)throw Error('larger than 64 MB. Install it from the Mods window instead.');
    const files=await readZip(bytesOf(await b.read(name))),info=await inspectMod(files);
-   const old=await getMod(info.manifest.id);
+   const old=await getModInfo(info.manifest.id);
    // The same version already installed (from the Mods window): nothing to do.
    if(!(old&&old.hash===info.hash)){await installMod({files,...info});out.installed.push(info.code.length?`${info.manifest.name} (has code: open Mods to trust it)`:info.manifest.name)}
   }catch(error){out.problems.push(`Mods folder: ${name} was not installed: ${error?.message||error}`)}

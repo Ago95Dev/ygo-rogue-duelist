@@ -1,5 +1,5 @@
 // YGO Rogue Duelist Mod Maker: makes mod ZIPs the game's Mod Manager installs (docs/modding/MODDING.md in the game).
-import {project,file,load,save,saveSoon,onSaved,exportZip,importZip,blank,check,prune,LANGUAGES,allLanguages,TEXT_FILE,renumbered} from './store.js';
+import {project,file,load,save,saveSoon,onSaved,exportZip,importZip,blank,check,prune,LANGUAGES,allLanguages,TEXT_FILE,renumbered,byteSize} from './store.js';
 import {form,onChange,el,codeEditor,reveal,isCode,LANG} from './form.js';
 import {EDITORS,CATEGORIES,TEMPLATES,setGame,game,onSchemaChange,setForm,setBlockEditor,cardId,setDeckToast,setDuelTester,modDecks,changedGameDecks,migrateStartingPacks} from './schemas.js';
 import {drawMissingBoxes} from './pages/starter-decks.js';
@@ -272,7 +272,7 @@ function renderAssets(rerender){
  if(!groups.size)main.append(el('p',{class:'muted',text:'No pictures or sounds yet.'}));
  for(const [g,paths] of groups)main.append(el('h3',{class:'folder-title'},icon('folder'),el('span',{text:g}),el('small',{class:'muted',text:` ${paths.length}`})),el('div',{class:'assets'},...paths.map(p=>{const a=project.assets[p],url=assetURL(p),uses=usedByList(p),used=uses.length;
   return el('div',{class:'asset'+(used?'':' unused')},isImage(p)?el('img',{src:url,alt:''}):isAudio(p)?el('div',{class:'asset-audio'},icon('sound','big'),el('audio',{src:url,controls:true,preload:'none'})):el('div',{class:'asset-audio'},icon('file','big')),
-   el('span',{class:'asset-name',text:p.split('/').pop(),title:p}),el('small',{class:'muted',text:`${Math.max(1,Math.round(a.bytes.length/1024))} KB`}),
+   el('span',{class:'asset-name',text:p.split('/').pop(),title:p}),el('small',{class:'muted',text:`${Math.max(1,Math.round(byteSize(a.bytes)/1024))} KB`}),
    used?el('small',{class:'uses'},...uses.slice(0,3).map(u=>el('span',{text:u}))):el('small',{class:'warn-text',text:'Not used yet'}),
    el('div',{class:'row'},el('button',{type:'button',class:'primary',title:'Use this file for a card, relic, duelist, emote…',onclick:()=>useFor(p,rerender)},icon('plus'),el('span',{text:'Use for…'})),el('button',{type:'button',title:'Copy the path',onclick:async()=>{try{await navigator.clipboard.writeText(p);toast('Path copied.',{level:'ok'})}catch{toast(p)}}},icon('copy')),
     el('button',{type:'button',class:'danger',title:'Remove',onclick:()=>{const old=removeAsset(p);changed();rerender();toast(`Removed ${p}.`,{action:{label:'Undo',icon:'undo',run:()=>{project.assets[p]=old;changed();rerender()}}})}},icon('trash'))))})));

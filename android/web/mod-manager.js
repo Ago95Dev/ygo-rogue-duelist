@@ -2,8 +2,8 @@
 // Install (ZIP), turn on/off, load order, export, remove. Changes apply after a restart, because mods are merged into
 // the game's files while it starts (mod-loader.js).
 import {readZip,writeZip} from './mod-zip.js';
-import {inspectMod,describeMod,modIcon,looksOnly} from './mod-format.js';
-import {listMods,installMod,updateMod,deleteMod,moveMod,getMod} from './mod-store.js';
+import {inspectMod,describeMod,modIcon} from './mod-format.js';
+import {listMods,installMod,updateMod,deleteMod,moveMod,getMod,getModInfo} from './mod-store.js';
 import {modsInfo,usesOwnSave} from './mod-loader.js';
 import {optionsMarkup,readOptionInputs} from './mod-options.js';
 import {canOpenModsFolder,openModsFolder,canChooseModsFolder,chooseModsFolder,resetModsFolder,modsFolderInfo,syncModsFolder} from './mod-folder.js';
@@ -23,8 +23,9 @@ const size=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/102
 let ui=null,pending=null,changed=false,iconURLs=[],saveFor=null;
 // The mod's icon on the left of its row (the Mods button's plus when it has none). URLs are freed at the next render.
 const PIECE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z"/></svg>';
-function icon(files,manifest){
- const blob=modIcon(files,manifest);if(!blob)return `<span class="mod-icon none">${PIECE}</span>`;
+// A mod in the list (mod-store.js listMods, getModInfo) has no files: its icon is kept as a picture (meta record).
+function icon(files,manifest,stored=null){
+ const blob=files?modIcon(files,manifest):stored;if(!blob)return `<span class="mod-icon none">${PIECE}</span>`;
  const url=URL.createObjectURL(blob);iconURLs.push(url);return `<img class="mod-icon" src="${url}" alt="">`;
 }
 function freeIcons(){for(const url of iconURLs)URL.revokeObjectURL(url);iconURLs=[]}
@@ -45,11 +46,11 @@ async function render(){
  if(info.test)notes.push(`<p class="mod-note">Testing ${esc(info.test.name)} from the Mod Maker.</p>`);
  const rows=mods.map((m,i)=>{
   const off=!m.enabled,blocked=m.code.length&&!m.trusted,status=blocked?'Needs your trust':off?'Off':loaded.has(m.id)?'On':'On after restart';
-  return `<li class="mod-row${off?' off':''}">${icon(m.files,m.manifest)}<div class="mod-main"><b>${esc(m.manifest.name)}</b> <small>v${esc(m.manifest.version)}${m.manifest.author?' · '+esc(m.manifest.author):''} · ${size(m.size)}</small>
+  return `<li class="mod-row${off?' off':''}">${icon(null,m.manifest,m.icon)}<div class="mod-main"><b>${esc(m.manifest.name)}</b> <small>v${esc(m.manifest.version)}${m.manifest.author?' · '+esc(m.manifest.author):''} · ${size(m.size)}</small>
    ${m.manifest.description?`<p>${esc(m.manifest.description)}</p>`:''}
-   <p class="muted">${esc(describeMod(m.files).join(' · ')||'No changes found.')}</p>
+   <p class="muted">${esc((m.changes||[]).join(' · ')||'No changes found.')}</p>
    ${m.code.length?`<p class="mod-code">Contains code (${m.code.length} file${m.code.length>1?'s':''}).</p>`:''}
-   ${looksOnly(m.files,m.manifest)?'':`<p class="muted mod-save"><span>${usesOwnSave(m)?'Plays on a separate save for this mod.':'Plays on your normal save.'}</span> ${button('Change save…','save-choice',m.id)}</p>`}
+   ${m.looksOnly?'':`<p class="muted mod-save"><span>${usesOwnSave(m)?'Plays on a separate save for this mod.':'Plays on your normal save.'}</span> ${button('Change save…','save-choice',m.id)}</p>`}
    <small class="mod-status">${esc(status)}</small>${updateRowMarkup(m,button)}</div>
    <div class="mod-actions">${blocked?button('Trust…','trust',m.id):button(off?'Turn on':'Turn off','toggle',m.id)}
    ${button('▲','up',m.id,i===0?'hidden':'')}${button('▼','down',m.id,i===mods.length-1?'hidden':'')}
@@ -80,7 +81,7 @@ function confirmInstall({manifest,code,size:bytes},files,old){
 function chooseSave(mod,then){
  saveFor={id:mod.id,then};freeIcons();
  const own=usesOwnSave(mod);
- ui.dialog('Which save should this mod use?',`<div class="mod-manager"><p class="mod-head">${icon(mod.files,mod.manifest)}<span><b>${esc(mod.manifest.name)}</b> v${esc(mod.manifest.version)}</span></p>
+ ui.dialog('Which save should this mod use?',`<div class="mod-manager"><p class="mod-head">${icon(mod.files,mod.manifest,mod.icon)}<span><b>${esc(mod.manifest.name)}</b> v${esc(mod.manifest.version)}</span></p>
   <p class="muted"><b>A separate save</b>: <span>Starts fresh. Your normal save stays as it is.</span></p>
   <p class="muted"><b>My normal save</b>: <span>Keeps your progress. What you earn with the mod stays in it.</span></p>
   <div class="actions">${button('A separate save','save-own',mod.id,own?'primary':'')}${button('My normal save','save-normal',mod.id,own?'':'primary')}${button(then==='toggle'?'Cancel':'Back','back')}</div></div>`);
@@ -90,7 +91,7 @@ function chooseSave(mod,then){
 async function installFromLink(url){
  if(!String(url||'').trim())throw Error('Paste a mod\'s GitHub link first.');
  checkLink(url);ui.toast('Downloading the mod…');const {files,info}=await downloadFromLink(url);
- pending={files,info};confirmInstall(info,files,await getMod(info.manifest.id));
+ pending={files,info};confirmInstall(info,files,await getModInfo(info.manifest.id));
 }
 
 // Enter in the link field installs, like the button next to it.
@@ -98,8 +99,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target?.id==='mod-
 
 async function importFile(file){
  if(/\.rar$/i.test(file.name))throw Error('RAR mods cannot be read yet. Ask the mod maker for the ZIP version.');
+ // A large mod takes a while to read and check: say so, or the closed file picker looks like nothing happened
+ // (BabblesBaffoon on Discord, Dec 12: "Whenever I click install then pick the zip the window closes and nothing happens").
+ if(file.size>8*1048576)ui.toast(`Reading ${file.name} (${size(file.size)}). Large mods take a minute…`);
  const files=await readZip(file),info=await inspectMod(files);
- pending={files,info};confirmInstall(info,files,await getMod(info.manifest.id));
+ pending={files,info};confirmInstall(info,files,await getModInfo(info.manifest.id));
 }
 
 async function exportMod(id){
@@ -136,30 +140,30 @@ document.addEventListener('click',async e=>{
    +`<div class="actions">${button('Restore','backup-restore-confirm',id,'primary')}${button('Back','backups')}</div></div>`);return}
   if(act==='backup-restore-confirm'){requestRestore(id);location.reload();return}
   if(act==='link-go'){await installFromLink(document.querySelector('#mod-link')?.value);return}
-  if(act==='install-confirm'&&pending){const {files,info,update}=pending;pending=null;const old=await getMod(info.manifest.id);await installMod({files,...info},{trusted:info.code.length>0});if(update)updateInstalled(update);changed=true;ui.toast(`${info.manifest.name} installed.`);
+  if(act==='install-confirm'&&pending){const {files,info,update}=pending;pending=null;const old=await getModInfo(info.manifest.id);await installMod({files,...info},{trusted:info.code.length>0});if(update)updateInstalled(update);changed=true;ui.toast(`${info.manifest.name} installed.`);
    // A new mod that changes the game asks which save it plays on (an update keeps the choice made before).
-   const mod=await getMod(info.manifest.id);if(mod?.enabled&&!old?.saveChoice&&!looksOnly(mod.files,mod.manifest)){chooseSave(mod,'install');return}
+   const mod=await getModInfo(info.manifest.id);if(mod?.enabled&&!old?.saveChoice&&!mod.looksOnly){chooseSave(mod,'install');return}
    await render();return}
   if((act==='save-own'||act==='save-normal')&&saveFor?.id===id){const {then}=saveFor;saveFor=null;const choice=act==='save-own'?'own':'normal';
-   const mod=await getMod(id);if(!mod){await render();return}
+   const mod=await getModInfo(id);if(!mod){await render();return}
    if(then==='toggle'||mod.saveChoice!==choice||usesOwnSave(mod)!==(choice==='own'))changed=true;
    await updateMod(id,{saveChoice:choice,...(then==='toggle'?{enabled:true}:{})});
    if(then==='change')ui.toast('Restart the game to use this save.');
    await render();return}
-  if(act==='save-choice'){const mod=await getMod(id);if(mod)chooseSave(mod,'change');return}
+  if(act==='save-choice'){const mod=await getModInfo(id);if(mod)chooseSave(mod,'change');return}
   // Updates (mod-updates.js): the offered ZIP goes through the same window as a ZIP the player picks.
   if(act==='update'){ui.toast('Downloading the update…');const {files,info,old}=await downloadUpdate(id);pending={files,info,update:id};confirmInstall(info,files,old);return}
-  if(act==='auto-update'){const mod=await getMod(id);await setAutoUpdate(id,!mod.autoUpdate);await render();return}
+  if(act==='auto-update'){const mod=await getModInfo(id);if(!mod){await render();return}await setAutoUpdate(id,!mod.autoUpdate);await render();return}
   if(act==='check-updates'){ui.toast('Checking for updates…');const result=await checkModUpdates({force:true});for(const p of result.problems)ui.toast(p);for(const n of result.installed)ui.toast(`${n} installed. Restart the game to use it.`);if(result.installed.length)changed=true;if(!result.problems.length&&!Object.keys(result.offers).length)ui.toast('Your mods are up to date.');await render();return}
-  if(act==='toggle'){const mod=await getMod(id);if(!mod.enabled&&!looksOnly(mod.files,mod.manifest)){chooseSave(mod,'toggle');return}await updateMod(id,{enabled:!mod.enabled});changed=true;await render();return}
-  if(act==='trust'){const mod=await getMod(id);confirmInstall({manifest:mod.manifest,code:mod.code,size:mod.size},mod.files,null);pending={files:mod.files,info:{manifest:mod.manifest,code:mod.code,hash:mod.hash,size:mod.size}};return}
+  if(act==='toggle'){const mod=await getModInfo(id);if(!mod){await render();return}if(!mod.enabled&&!mod.looksOnly){chooseSave(mod,'toggle');return}await updateMod(id,{enabled:!mod.enabled});changed=true;await render();return}
+  if(act==='trust'){const mod=await getMod(id);if(!mod){await render();return}confirmInstall({manifest:mod.manifest,code:mod.code,size:mod.size},mod.files,null);pending={files:mod.files,info:{manifest:mod.manifest,code:mod.code,hash:mod.hash,size:mod.size}};return}
   if(act==='up'||act==='down'){await moveMod(id,act==='up'?-1:1);changed=true;await render();return}
   if(act==='export'){await exportMod(id);return}
   // The mod's options (mod.json "options", mod-options.js): saved on its record, used from the next start.
-  if(act==='options'){const mod=await getMod(id);if(!mod)return;freeIcons();ui.dialog(`${mod.manifest.name}: options`,`<div class="mod-manager">${optionsMarkup(mod,esc)}<div class="mod-actions">${button('Save','options-save',id)}${button('Back','back')}</div></div>`);return}
-  if(act==='options-save'){const mod=await getMod(id);if(!mod)return;await updateMod(id,{options:readOptionInputs(el.closest('.mod-manager')||document,mod)});changed=true;ui.toast('Options saved. Restart the game to use them.');await render();return}
+  if(act==='options'){const mod=await getModInfo(id);if(!mod)return;freeIcons();ui.dialog(`${mod.manifest.name}: options`,`<div class="mod-manager">${optionsMarkup(mod,esc)}<div class="mod-actions">${button('Save','options-save',id)}${button('Back','back')}</div></div>`);return}
+  if(act==='options-save'){const mod=await getModInfo(id);if(!mod)return;await updateMod(id,{options:readOptionInputs(el.closest('.mod-manager')||document,mod)});changed=true;ui.toast('Options saved. Restart the game to use them.');await render();return}
   // Asked in the game's own window: native confirm() is blocked in some WebViews and browsers.
-  if(act==='remove'){const mod=await getMod(id);if(!mod)return;freeIcons();ui.dialog('Remove mod',`<div class="mod-manager"><p class="mod-head">${icon(mod.files,mod.manifest)}<span>Remove <b>${esc(mod.manifest.name)}</b> v${esc(mod.manifest.version)}?</span></p><div class="actions">${button('Remove','remove-confirm',mod.id,'danger')}${button('Cancel','back')}</div></div>`);return}
+  if(act==='remove'){const mod=await getModInfo(id);if(!mod)return;freeIcons();ui.dialog('Remove mod',`<div class="mod-manager"><p class="mod-head">${icon(null,mod.manifest,mod.icon)}<span>Remove <b>${esc(mod.manifest.name)}</b> v${esc(mod.manifest.version)}?</span></p><div class="actions">${button('Remove','remove-confirm',mod.id,'danger')}${button('Cancel','back')}</div></div>`);return}
   if(act==='remove-confirm'){await deleteMod(id);changed=true;await render();return}
  }catch(error){console.error(error);ui.toast(error.message||String(error))}
 },true);
