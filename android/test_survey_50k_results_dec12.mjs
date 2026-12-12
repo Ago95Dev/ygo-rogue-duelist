@@ -40,26 +40,28 @@ assert.deepEqual(ROUNDS.map(r=>r.id),['fav_character','least_character','fav_opp
 
 // A seeded random so every run plays the same games.
 const seeded=seed=>()=>((seed=Math.imul(seed^seed>>>15,seed|1)^seed+Math.imul(seed^seed>>>7,seed|61),(seed^seed>>>14)>>>0)/4294967296);
-// A perfect player sorts every answer: never two with the same number side by side, every answer but those tied for
-// the top shown once, and as many right picks as maxRight allows.
+// A perfect player goes through every pair: each right pick brings 2 new answers (user, 2026-12-12: "always show a new
+// set of 2"), never two with the same number side by side, no answer twice, and as many right picks as pairs.
+const shownShare=[];
 for(const r of ROUNDS){
  const entries=roundEntries(data,r.id);assert.ok(entries.length>1,`${r.id} has too few answers`);
  for(let s=1;s<=5;s++){
-  const round=newRound(entries,seeded(s*7919));const seen=new Set([round.sides[0].name,round.sides[1].name]);
+  const round=newRound(entries,seeded(s*7919));const seen=new Set();let prev=null;
   while(!round.over){
    const [a,b]=round.sides;assert.notEqual(a.count,b.count,`${r.id}: two answers with the same number`);
-   const side=a.count>b.count?0:1;assert.equal(guess(round,side),true);
-   const next=advance(round,side);if(next){assert.ok(!seen.has(next.name),`${r.id}: ${next.name} shown twice`);seen.add(next.name)}
+   for(const e of [a,b]){assert.ok(!seen.has(e.name),`${r.id}: ${e.name} shown twice`);seen.add(e.name)}
+   if(prev)assert.ok(!prev.includes(a)&&!prev.includes(b),`${r.id}: an answer stayed for the next pair`);prev=[a,b];
+   assert.equal(guess(round,a.count>b.count?0:1),true);advance(round);
   }
-  assert.equal(round.missed,false);assert.equal(round.right,maxRight(entries),`${r.id}: perfect play should reach maxRight`);
-  const top=Math.max(...entries.map(e=>e.count));
-  assert.equal(entries.filter(e=>!seen.has(e.name)).filter(e=>e.count!==top).length,0,`${r.id}: an answer below the top was never shown`);
+  assert.equal(round.missed,false);assert.equal(round.right,maxRight(round),`${r.id}: perfect play should reach maxRight`);
+  assert.equal(seen.size,2*round.pairs.length);assert.ok(round.pairs.length>=1);
+  if(s===1)shownShare.push(`${r.id} ${round.pairs.length} pairs/${entries.length}`);
  }
 }
 // One wrong pick ends the question.
 {const round=newRound([{name:'a',count:5},{name:'b',count:3},{name:'c',count:1}],seeded(3)),[a,b]=round.sides;
  assert.equal(guess(round,a.count>b.count?1:0),false);assert.ok(round.over&&round.missed);assert.equal(round.right,0)}
-// Ties wait in the queue for a bigger winner; all-equal answers make an empty question.
+// Ties wait in the queue for a later pair; all-equal answers make an empty question.
 {const q=[{name:'x',count:4},{name:'y',count:9}];assert.equal(takeNext(q,{count:4}).name,'y');assert.equal(q.length,1)}
 assert.equal(newRound([{name:'a',count:2},{name:'b',count:2}]).over,true);
 // No question opens with Kaiba or Yugi (user, 2026-12-12), over many shuffles; they still come up later.
@@ -68,7 +70,7 @@ for(const r of ROUNDS){const entries=roundEntries(data,r.id);for(let s=1;s<=300;
  assert.ok(round.sides[0].count!==round.sides[1].count)}}
 assert.deepEqual([...NOT_FIRST],['Seto Kaiba','Yami Yugi'],'only the two with far more votes');
 assert.ok(['Seto Kaiba','Yami Yugi'].every(n=>roundEntries(data,'fav_character').some(e=>e.name===n)),'they are still in the question');
-assert.equal(maxRight([{count:5},{count:5},{count:1}]),1);
+assert.equal(maxRight(newRound([{name:'a',count:5},{name:'b',count:5},{name:'c',count:1}],seeded(4))),1);
 assert.equal(new Set(shuffle([1,2,3,4,5],seeded(9))).size,5);
 
 // The 6 most asked-for things, each with a reply slot for my own words.
@@ -91,4 +93,5 @@ for(const lang of ['de','es','fr','it','pt','ja','ko','zh','zh-tw','ar']){
  const table=JSON.parse(read(`../data/i18n/ui/${lang}.json`));
  const gaps=TEXT.filter(s=>!table[s]);assert.deepEqual(gaps,[],`${lang} misses translations`);
 }
-console.log('PASS 50K survey results: closed, snapshot counts only, Higher or Lower rules (5 seeded perfect games per question), 6 suggestions with reply slots, 10 languages');
+console.log('  pairs per question (seed 1): '+shownShare.join(', '));
+console.log('PASS 50K survey results: closed, snapshot counts only, Higher or Lower rules (a new pair after each right pick, 5 seeded perfect games per question), 6 suggestions with reply slots, 10 languages');

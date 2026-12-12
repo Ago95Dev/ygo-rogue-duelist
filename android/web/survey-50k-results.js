@@ -53,8 +53,8 @@ export function roundEntries(data,id){
  return rows.filter(([,n])=>n>=1).map(([name,count])=>({name,count}));
 }
 export function shuffle(list,rand=Math.random){const a=[...list];for(let i=a.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-// The next answer to face `kept`: the first one waiting whose count differs (never two with the same number). An answer
-// that ties stays in the queue: the kept side only ever grows, so it can face a later winner.
+// The partner for `kept`: the first answer waiting whose count differs (never two with the same number). An answer that
+// ties stays in the queue for a later pair.
 export function takeNext(queue,kept){const i=queue.findIndex(e=>e.count!==kept.count);return i<0?null:queue.splice(i,1)[0]}
 // Never opens with Kaiba or Yugi (user, 2026-12-12: "make sure it doesn't start with kaiba or yugi in any of the
 // categories"; "just kaiba and yami yugi since they have overwhelming amounts more in votes than others"): the first pair
@@ -64,9 +64,14 @@ function takeOpener(queue,kept){
  const i=queue.findIndex(e=>!NOT_FIRST.has(e.name)&&(!kept||e.count!==kept.count));
  return i<0?(kept?takeNext(queue,kept):queue.shift()||null):queue.splice(i,1)[0];
 }
+// Every right pick brings a new pair of 2, nothing stays (user, 2026-12-12: "rather than keeping the winner make it always
+// show a new set of 2 to make it harder"). The pairs are drawn once from the shuffled answers; an answer left with only
+// ties to face is not shown.
 export function newRound(entries,rand=Math.random){
- const queue=shuffle(entries,rand),a=takeOpener(queue,null),b=a?takeOpener(queue,a):null;
- return {queue,sides:[a,b],right:0,over:!b,missed:false};
+ const queue=shuffle(entries,rand),pairs=[],a=takeOpener(queue,null),b=a?takeOpener(queue,a):null;
+ if(b)pairs.push([a,b]);
+ while(pairs.length&&queue.length){const x=queue.shift(),y=takeNext(queue,x);if(y)pairs.push([x,y])}
+ return {pairs,index:0,sides:pairs[0]?[...pairs[0]]:[null,null],right:0,over:!pairs.length,missed:false};
 }
 // The player picks side 0 or 1. Right when it got more votes.
 export function guess(round,side){
@@ -74,14 +79,14 @@ export function guess(round,side){
  if(ok)round.right++;else{round.missed=true;round.over=true}
  return ok;
 }
-// After a right pick: the right one stays, the other side gets the next answer (null when every answer has been shown).
-export function advance(round,keptSide){
- const next=takeNext(round.queue,round.sides[keptSide]);
+// After a right pick: the next pair (null after the last one).
+export function advance(round){
+ const next=round.pairs[++round.index];
  if(!next){round.over=true;return null}
- round.sides[1-keptSide]=next;return next;
+ round.sides=[...next];return round.sides;
 }
-// The most right picks a question allows: every answer but those tied for the top count is shown once after the first.
-export function maxRight(entries){if(!entries.length)return 0;const top=Math.max(...entries.map(e=>e.count));return entries.length-entries.filter(e=>e.count===top).length}
+// The most right picks a question allows: one per pair.
+export function maxRight(round){return round?.pairs?.length||0}
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=n=>Number(n).toLocaleString(currentLocale?.()||undefined);
@@ -196,13 +201,14 @@ function pick(sideIndex){
   const streak=root.querySelector('.hol-streak');if(streak)streak.textContent=t(`${round.right} right in a row`);
   if(!ok){endRound(true);return}
   later(reduced()?300:1000,()=>{
-   const next=advance(round,win);
+   const next=advance(round);
    if(!next){endRound(false);return}
-   // The side that lost slides out and the next answer slides in; the winner keeps its count.
-   const old=buttons[1-win];old.classList.add('leaving');
+   // Both sides slide out and the next pair slides in.
+   buttons.forEach(b=>b.classList.add('leaving'));
    later(reduced()?0:260,()=>{
-    const fresh=document.createElement('div');fresh.innerHTML=side(1-win);const b=fresh.firstElementChild;b.classList.add('arriving');
-    old.replaceWith(b);const kept=root.querySelectorAll('.hol-side')[win];if(kept){kept.disabled=false;kept.classList.remove('picked','right')}
+    buttons.forEach((old,i)=>{const fresh=document.createElement('div');fresh.innerHTML=side(i);const b=fresh.firstElementChild;b.classList.add('arriving');old.replaceWith(b)});
+    // Keyboard focus goes back to the side the player picked (the controller finds it by position on its own).
+    if(!document.activeElement||document.activeElement===document.body)root.querySelectorAll('.hol-side')[sideIndex]?.focus?.({preventScroll:true});
     const vs=root.querySelector('.hol-vs');if(vs){vs.className='hol-vs';vs.innerHTML='<b>VS</b>'}
     places();game.busy=false;
    });
@@ -213,7 +219,7 @@ function pick(sideIndex){
 // follow (user: "when they get one wrong, show the title of the next question and a start button").
 function endRound(missed,skipped=false){
  const r=ROUNDS[game.i],round=game.round;
- game.results.push({id:r.id,right:round?.right||0,max:maxRight(game.entries||[]),missed,skipped,done:!missed&&!skipped});
+ game.results.push({id:r.id,right:round?.right||0,max:maxRight(round),missed,skipped,done:!missed&&!skipped});
  const last=game.i+1>=ROUNDS.length;
  const head=skipped?'':missed?`<p class="hol-miss">Wrong!</p>`:`<p class="hol-all">You sorted them all!</p>`;
  const say=`<p class="hol-tally">${esc(t(`${round?.right||0} right in this question`))}</p>`;
