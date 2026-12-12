@@ -34090,5 +34090,473 @@
   "en": "A GitHub link must be the mod's repository (https://github.com/<owner>/<repo>, with the .zip attached to its latest release) or a .zip file on GitHub.",
   "kind": "exact",
   "ctx": "mod-link.js"
+ },
+ {
+  "group": "ui",
+  "en": "The results are in!",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Thank you to all 50K+ players!",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Results minigame",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Skip to results",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Which character got more favourite votes?",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Which character got more least favourite votes?",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Which opponent got more favourite votes?",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Which opponent got more least favourite votes?",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Which relic got more favourite votes?",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Which shadow relic got more favourite votes?",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Which fused relic got more favourite votes?",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Which place has more players?",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "{0} answers to sort",
+  "kind": "pattern",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "{0} right in a row",
+  "kind": "pattern",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "{0} votes",
+  "kind": "pattern",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "{0} vote",
+  "kind": "pattern",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Wrong!",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "You sorted them all!",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "{0} right in this question",
+  "kind": "pattern",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Next: question {0} of {1}",
+  "kind": "pattern",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Skip this question",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Higher or Lower",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Your best: {0}",
+  "kind": "pattern",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Right picks",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Your Higher or Lower score",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Your Higher or Lower score: {0}",
+  "kind": "pattern",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "50K player survey results",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Most popular suggestions",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "The 6 things players asked for most, out of {0} survey answers",
+  "kind": "pattern",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "{0} answers asked for it",
+  "kind": "pattern",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "My reply",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Reply coming soon",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "GX, 5D's and later eras",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Archetype and card support",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "More cards and packs",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Balance, difficulty and luck",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "More relics and relic ideas",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "More playable characters",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "1 player",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Play Higher or Lower again",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Play Higher or Lower",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "See who won what, then test yourself in a game of Higher or Lower.",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "{0} players answered",
+  "kind": "pattern",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Question {0} of {1}",
+  "kind": "pattern",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Favourite character",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Least favourite character",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Favourite opponent",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Least favourite opponent",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Favourite normal relic",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Favourite shadow relic",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Favourite fused relic",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Where players are from",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Score",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "See your score",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "See results",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "The score image could not be drawn.",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "{0} players answered. Thank you!",
+  "kind": "pattern",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "players answered",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "places represented",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "most loved character",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "favourite online mode",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Characters: loved vs. disliked",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Favourite picks grow right, least favourite picks grow left.",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Opponents: loved vs. disliked",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Who players enjoy facing, and who they dread.",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Favourite relics",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Favourite online mode",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "{0} answers",
+  "kind": "pattern",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "{0} players told us",
+  "kind": "pattern",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "World map of where players are from",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "No players",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Hover or tap a country. Scroll or pinch to zoom.",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "{0} players ({1}%)",
+  "kind": "pattern",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Least favourite",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Favourite",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Show top and bottom only",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Show all {0}",
+  "kind": "pattern",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
+ },
+ {
+  "group": "ui",
+  "en": "Play again",
+  "kind": "exact",
+  "ctx": "Dec 12 (survey reveal): 50K survey results popup, Higher or Lower minigame, most asked-for things, results page"
  }
 ]
