@@ -4936,10 +4936,14 @@ const padControl=installGamepad({
   if(modal.open&&(modal.dataset.duelOptionsPause||modal.querySelector('.inspect,.pile-inspection,.duel-log')))return {key:null,el:null};
   // Every prompt counts: field targets and zones, chain cards, and cards or choices inside a selection window.
   const inWindow=modal.open,area=inWindow?modal:app;
-  let list=[...area.querySelectorAll(inWindow?'[data-target]':'.reaction-available:not(.reaction-orb),.zone.selectable,.hand [data-field-target]')].filter(padUsable);
+  let list=[...area.querySelectorAll(inWindow?'[data-target]':'.reaction-available:not(.reaction-orb),.zone.selectable,.hand [data-field-target],.duel .prompt [data-target]')].filter(padUsable);
   if(!list.length&&inWindow)list=[...modal.querySelectorAll('[data-response]')].filter(padUsable).slice(0,1);
   // A Heads/Tails call (Time Wizard and other coin calls) sits in the prompt over the board: start on its first choice.
   if(!list.length&&!inWindow)list=[...app.querySelectorAll('.duel .prompt .coin-call [data-response]')].filter(padUsable).slice(0,1);
+  // Any other choice in the prompt over the board starts on its first one too: Choose position, a declared card name or Type,
+  // an effect, Yes/No (itch, lllVesperlll, Dec 12: the windows that open when effects and relics go off could not always be
+  // used with a controller; the selection stayed on the hand). Cards to pick there are [data-target], above.
+  if(!list.length&&!inWindow)list=[...app.querySelectorAll('.duel .prompt [data-response]')].filter(padUsable).slice(0,1);
   if(!list.length)return null;
   const forced=list.find(el=>el.dataset.reactionForced!==undefined),box=(inWindow?modal:app.querySelector('.mat'))?.getBoundingClientRect(),cx=box?box.left+box.width/2:innerWidth/2,cy=box?box.top+box.height/2:innerHeight/2,d=el=>{const r=el.getBoundingClientRect();return Math.hypot(r.left+r.width/2-cx,r.top+r.height/2-cy)};
   // One engine prompt can hold several picks (Change of Heart: its zone, then its target), so the choices are part of the key.
