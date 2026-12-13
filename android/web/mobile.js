@@ -226,7 +226,8 @@ import {isCardWin,playCardWin} from './exodia-finale.js';
 import {installDesktopStorage} from './desktop-storage.js';
 
 import {CPUViewer} from './cpu-viewer.js';
-import {SandboxSetup,loadSandboxSetup} from './sandbox-setup.js';
+import {SandboxSetup,loadSandboxSetup,recordFreeTournamentDuel} from './sandbox-setup.js';
+import {turnLimitResult} from './cpu-tournament.js';
 import {shuffleCPUMainDecks} from './cpu-deck-model.js';
 
 import {relicImage,relicArtwork,activeTagCharacters} from './ui-art.js';
@@ -1943,12 +1944,16 @@ let sandbox=null;
 // existed) or a completed row in Run History, solo or Tag. Easy runs don't unlock anything. `victories` counts duels won,
 // so it is not used.
 function sandboxUnlocked(){const p=state.profile||{};return Number(p.wins)>0||(p.won_as||[]).length>0||(state.history||p.run_history||[]).some(r=>r?.result==='complete'&&!r.easy)||!!p.unlock_all||!!p.testing_all_clears}
-async function openSandbox(){
+// bracket: back from a Free Duels tournament duel, straight to the bracket (sandbox-setup.js openBracket).
+async function openSandbox({bracket=false}={}){
  if(sandbox||lesson||tagUI)return;
  screen='cpu';clearTimeout(aiTimer);track('duel');
  const hasBundledCPUDecks=Object.keys(content.cpuWatchDecks||{}).length>0&&Object.keys(content.cpuWatchOpponents||{}).length>0;const catalog=hasBundledCPUDecks?{cpuWatchDecks:content.cpuWatchDecks,cpuWatchOpponents:content.cpuWatchOpponents}:await command('cpu-catalog');
  const relics=content.sandboxRelics?{}:{sandboxRelics:await command('sandbox-relics')};if(screen!=='cpu'||cpuViewer)return;
- cpuViewer=new SandboxSetup({root:app,content:{...content,...catalog,...relics},inspect,dialog,initial:loadSandboxSetup(),onDuel:setup=>{cpuViewer?.destroy();cpuViewer=null;return startSandbox(setup)},onExit:()=>{cpuViewer=null;go('title')}});
+ // The presenter shows a tournament's CPU matches on the duel screen, as in Watch CPU duel (it also adds the Tournament
+ // button to the header).
+ cpuViewer=new SandboxSetup({root:app,content:{...content,...catalog,...relics},inspect,dialog,presenter:watchPresenter,initial:loadSandboxSetup(),onDuel:setup=>{cpuViewer?.destroy();cpuViewer=null;return startSandbox(setup)},onExit:()=>{cpuViewer=null;go('title')}});
+ if(bracket)cpuViewer.openBracket();
 }
 // Mod Maker "Test in a duel" (user 2026-12-07): a Free Duel from the scenario the Maker sent with this mod test
 // (mod-test-duel.js): turn 3, the chosen hands, fields, relics and LP, Decks of random Level 4 Normal Monsters.
@@ -2001,7 +2006,7 @@ async function startSandbox(setup){
   // The opening moves (a test duel's set-up, mod-test-duel.js) patch the hand rows as they land (patchHand); the board
   // is drawn again afterwards so no stand-in hand card stays.
   await playDuelCues();if(sandbox&&screen==='duel')renderDuel();scheduleAI();
- }catch(e){console.error('Sandbox duel could not start',e);busy=false;if(setup.modDuel)setup.modDuel.error=engineErrorText(e,engine);if(sandbox)await leaveSandbox('setup');else{state=saved;if(setup.modDuel)returnFromModDuel(setup.modDuel,duelResult(null,0,{error:setup.modDuel.error}));else if(setup.destiny)await openDuelBets();else await openSandbox()}toast('Free Duel could not start: '+engineErrorText(e,engine))}finally{busy=false}
+ }catch(e){console.error('Sandbox duel could not start',e);busy=false;if(setup.modDuel)setup.modDuel.error=engineErrorText(e,engine);if(sandbox)await leaveSandbox(setup.tournament?'bracket':'setup');else{state=saved;if(setup.modDuel)returnFromModDuel(setup.modDuel,duelResult(null,0,{error:setup.modDuel.error}));else if(setup.destiny)await openDuelBets();else await openSandbox({bracket:!!setup.tournament})}toast('Free Duel could not start: '+engineErrorText(e,engine))}finally{busy=false}
 }
 // The board turned to the other side in a test duel where both sides are yours: that side's duelist and relics count as
 // "yours" on the screen until it turns back.
@@ -2026,9 +2031,15 @@ async function finishSandbox(winner){
  if(sandbox.setup.destiny){const record=sandbox.setup.destiny.record;await leaveSandbox('destiny');await openDuelBets({destinyResult:{winner,record}});return}
  if(sandbox.setup.modDuel){const md=sandbox.setup.modDuel,turns=snapshot?.turn||0;await leaveSandbox('mod');returnFromModDuel(md,duelResult(winner,turns));return}
  if(winner!==0)track('defeat');
+ // A Free Duels tournament duel: the result goes on the saved bracket, and the window leads back to it.
+ if(sandbox.setup.tournament){const name=e=>(content.characters[e?.id]||content.cpuWatchOpponents?.[e?.id])?.name||'CPU',lines=recordFreeTournamentDuel(sandbox.setup.tournament,winner,snapshot?.finished,name);
+  dialog(winner===0?'Victory':winner===1?'Defeat':'Draw',`<div class="lesson-done sandbox-done">${lines.map(l=>`<p>${esc(l)}</p>`).join('')}${btn('Back to the bracket','sandbox-bracket','','primary')}${btn('Main menu','sandbox-leave')}</div>`,false);return}
  dialog(winner===0?'Victory':winner===1?'Defeat':'Draw',`<div class="lesson-done sandbox-done"><p>Free Duel · Nothing was saved.</p>${btn('Rematch','sandbox-rematch','','primary')}${btn('Change setup','sandbox-setup')}${btn('Main menu','sandbox-leave')}</div>`,false);
 }
-// Puts the real state back; next is 'leave' (main menu), 'setup' or 'rematch'.
+// A Free Duels tournament's turn limit (cpu-tournament.js turnLimitResult): once the duel would go past that turn it ends,
+// more LP wins and equal LP is a draw (played again). The player is seat 0, so the result reads as finishSandbox's winner.
+function freeTurnLimit(){const limit=sandbox?.setup?.tournament?.turnLimit;if(!limit||!snapshot||snapshot.finished)return;const r=turnLimitResult(snapshot,limit);if(r)snapshot={...snapshot,finished:r}}
+// Puts the real state back; next is 'leave' (main menu), 'setup', 'rematch' or 'bracket' (a tournament duel).
 async function leaveSandbox(next='leave'){
  const s=sandbox;if(!s)return;sandbox=null;syncDestinyPerf();clearTimeout(aiTimer);removeActions();
  document.querySelectorAll('.float-lp,.moving-card,.attack-beam,.duel-cue,.coin-toss,.dice-toss,.action-pop').forEach(el=>el.remove());
@@ -2040,6 +2051,7 @@ async function leaveSandbox(next='leave'){
  if(s.setup.modDuel){if(next==='rematch')return startSandbox(s.setup);if(next!=='mod')returnFromModDuel(s.setup.modDuel,duelResult(null,0,{left:!s.setup.modDuel.error,...(s.setup.modDuel.error?{error:s.setup.modDuel.error}:{})}));return}
  if(next==='rematch')return startSandbox(s.setup);
  if(next==='setup')return openSandbox();
+ if(next==='bracket')return openSandbox({bracket:true});
  go('title');
 }
 // Puts the real state back. Nothing from the tutorial was saved, so there is nothing to undo.
@@ -3113,7 +3125,7 @@ function ensureFusionCue(owner,before,after){
 // Online answers apply at once, but an animation may still be running: the prompt must not wait on screen for it.
 function clearAnsweredPrompt(){removeActions();for(const prompt of document.querySelectorAll('.duel-main .selection-dialog,.duel-main .field-selection,.duel-main .return-prompt,.duel-main .reaction-prompt,.duel-main .field-reaction,.duel-main .reaction-picker,.duel-main .reaction-orb,.duel-main>.prompt'))prompt.remove()}
 
-async function respond(response){if(inspectionPaused())return;if(sandbox?.tag&&engine?.partnerActs&&!partnerAnswer)return;clearTimeout(manualChainTimer);manualChainTimer=0;manualChainPrompt=null;heldChainPrompt=null;stagedChoice=null;promptHidden=false;tributeDefaultPrompt=null;if(tagUI&&screen==='duel'){if(!tagUI.session?.duelReady)return toast('Reconnecting…');pickSet.clear();placeSet=[];clearAnsweredPrompt();try{const result=await tagUI.session.request('duel-response',{number:snapshot.tag.responseNumber,response});if(result?.stale&&screen==='duel')renderDuel()}catch(error){toast(error.message);if(screen==='duel')renderDuel()}return}if(busy||screen!=='duel')return;if(lesson&&!lesson.script.check(engine,response)){lesson.coach.nudge();renderDuel();return}busy=true;chainOverride=false;removeActions();pickSet.clear();placeSet=[];clearAnsweredPrompt();const playerAction=engine.pending?.player===0&&snapshot.player===0;try{const beforeSnapshot=snapshot,before={turn:snapshot.turn,phase:snapshot.phase};snapshot=engine.respond(response);const taught=lesson?.script.done();ensureFusionCue(engine,beforeSnapshot,snapshot);if(lesson){lesson.coach.setStep(null);if(taught?.after)lesson.coach.say(taught.after);await playDuelCues(playerAction,true);if(!lesson||screen!=='duel')return;if(snapshot.finished){await finishLesson(snapshot.finished.player);return}renderDuel();scheduleAI();return}if(sandbox){if(snapshot.finished){if(!isCardWin(snapshot.finished))await playDuelCues(playerAction,true);await finishSandbox(snapshot.finished.player);return}await playDuelCues(playerAction,true);await waitForInspection();if(duelEnding||screen!=='duel'||!sandbox)return;renderDuel();scheduleAI();return}await command('response',{response:encode(response),checkpoint:phaseCheckpoint(before,snapshot)});if(snapshot.finished){if(!isCardWin(snapshot.finished))await playDuelCues(playerAction,true);await completeDuel(snapshot.finished.player);return}await playDuelCues(playerAction,true);await waitForInspection();if(duelEnding||screen!=='duel')return;renderDuel();scheduleAI()}catch(e){toast('Selection could not resolve: '+engineErrorText(e,engine));renderDuel()}finally{busy=false}}
+async function respond(response){if(inspectionPaused())return;if(sandbox?.tag&&engine?.partnerActs&&!partnerAnswer)return;clearTimeout(manualChainTimer);manualChainTimer=0;manualChainPrompt=null;heldChainPrompt=null;stagedChoice=null;promptHidden=false;tributeDefaultPrompt=null;if(tagUI&&screen==='duel'){if(!tagUI.session?.duelReady)return toast('Reconnecting…');pickSet.clear();placeSet=[];clearAnsweredPrompt();try{const result=await tagUI.session.request('duel-response',{number:snapshot.tag.responseNumber,response});if(result?.stale&&screen==='duel')renderDuel()}catch(error){toast(error.message);if(screen==='duel')renderDuel()}return}if(busy||screen!=='duel')return;if(lesson&&!lesson.script.check(engine,response)){lesson.coach.nudge();renderDuel();return}busy=true;chainOverride=false;removeActions();pickSet.clear();placeSet=[];clearAnsweredPrompt();const playerAction=engine.pending?.player===0&&snapshot.player===0;try{const beforeSnapshot=snapshot,before={turn:snapshot.turn,phase:snapshot.phase};snapshot=engine.respond(response);freeTurnLimit();const taught=lesson?.script.done();ensureFusionCue(engine,beforeSnapshot,snapshot);if(lesson){lesson.coach.setStep(null);if(taught?.after)lesson.coach.say(taught.after);await playDuelCues(playerAction,true);if(!lesson||screen!=='duel')return;if(snapshot.finished){await finishLesson(snapshot.finished.player);return}renderDuel();scheduleAI();return}if(sandbox){if(snapshot.finished){if(!isCardWin(snapshot.finished))await playDuelCues(playerAction,true);await finishSandbox(snapshot.finished.player);return}await playDuelCues(playerAction,true);await waitForInspection();if(duelEnding||screen!=='duel'||!sandbox)return;renderDuel();scheduleAI();return}await command('response',{response:encode(response),checkpoint:phaseCheckpoint(before,snapshot)});if(snapshot.finished){if(!isCardWin(snapshot.finished))await playDuelCues(playerAction,true);await completeDuel(snapshot.finished.player);return}await playDuelCues(playerAction,true);await waitForInspection();if(duelEnding||screen!=='duel')return;renderDuel();scheduleAI()}catch(e){toast('Selection could not resolve: '+engineErrorText(e,engine));renderDuel()}finally{busy=false}}
 
 // Every new duel starts on Chain sometimes (Discord 2026-12-05, Rob: a No chain from the last duel lost the next one to a
 // missed trigger; the user: "I'll make this the default actually rather than adding a setting"). Resumed duels keep theirs.
@@ -3530,9 +3542,9 @@ async function action(a,el={dataset:{}},silent=false){
  if(a==='characters'&&lessonShouldAsk()){dialog('Do you know how to play Yu-Gi-Oh?',`<p>If you are new to the card game, a short tutorial Duel teaches the phases, the kinds of cards and the basic plays.</p>${btn('Yes, start my run','lesson-yes','','primary')}${btn('No, teach me','lesson-no')}`);return}
  if(a==='duel-options'&&!tagUI)modal.dataset.duelOptionsPause='1';
  // Sandbox duels (startSandbox) never save: their own Options, and no checkpoint, surrender result or backend curse list.
- if(a==='sandbox-leave'||a==='sandbox-setup'||a==='sandbox-rematch'){closeDialog();await leaveSandbox(a.slice(8));return}
+ if(a==='sandbox-leave'||a==='sandbox-setup'||a==='sandbox-rematch'||a==='sandbox-bracket'){closeDialog();await leaveSandbox(a.slice(8));return}
  if(sandbox&&screen==='duel'){
-  if(['duel-options','pause','pause-title','title','surrender'].includes(a)){if(a!=='duel-options')modal.dataset.duelOptionsPause='1';clearTimeout(aiTimer);dialog(sandbox.setup.modDuel?'Duel':'Free Duel',`<div class="duel-options-grid">${btn('Your relics','relic-ledger')}${btn('Opponent relics','active-curses')}${btn('Log','log')}${btn('Flag behaviour','flag-behaviour')}${btn('Settings','duel-settings')}${sandbox.setup.destiny?'':sandbox.setup.modDuel?`${btn('Restart duel','sandbox-rematch')}${btn('Leave duel','sandbox-leave')}`:`${btn('Restart duel','sandbox-rematch')}${btn('Change setup','sandbox-setup')}${btn('Leave Free Duels','sandbox-leave')}`}</div>`);return}
+  if(['duel-options','pause','pause-title','title','surrender'].includes(a)){if(a!=='duel-options')modal.dataset.duelOptionsPause='1';clearTimeout(aiTimer);dialog(sandbox.setup.modDuel?'Duel':'Free Duel',`<div class="duel-options-grid">${sandbox.setup.tournament?'':`${btn('Your relics','relic-ledger')}${btn('Opponent relics','active-curses')}`}${btn('Log','log')}${btn('Flag behaviour','flag-behaviour')}${btn('Settings','duel-settings')}${sandbox.setup.destiny?'':sandbox.setup.tournament?`${btn('Restart duel','sandbox-rematch')}${btn('Back to the bracket','sandbox-bracket')}${btn('Leave Free Duels','sandbox-leave')}`:sandbox.setup.modDuel?`${btn('Restart duel','sandbox-rematch')}${btn('Leave duel','sandbox-leave')}`:`${btn('Restart duel','sandbox-rematch')}${btn('Change setup','sandbox-setup')}${btn('Leave Free Duels','sandbox-leave')}`}</div>`);return}
   if(a==='active-curses'){const rows=(state.run.opponent_relics||[]).filter(id=>content.artifacts[id]).map(id=>({kind:'opponent-relic',id,name:content.artifacts[id][0],description:content.artifacts[id][2]}));dialog('Opponent relics',rows.length?modifierRowsMarkup(rows):'<p>The opponent has no relics.</p>');return}
   if(['flag-behaviour','coin-bonuses','confirm-surrender','resume-duel'].includes(a)){if(a==='resume-duel'){modal.close();scheduleAI()}return}
  }

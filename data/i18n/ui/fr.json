@@ -6639,5 +6639,22 @@
  "Completed in Easy mode": "Terminé en mode facile",
  "Part of your save could not be read after an interrupted save and was skipped. If progress is missing and you use cloud save, restore it in Settings › Saved Data › Restore from code.": "Une partie de ta sauvegarde n'a pas pu être lue après une sauvegarde interrompue et a été ignorée. S'il manque de la progression et que tu utilises la sauvegarde cloud, restaure-la dans Paramètres › Données sauvegardées › Restaurer depuis un code.",
  "Your run in progress could not be read after an interrupted save, so it was set aside. Your profile, unlocks and collection are safe.": "Ta partie en cours n'a pas pu être lue après une sauvegarde interrompue, elle a donc été mise de côté. Ton profil, tes déblocages et ta collection sont en sécurité.",
- "Your latest save could not be read, so the last good copy kept on this device was loaded.": "Ta dernière sauvegarde n'a pas pu être lue, la dernière copie valide gardée sur cet appareil a donc été chargée."
+ "Your latest save could not be read, so the last good copy kept on this device was loaded.": "Ta dernière sauvegarde n'a pas pu être lue, la dernière copie valide gardée sur cet appareil a donc été chargée.",
+ "Quit tournament": "Quitter le tournoi",
+ "Play my duel": "Jouer mon duel",
+ "Watch the match": "Voir le match",
+ "Watch the duel": "Voir le duel",
+ "Finish the tournament": "Terminer le tournoi",
+ "Skip to my duel": "Passer jusqu'à mon duel",
+ "You are out of the tournament.": "Tu es éliminé du tournoi.",
+ "You win the tournament!": "Tu remportes le tournoi !",
+ "Back to the bracket": "Retour au tableau",
+ "You take the first slot with your Free Duel deck. Choose your opponents or fill the slots at random.": "Tu prends la première place avec ton Deck du Duel libre. Choisis tes adversaires ou remplis les places au hasard.",
+ "Match score: {0}–{1}": "Score du match : {0}–{1}",
+ "You win the match and move on.": "Tu gagnes le match et tu passes au tour suivant.",
+ "You drop to the losers' bracket.": "Tu passes dans le tableau des perdants.",
+ "After {0} draws in one match, a coin toss sent you through.": "Après {0} nuls dans un match, un tirage à pile ou face t'a qualifié.",
+ "You win on LP at the turn limit.": "Tu gagnes aux LP à la limite de tours.",
+ "Playing the CPU matches… {0} left": "Matchs de la CPU en cours… encore {0}",
+ "Quit this tournament? Its bracket will be lost.": "Quitter ce tournoi ? Son tableau sera perdu."
 }

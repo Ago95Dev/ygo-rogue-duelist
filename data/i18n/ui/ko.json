@@ -6694,5 +6694,22 @@
  "Completed in Easy mode": "쉬움 모드로 완료",
  "Part of your save could not be read after an interrupted save and was skipped. If progress is missing and you use cloud save, restore it in Settings › Saved Data › Restore from code.": "저장이 중단되어 저장 데이터의 일부를 읽지 못해 건너뛰었습니다. 진행 상황이 빠져 있고 클라우드 저장을 사용 중이라면 설정 › 저장 데이터 › 코드로 복원에서 복원하세요.",
  "Your run in progress could not be read after an interrupted save, so it was set aside. Your profile, unlocks and collection are safe.": "저장이 중단되어 진행 중인 런을 읽지 못해 따로 보관했습니다. 프로필, 해금 항목과 컬렉션은 안전합니다.",
- "Your latest save could not be read, so the last good copy kept on this device was loaded.": "최신 저장 데이터를 읽지 못해 이 기기에 보관된 마지막 정상 사본을 불러왔습니다."
+ "Your latest save could not be read, so the last good copy kept on this device was loaded.": "최신 저장 데이터를 읽지 못해 이 기기에 보관된 마지막 정상 사본을 불러왔습니다.",
+ "Quit tournament": "토너먼트 그만두기",
+ "Play my duel": "내 듀얼 시작",
+ "Watch the match": "매치 관전",
+ "Watch the duel": "듀얼 관전",
+ "Finish the tournament": "토너먼트 끝까지 진행",
+ "Skip to my duel": "내 듀얼까지 건너뛰기",
+ "You are out of the tournament.": "토너먼트에서 탈락했습니다.",
+ "You win the tournament!": "토너먼트 우승!",
+ "Back to the bracket": "대진표로 돌아가기",
+ "You take the first slot with your Free Duel deck. Choose your opponents or fill the slots at random.": "첫 번째 자리는 프리 듀얼 덱을 든 당신입니다. 상대를 고르거나 빈자리를 무작위로 채우세요.",
+ "Match score: {0}–{1}": "매치 스코어: {0}–{1}",
+ "You win the match and move on.": "매치에서 이겨 다음 라운드로 올라갑니다.",
+ "You drop to the losers' bracket.": "패자조로 내려갑니다.",
+ "After {0} draws in one match, a coin toss sent you through.": "한 매치에서 {0}번 비겨서 동전 던지기로 당신이 올라갔습니다.",
+ "You win on LP at the turn limit.": "턴 제한에서 LP가 더 많아 당신의 승리.",
+ "Playing the CPU matches… {0} left": "CPU 매치 진행 중… {0}개 남음",
+ "Quit this tournament? Its bracket will be lost.": "이 토너먼트를 그만둘까요? 대진표가 사라집니다."
 }

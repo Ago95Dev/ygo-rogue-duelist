@@ -6635,5 +6635,22 @@
  "Completed in Easy mode": "Concluído no modo fácil",
  "Part of your save could not be read after an interrupted save and was skipped. If progress is missing and you use cloud save, restore it in Settings › Saved Data › Restore from code.": "Parte do seu salvamento não pôde ser lida após um salvamento interrompido e foi ignorada. Se faltar progresso e você usa o salvamento na nuvem, restaure-o em Configurações › Dados Salvos › Restaurar por código.",
  "Your run in progress could not be read after an interrupted save, so it was set aside. Your profile, unlocks and collection are safe.": "Sua jornada em andamento não pôde ser lida após um salvamento interrompido, então foi deixada de lado. Seu perfil, desbloqueios e coleção estão seguros.",
- "Your latest save could not be read, so the last good copy kept on this device was loaded.": "Não foi possível ler seu último salvamento, então a última cópia boa guardada neste dispositivo foi carregada."
+ "Your latest save could not be read, so the last good copy kept on this device was loaded.": "Não foi possível ler seu último salvamento, então a última cópia boa guardada neste dispositivo foi carregada.",
+ "Quit tournament": "Sair do torneio",
+ "Play my duel": "Jogar meu duelo",
+ "Watch the match": "Assistir à partida",
+ "Watch the duel": "Assistir ao duelo",
+ "Finish the tournament": "Terminar o torneio",
+ "Skip to my duel": "Pular até meu duelo",
+ "You are out of the tournament.": "Você foi eliminado do torneio.",
+ "You win the tournament!": "Você venceu o torneio!",
+ "Back to the bracket": "Voltar à chave",
+ "You take the first slot with your Free Duel deck. Choose your opponents or fill the slots at random.": "Você fica com a primeira vaga usando seu Deck do Duelo livre. Escolha seus oponentes ou preencha as vagas aleatoriamente.",
+ "Match score: {0}–{1}": "Placar da partida: {0}–{1}",
+ "You win the match and move on.": "Você venceu a partida e avança.",
+ "You drop to the losers' bracket.": "Você cai para a chave dos perdedores.",
+ "After {0} draws in one match, a coin toss sent you through.": "Depois de {0} empates numa partida, um cara ou coroa levou você adiante.",
+ "You win on LP at the turn limit.": "Você vence por PV no limite de turnos.",
+ "Playing the CPU matches… {0} left": "Jogando as partidas da CPU… faltam {0}",
+ "Quit this tournament? Its bracket will be lost.": "Sair deste torneio? A chave será perdida."
 }

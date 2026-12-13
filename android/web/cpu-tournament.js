@@ -6,6 +6,9 @@
 // animated duel screen; a draw is played again with a new seed. Kept in memory while Watch CPU duel is open.
 // Since Dec 12 the tournament settings (gear) choose single or double elimination, best of 1/3/5, starting LP, a turn
 // limit and a few extras; see TOURNAMENT_DEFAULTS below.
+// Since Dec 13 Free Duels (sandbox-setup.js) use the same bracket for a tournament the player is in (player mode): one
+// slot is the player ({id, tier, you:true, title, deck}), the player plays their own matches, and the bracket is saved
+// on the device (saveTournament / loadTournament).
 export const TOURNAMENT_SIZES=[4,8,16,32];
 const DEFAULT_TIERS=['Tier 1','Tier 2','Tier 3','Endless'];
 const UC_TAB='Ultimate Collector';
@@ -38,8 +41,10 @@ export function cleanSettings(raw){
 }
 export const settingsOf=t=>t?.settings||TOURNAMENT_DEFAULTS;
 // Remembered on the device, best effort (private browsing or a full storage just keeps the defaults).
-export function loadSettings(store=globalThis.localStorage){try{return cleanSettings(JSON.parse(store?.getItem(SETTINGS_KEY)||'null'))}catch{return cleanSettings()}}
-export function saveSettings(s,store=globalThis.localStorage){try{store?.setItem(SETTINGS_KEY,JSON.stringify(cleanSettings(s)))}catch{}}
+// key: Free Duels tournaments keep their own copy (FREE_SETTINGS_KEY).
+export const FREE_SETTINGS_KEY='ygo-free-tournament-settings';
+export function loadSettings(store=globalThis.localStorage,key=SETTINGS_KEY){try{return cleanSettings(JSON.parse(store?.getItem(key)||'null'))}catch{return cleanSettings()}}
+export function saveSettings(s,store=globalThis.localStorage,key=SETTINGS_KEY){try{store?.setItem(key,JSON.stringify(cleanSettings(s)))}catch{}}
 // The settings window's controls ({name: value}); Starting LP "custom" takes the number box.
 export function readSettingsForm(v){return cleanSettings({...v,lp:v.lp==='custom'?v.lpCustom:v.lp})}
 
@@ -94,10 +99,26 @@ export function champion(t){
  return first===0?g[0]:first===1?pick(t,'G1:0',g[0],g[1]):null;
 }
 export const filled=t=>t.slots.every(Boolean);
+// Player mode (Free Duels): the player's own slot, their side in a match (0 = a, 1 = b, -1 = not in it), and whether
+// they are out (one lost match in single elimination, two in double).
+export const isYou=e=>!!e?.you;
+export const playerSide=n=>isYou(n?.a)?0:isYou(n?.b)?1:-1;
+export function playerLosses(t){let lost=0;for(const n of matchList(t)){const side=t.won[n.key],p=playerSide(n);if(p>=0&&(side===0||side===1)&&side!==p)lost++}return lost}
+export const playerOut=t=>playerLosses(t)>=(isDouble(t)?2:1);
+export const playerSizes=[4,8,16];
 // The first empty slot after `after`, going round (Araw, Discord Dec 11: on a phone the right half of a 16 or 32
 // bracket starts off screen, so slots filled by hand left some empty there and Start stayed greyed out).
 export function nextEmptySlot(t,after=-1){for(let i=1;i<=t.size;i++){const s=(after+i)%t.size;if(!t.slots[s])return s}return null}
 const emptyCount=t=>t.slots.filter(s=>!s).length;
+// The note a result leaves on the bracket: a coin toss after too many draws, a draw played again, a turn-limit win.
+// r: recordDuel's answer; f: the duel's result; n: the match; name: a duelist's name (the player is "you").
+export function resultNote(r,side,f,n,name){
+ const who=s=>n?.[s?'b':'a'];
+ if(r.coin)return isYou(who(r.winner))?`After ${DRAW_LIMIT} draws in one match, a coin toss sent you through.`:`After ${DRAW_LIMIT} draws in one match, a coin toss sent ${name(who(r.winner))} through.`;
+ if(side===2)return f?.turnLimit?'Equal LP at the turn limit: a draw, so it is played again.':'That duel was a draw, so it is played again.';
+ if(f?.turnLimit)return isYou(who(side))?'You win on LP at the turn limit.':`${name(who(side))} wins on LP at the turn limit.`;
+ return '';
+}
 export function recordResult(t,key,side){if(side!==0&&side!==1)throw Error('A tournament duel needs a winner.');t.won[key]=side}
 export function roundName(t,r){const left=t.size>>r;return left===2?'Final':left===4?'Semifinals':left===8?'Quarterfinals':`Round of ${left}`}
 export function matchName(t,n){
@@ -135,6 +156,26 @@ export async function playOutDuel(e,main,extra,seed,rules,{passives='',alive=()=
  return s.finished||null;
 }
 
+// A Free Duels tournament is saved on the device after every change (user, Dec 13: progress survives closing the app).
+// Only the bracket is kept; a duel left halfway is played again. valid(entry): the CPU deck still exists.
+export const FREE_TOURNAMENT_KEY='ygo-free-tournament-v1';
+const KEPT=['size','slots','won','score','drawn','started','settings','note'];
+export function saveTournament(t,store=globalThis.localStorage){try{if(!t)store?.removeItem(FREE_TOURNAMENT_KEY);else store?.setItem(FREE_TOURNAMENT_KEY,JSON.stringify(Object.fromEntries(KEPT.map(k=>[k,t[k]]))))}catch{}}
+export function loadTournament(valid,store=globalThis.localStorage){
+ let raw;try{raw=JSON.parse(store?.getItem(FREE_TOURNAMENT_KEY)||'null')}catch{return null}
+ if(!raw||!TOURNAMENT_SIZES.includes(raw.size)||!Array.isArray(raw.slots)||raw.slots.length!==raw.size)return null;
+ const t=newTournament(raw.size,raw.settings);
+ const entry=e=>{if(!e||typeof e!=='object')return null;const id=Number(e.id),tier=Number(e.tier);if(!Number.isInteger(id)||!Number.isInteger(tier))return null;
+  const out={id,tier};if(e.you){out.you=true;out.title=String(e.title||'');if(e.deck&&Array.isArray(e.deck.main))out.deck={main:e.deck.main.map(Number),extra:(Array.isArray(e.deck.extra)?e.deck.extra:[]).map(Number)}}
+  return valid(out)?out:null};
+ t.slots=raw.slots.map(entry);
+ if(t.slots.filter(isYou).length!==1)return null;
+ const pairs=(o,ok)=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).filter(([k,v])=>/^([LG]?\d+):\d+$/.test(k)&&ok(v)));
+ t.won=pairs(raw.won,v=>v===0||v===1);t.score=pairs(raw.score,v=>Array.isArray(v)&&v.length===2&&v.every(x=>Number.isInteger(x)&&x>=0));
+ t.drawn=pairs(raw.drawn,v=>Number.isInteger(v)&&v>=0);t.started=raw.started===true&&filled(t);t.note=typeof raw.note==='string'?raw.note:'';
+ return t;
+}
+
 // The picker's tabs: deck labels in tier order (Tier 1, Tier 2, Tier 3, Endless, then any other label), and the
 // Ultimate Collector duelists last as their own tier.
 export const deckLabel=(record,tier)=>record?.label||DEFAULT_TIERS[tier]||'Deck '+(tier+1);
@@ -158,9 +199,11 @@ export function fillRandom(t,content,ids,random=Math.random){
 
 // One duelist as a portrait only (user, Dec 10: "don't add the names to the brackets, just portrait images"); the name
 // and deck are its hover text. fx: won/lost plus the fresh-result animations (arrive, fall).
+// The player's own face (player mode) carries a small "You" tag and cannot be picked.
 function faceMarkup(t,content,entry,{slot=null,fx=''}={}){
- const ch=entry&&content.characters[entry.id],label=entry?(ch?.ultimate_collector?UC_TAB:deckLabel(content.cpuDecks[entry.id]?.[entry.tier],entry.tier)):'';
- const name=entry?`${ch?.name||'CPU'} · ${label}`:'',img=entry?`<img loading="lazy" decoding="async" src="assets/${esc(ch?.sprite)}" alt="">`:'';
+ const ch=entry&&content.characters[entry.id],label=entry?(entry.you&&entry.title?entry.title:ch?.ultimate_collector?UC_TAB:deckLabel(content.cpuDecks[entry.id]?.[entry.tier],entry.tier)):'';
+ const name=entry?`${entry.you?'You':ch?.name||'CPU'} · ${label}`:'',img=entry?`<img loading="lazy" decoding="async" src="assets/${esc(ch?.sprite)}" alt="">`:'';
+ if(entry?.you)return `<div class="t-face t-you ${fx}" title="${esc(name)}" role="img" aria-label="${esc(name)}">${img}<i class="t-you-tag">You</i></div>`;
  if(slot!=null&&!t.started)return `<button type="button" class="t-face${entry?'':' empty'}" data-cpu="t-slot" data-slot="${slot}" ${entry?`title="${esc(name)}" `:''}aria-label="${esc(entry?name:'Choose a duelist')}">${img||'<b aria-hidden="true">+</b>'}</button>`;
  return `<div class="t-face${entry?'':' later'} ${fx}" ${entry?`title="${esc(name)}" role="img" aria-label="${esc(name)}"`:'aria-label="To be decided"'}>${img||'<b aria-hidden="true">?</b>'}</div>`;
 }
@@ -168,14 +211,16 @@ function faceMarkup(t,content,entry,{slot=null,fx=''}={}){
 const GEAR='<path d="m9 3 .6-2h4.8l.6 2 1.6.9 2-.5 2.4 4.2-1.4 1.5v1.8l1.4 1.5-2.4 4.2-2-.5-1.6.9-.6 2H9l-.6-2-1.6-.9-2 .5-2.4-4.2 1.4-1.5V9.1L2.4 7.6l2.4-4.2 2 .5Z" transform="translate(0 2)"/><circle cx="12" cy="12" r="3.3"/>';
 const gearButton=`<button type="button" class="navigation-icon-button t-gear" data-cpu="t-settings" aria-label="Tournament settings" title="Tournament settings"><svg class="navigation-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${GEAR}</svg></button>`;
 // The rules line under the header; each part is its own element so the screen translation finds it.
-export function rulesMarkup(s){
+// Player mode adds "No relics" (user, Dec 13: "relics shouldn't be a thing at all in this mode").
+export function rulesMarkup(s,player=false){
  const parts=[s.format==='double'?'Double elimination':'Single elimination',`Best of ${s.bestOf}`,`Starting LP: ${s.lp}`];
- if(s.turnLimit)parts.push(`Turn limit: ${s.turnLimit}`);if(s.hand!==5)parts.push(`Opening hand: ${s.hand}`);
+ if(s.turnLimit)parts.push(`Turn limit: ${s.turnLimit}`);if(s.hand!==5)parts.push(`Opening hand: ${s.hand}`);if(player)parts.push('No relics');
  return `<p class="t-rules">${parts.map(p=>`<i>${esc(p)}</i>`).join(' · ')}</p>`;
 }
 // The "Tournament settings" window (opened with the game's dialog()). locked: the tournament has started, so the
 // controls are shown greyed out with its own settings.
-export function settingsMarkup(s,locked=false){
+// Player mode leaves out "Start the next duel by itself" (the player starts each match).
+export function settingsMarkup(s,locked=false,player=false){
  const dis=locked?' disabled':'',custom=!LP_STEPS.includes(s.lp);
  const row=(label,control,help='',tag='label')=>`<${tag} class="set-row"><span class="set-text"><b>${label}</b>${help?`<small>${help}</small>`:''}</span>${control}</${tag}>`;
  const select=(name,label,options,value)=>`<select data-tset="${name}" aria-label="${label}"${dis}>${options.map(([v,l])=>`<option value="${v}"${String(v)===String(value)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
@@ -188,15 +233,18 @@ export function settingsMarkup(s,locked=false){
   row('Opening hand',select('hand','Opening hand',HAND_SIZES.map(n=>[n,`${n} cards`]),s.hand))+
   row('Duel speed',select('speed','Duel speed',TOURNAMENT_SPEEDS,s.speed),'The playback speed the tournament starts at.')+
   row('Shuffle the bracket at the start',toggle('shuffle','Shuffle the bracket at the start',s.shuffle))+
-  row('Start the next duel by itself',toggle('autoNext','Start the next duel by itself',s.autoNext))+
+  (player?'':row('Start the next duel by itself',toggle('autoNext','Start the next duel by itself',s.autoNext)))+
   '</div>';
 }
 // Two-sided bracket (user, Dec 10: "use a two sided bracket image rather than all on one side (center if finals)"):
 // the first half of every round on the left, the second half mirrored on the right, the Final and the champion in the
 // middle. drawBracketLines joins them. Double elimination adds the grand final above the winners' final and the losers'
 // bracket as a row of plain columns under the tree (no lines: cheap, and it reads left to right).
-export function tournamentMarkup(t,content,{busy='',advancing=false,intro=null,settings=null}={}){
- if(!t)return `<section class="page cpu-tournament"><header><button data-cpu="t-close">Back</button><h2>Tournament</h2>${gearButton}</header><div class="t-sizes"><p>Choose the bracket size</p>${TOURNAMENT_SIZES.map(n=>`<button type="button" data-cpu="t-size" data-size="${n}">${n} duelists</button>`).join('')}${rulesMarkup(settings||TOURNAMENT_DEFAULTS)}</div></section>`;
+// player: player mode (Free Duels): the player's matches are played with "Play my duel", the CPU matches are watched or
+// played out at once ("Skip to my duel" plays every CPU match before the player's next one; "Finish the tournament"
+// all of them once the player is out).
+export function tournamentMarkup(t,content,{busy='',advancing=false,intro=null,settings=null,player=false}={}){
+ if(!t)return `<section class="page cpu-tournament${player?' t-player-mode':''}"><header><button data-cpu="t-close">Back</button><h2>Tournament</h2>${gearButton}</header><div class="t-sizes"><p>Choose the bracket size</p>${(player?playerSizes:TOURNAMENT_SIZES).map(n=>`<button type="button" data-cpu="t-size" data-size="${n}">${n} duelists</button>`).join('')}${player?'<p class="t-player-note">You take the first slot with your Free Duel deck. Choose your opponents or fill the slots at random.</p>':''}${rulesMarkup(settings||TOURNAMENT_DEFAULTS,player)}</div></section>`;
  const rules=settingsOf(t),rounds=roundCount(t),lr=losersRounds(t),next=t.started&&!intro?nextMatch(t):null,winner=champion(t),fresh=t.fresh;
  const [fr,fm]=fresh?fresh.key.split(':').map(Number):[-1,-1];
  const fx=(r,m,s,entry)=>{if(!entry)return '';const side=t.won[r+':'+m];let c=side==null?'':side===s?'won':'lost';
@@ -222,24 +270,33 @@ export function tournamentMarkup(t,content,{busy='',advancing=false,intro=null,s
   return `<div class="t-col"><h3>${matchName(t,{stage:'l',r:j})}</h3><div class="t-matches">${Array.from({length:e.length/2},(_,m)=>plain('L'+j+':'+m,e[2*m],e[2*m+1])).join('')}</div></div>`}).join('')}</div></div>`:'';
  const actions=!t.started?`<button type="button" data-cpu="t-random" ${filled(t)?'disabled':''}>Fill empty slots</button><button type="button" class="primary" data-cpu="t-start" ${filled(t)?'':'disabled'}>Start tournament</button>`:
   winner?`<button type="button" data-cpu="t-celebrate">Champion</button><button type="button" class="primary" data-cpu="t-new">New tournament</button>`:
+  player?playerActions(t,next,busy||intro):
   `${advancing?'<button type="button" data-cpu="t-stay">Stay on the bracket</button>':''}<button type="button" data-cpu="t-skip" ${busy||intro?'disabled':''}>${rules.bestOf>1?'Skip match':'Skip duel'}</button><button type="button" class="primary" data-cpu="t-next" ${busy||intro?'disabled':''}>Watch next duel</button>`;
- const name=e=>content.characters[e.id]?.name||'CPU';
- const status=busy||(advancing&&!winner?'The next duel starts in a moment…':'')||t.note||(winner?`${name(winner)} wins the tournament!`:t.started?(next?`${matchName(t,next)}: ${name(next.a)} vs ${name(next.b)}`:''):filled(t)?'Every slot is filled.':emptyCount(t)<t.size?`${emptyCount(t)} of ${t.size} slots still empty. Tap one to choose a duelist.`:'Tap a slot to choose a duelist.');
+ const name=e=>isYou(e)?'You':content.characters[e.id]?.name||'CPU';
+ const out=player&&t.started&&!winner&&playerOut(t)?'<span class="t-out">You are out of the tournament.</span> ':'';
+ const status=busy||(advancing&&!winner?'The next duel starts in a moment…':'')||t.note||(winner?(isYou(winner)?'You win the tournament!':`${name(winner)} wins the tournament!`):t.started?(next?`${matchName(t,next)}: ${name(next.a)} vs ${name(next.b)}`:''):filled(t)?'Every slot is filled.':emptyCount(t)<t.size?`${emptyCount(t)} of ${t.size} slots still empty. Tap one to choose a duelist.`:'Tap a slot to choose a duelist.');
  const nextScore=next&&rules.bestOf>1&&!busy&&!t.note&&!advancing?` <b class="t-status-score">${(t.score?.[next.key]||[0,0]).join('–')}</b>`:'';
- return `<section class="page cpu-tournament"><header><button data-cpu="t-close">Back</button><h2>Tournament · ${t.size} duelists</h2>${t.started?'':'<button data-cpu="t-new">Change size</button>'}${gearButton}</header>${rulesMarkup(rules)}<p class="t-status${winner?' t-winner-text':''}" role="status">${esc(status)}${nextScore}</p><div class="t-actions">${actions}</div><div class="t-bracket t-size-${t.size}${lr?' t-double':''}"><div class="t-tree"><svg class="t-lines" aria-hidden="true"></svg>${left}${center}${right}</div>${losers}</div>${t.picking!=null?pickerMarkup(t,content):''}${intro?introMarkup(t,content,intro):''}${winner&&t.celebrate?championMarkup(t,content,winner):''}</section>`;
+ return `<section class="page cpu-tournament${player?' t-player-mode':''}"><header><button data-cpu="t-close">Back</button><h2>Tournament · ${t.size} duelists</h2>${t.started?player&&!winner?'<button data-cpu="t-quit">Quit tournament</button>':'':'<button data-cpu="t-new">Change size</button>'}${gearButton}</header>${rulesMarkup(rules,player)}<p class="t-status${winner?' t-winner-text':''}" role="status">${out}${esc(status)}${nextScore}</p><div class="t-actions">${actions}</div><div class="t-bracket t-size-${t.size}${lr?' t-double':''}"><div class="t-tree"><svg class="t-lines" aria-hidden="true"></svg>${left}${center}${right}</div>${losers}</div>${t.picking!=null?pickerMarkup(t,content):''}${intro?introMarkup(t,content,intro):''}${winner&&t.celebrate?championMarkup(t,content,winner):''}</section>`;
+}
+// Player mode's buttons once the tournament has started.
+function playerActions(t,next,wait){
+ const dis=wait?' disabled':'';if(!next)return '';
+ if(playerSide(next)>=0)return `<button type="button" class="primary" data-cpu="t-play"${dis}>Play my duel</button>`;
+ const bo=settingsOf(t).bestOf>1;
+ return `<button type="button" data-cpu="t-next"${dis}>${bo?'Watch the match':'Watch the duel'}</button><button type="button" data-cpu="t-skip"${dis}>${bo?'Skip match':'Skip duel'}</button><button type="button" class="primary" data-cpu="t-ahead"${dis}>${playerOut(t)?'Finish the tournament':'Skip to my duel'}</button>`;
 }
 // Before each duel (user, Dec 10: "add an animation each time a duel starts"): the two portraits rush in, VS slams.
 // A best-of match names the duel too.
 function introMarkup(t,content,n){
- const side=(e,c)=>{const ch=content.characters[e.id];return `<div class="t-intro-side ${c}"><img src="assets/${esc(ch?.sprite)}" alt=""><strong>${esc(ch?.name||'CPU')}</strong></div>`};
+ const side=(e,c)=>{const ch=content.characters[e.id];return `<div class="t-intro-side ${c}"><img src="assets/${esc(ch?.sprite)}" alt=""><strong>${esc(isYou(e)?'You':ch?.name||'CPU')}</strong></div>`};
  const title=matchName(t,n),game=settingsOf(t).bestOf>1&&n.game?`<b> · </b><b>${esc(`Duel ${n.game}`)}</b>`:'';
  return `<div class="t-intro" role="status" aria-label="${esc(title)}"><div class="t-intro-flash"></div>${side(n.a,'a')}<b class="t-intro-vs">VS</b>${side(n.b,'b')}<p class="t-intro-round"><b>${esc(title)}</b>${game}</p></div>`;
 }
 // The champion screen (user, Dec 10: "add a champion screen and animation"): turning rays, sparks, the portrait rising.
 function championMarkup(t,content,winner){
- const ch=content.characters[winner.id],label=ch?.ultimate_collector?UC_TAB:deckLabel(content.cpuDecks[winner.id]?.[winner.tier],winner.tier);
+ const ch=content.characters[winner.id],label=isYou(winner)&&winner.title?winner.title:ch?.ultimate_collector?UC_TAB:deckLabel(content.cpuDecks[winner.id]?.[winner.tier],winner.tier);
  const sparks=Array.from({length:14},(_,i)=>`<i style="--a:${i*360/14}deg;--d:${(i%5)*.13}s"></i>`).join('');
- return `<div class="t-champion-screen${t.celebrate==='again'?' again':''}" role="dialog" aria-label="Tournament champion"><div class="t-rays"></div><div class="t-sparks">${sparks}</div><div class="t-champ-card"><small>Tournament Champion</small><div class="t-champ-portrait"><img src="assets/${esc(ch?.sprite)}" alt=""></div><h2>${esc(ch?.name||'CPU')}</h2><p>${esc(label)} · ${t.size} duelists</p><div class="t-champ-buttons"><button type="button" data-cpu="t-view">View bracket</button><button type="button" class="primary" data-cpu="t-new">New tournament</button></div></div></div>`;
+ return `<div class="t-champion-screen${t.celebrate==='again'?' again':''}" role="dialog" aria-label="Tournament champion"><div class="t-rays"></div><div class="t-sparks">${sparks}</div><div class="t-champ-card"><small>Tournament Champion</small><div class="t-champ-portrait"><img src="assets/${esc(ch?.sprite)}" alt=""></div><h2>${esc(isYou(winner)?'You':ch?.name||'CPU')}</h2><p>${esc(label)} · ${t.size} duelists</p><div class="t-champ-buttons"><button type="button" data-cpu="t-view">View bracket</button><button type="button" class="primary" data-cpu="t-new">New tournament</button></div></div></div>`;
 }
 // The bracket lines: each match joins the slot its winner moves to; lines of decided matches are lit, and the line
 // of the newest result draws itself. Measured once per render and on resize (cheap: one rect per match).

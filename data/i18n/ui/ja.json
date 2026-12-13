@@ -6692,5 +6692,22 @@
  "Completed in Easy mode": "イージーモードでクリア",
  "Part of your save could not be read after an interrupted save and was skipped. If progress is missing and you use cloud save, restore it in Settings › Saved Data › Restore from code.": "保存が中断されたため、セーブデータの一部を読み込めず、スキップしました。進行状況が足りず、クラウドセーブを使っている場合は、設定 › セーブデータ › コードから復元 で復元してください。",
  "Your run in progress could not be read after an interrupted save, so it was set aside. Your profile, unlocks and collection are safe.": "保存が中断されたため、進行中のランを読み込めず、別に保管しました。プロフィール、解放したもの、コレクションは無事です。",
- "Your latest save could not be read, so the last good copy kept on this device was loaded.": "最新のセーブデータを読み込めなかったため、この端末に保管していた最後の正常なコピーを読み込みました。"
+ "Your latest save could not be read, so the last good copy kept on this device was loaded.": "最新のセーブデータを読み込めなかったため、この端末に保管していた最後の正常なコピーを読み込みました。",
+ "Quit tournament": "トーナメントをやめる",
+ "Play my duel": "自分のデュエルを始める",
+ "Watch the match": "試合を観戦",
+ "Watch the duel": "デュエルを観戦",
+ "Finish the tournament": "トーナメントを最後まで進める",
+ "Skip to my duel": "自分のデュエルまでスキップ",
+ "You are out of the tournament.": "あなたはトーナメントから敗退しました。",
+ "You win the tournament!": "あなたがトーナメント優勝！",
+ "Back to the bracket": "トーナメント表に戻る",
+ "You take the first slot with your Free Duel deck. Choose your opponents or fill the slots at random.": "最初の枠にはフリーデュエルのデッキであなたが入ります。対戦相手を選ぶか、空き枠をランダムに埋めてください。",
+ "Match score: {0}–{1}": "試合スコア：{0}–{1}",
+ "You win the match and move on.": "試合に勝利し、勝ち上がりました。",
+ "You drop to the losers' bracket.": "ルーザーズブラケットに回ります。",
+ "After {0} draws in one match, a coin toss sent you through.": "1試合で{0}回引き分けたため、コイントスであなたが勝ち上がりました。",
+ "You win on LP at the turn limit.": "ターン制限でLPが多く、あなたの勝ち。",
+ "Playing the CPU matches… {0} left": "CPUの試合を進行中… 残り{0}",
+ "Quit this tournament? Its bracket will be lost.": "このトーナメントをやめますか？トーナメント表は失われます。"
 }

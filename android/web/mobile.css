@@ -5241,6 +5241,11 @@ button.t-face:hover{border-color:#bcdff6;transform:scale(1.06)}
 .t-rules{margin:0;font-size:12px;color:#bcdff6;text-shadow:0 1px 3px #000}.t-rules i{font-style:normal;white-space:nowrap}
 .t-sizes .t-rules{text-align:center;max-width:260px;font-size:13px}
 .t-status-score{margin-left:6px;padding:0 6px;border:1px solid #bcdff6;border-radius:8px;color:#fff;font-variant-numeric:tabular-nums}
+/* Free Duels tournaments (sandbox-setup.js, user Dec 13): the player's own face has a pastel blue ring and a small "You"
+   tag; the note under the size buttons; "You are out" in the status line. */
+.t-face.t-you{border-color:#bcdff6;box-shadow:0 0 0 2px #bcdff655}.t-you-tag{position:absolute;left:0;right:0;bottom:0;padding:1px 0;background:#08121bdd;color:#bcdff6;font:700 calc(var(--face)*.2)/1.1 inherit;font-style:normal;text-align:center;text-transform:uppercase;letter-spacing:.04em}
+.t-crown .t-you-tag,.t-final .t-you-tag{font-size:calc(var(--face)*.24)}.t-face.lost .t-you-tag{opacity:.6}
+.t-sizes .t-player-note{max-width:260px;font-size:13px;text-align:center;color:#bcdff6;opacity:.9}.t-status .t-out{font-weight:700;color:#fff}
 .t-match{position:relative}
 .t-score{position:absolute;top:-7px;right:-7px;z-index:2;padding:0 5px;border:1px solid #bcdff6;border-radius:8px;background:#0c1c2a;color:#fff;font:700 10px/16px sans-serif;font-style:normal;pointer-events:none}
 .t-intro-round b{font-weight:inherit}

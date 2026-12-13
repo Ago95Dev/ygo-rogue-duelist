@@ -6605,5 +6605,22 @@
  "Completed in Easy mode": "Im leichten Modus abgeschlossen",
  "Part of your save could not be read after an interrupted save and was skipped. If progress is missing and you use cloud save, restore it in Settings › Saved Data › Restore from code.": "Ein Teil deines Spielstands konnte nach einem unterbrochenen Speichern nicht gelesen werden und wurde übersprungen. Wenn Fortschritt fehlt und du den Cloud-Speicherstand nutzt, stelle ihn unter Einstellungen › Gespeicherte Daten › Aus Code wiederherstellen wieder her.",
  "Your run in progress could not be read after an interrupted save, so it was set aside. Your profile, unlocks and collection are safe.": "Dein laufender Durchlauf konnte nach einem unterbrochenen Speichern nicht gelesen werden und wurde beiseitegelegt. Dein Profil, deine Freischaltungen und deine Sammlung sind sicher.",
- "Your latest save could not be read, so the last good copy kept on this device was loaded.": "Dein neuester Spielstand konnte nicht gelesen werden, deshalb wurde die letzte gute Kopie auf diesem Gerät geladen."
+ "Your latest save could not be read, so the last good copy kept on this device was loaded.": "Dein neuester Spielstand konnte nicht gelesen werden, deshalb wurde die letzte gute Kopie auf diesem Gerät geladen.",
+ "Quit tournament": "Turnier verlassen",
+ "Play my duel": "Mein Duell spielen",
+ "Watch the match": "Match ansehen",
+ "Watch the duel": "Duell ansehen",
+ "Finish the tournament": "Turnier zu Ende spielen",
+ "Skip to my duel": "Bis zu meinem Duell überspringen",
+ "You are out of the tournament.": "Du bist aus dem Turnier ausgeschieden.",
+ "You win the tournament!": "Du gewinnst das Turnier!",
+ "Back to the bracket": "Zurück zum Turnierbaum",
+ "You take the first slot with your Free Duel deck. Choose your opponents or fill the slots at random.": "Du nimmst den ersten Platz mit deinem Deck aus dem Freien Duell ein. Wähle deine Gegner oder fülle die Plätze zufällig.",
+ "Match score: {0}–{1}": "Match-Stand: {0}–{1}",
+ "You win the match and move on.": "Du gewinnst das Match und kommst weiter.",
+ "You drop to the losers' bracket.": "Du rutschst in den Verlierer-Turnierbaum.",
+ "After {0} draws in one match, a coin toss sent you through.": "Nach {0} Unentschieden in einem Match hat dich ein Münzwurf weitergebracht.",
+ "You win on LP at the turn limit.": "Du gewinnst am Spielzuglimit nach LP.",
+ "Playing the CPU matches… {0} left": "CPU-Matches werden gespielt… noch {0}",
+ "Quit this tournament? Its bracket will be lost.": "Dieses Turnier verlassen? Sein Turnierbaum geht verloren."
 }

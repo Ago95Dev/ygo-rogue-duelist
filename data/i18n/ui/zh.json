@@ -6694,5 +6694,22 @@
  "Completed in Easy mode": "已在简单模式下完成",
  "Part of your save could not be read after an interrupted save and was skipped. If progress is missing and you use cloud save, restore it in Settings › Saved Data › Restore from code.": "由于保存中断，部分存档无法读取，已跳过。如果进度缺失且你使用云存档，请在 设置 › 存档数据 › 用代码恢复 中恢复。",
  "Your run in progress could not be read after an interrupted save, so it was set aside. Your profile, unlocks and collection are safe.": "由于保存中断，进行中的冒险无法读取，已另行保存。你的档案、解锁内容和收藏都安然无恙。",
- "Your latest save could not be read, so the last good copy kept on this device was loaded.": "无法读取最新存档，已载入此设备上保存的最后一份完好副本。"
+ "Your latest save could not be read, so the last good copy kept on this device was loaded.": "无法读取最新存档，已载入此设备上保存的最后一份完好副本。",
+ "Quit tournament": "退出锦标赛",
+ "Play my duel": "开始我的决斗",
+ "Watch the match": "观看比赛",
+ "Watch the duel": "观看决斗",
+ "Finish the tournament": "完成锦标赛",
+ "Skip to my duel": "跳到我的决斗",
+ "You are out of the tournament.": "你已被淘汰出锦标赛。",
+ "You win the tournament!": "你赢得了锦标赛！",
+ "Back to the bracket": "返回对阵表",
+ "You take the first slot with your Free Duel deck. Choose your opponents or fill the slots at random.": "你会带着自由决斗的卡组占据第一个位置。选择你的对手，或随机填满空位。",
+ "Match score: {0}–{1}": "比赛比分：{0}–{1}",
+ "You win the match and move on.": "你赢下比赛，晋级了。",
+ "You drop to the losers' bracket.": "你落入败者组。",
+ "After {0} draws in one match, a coin toss sent you through.": "同一场比赛平局{0}次后，掷硬币让你晋级。",
+ "You win on LP at the turn limit.": "到达回合上限，你以基本分获胜。",
+ "Playing the CPU matches… {0} left": "CPU 比赛进行中… 还剩 {0} 场",
+ "Quit this tournament? Its bracket will be lost.": "退出这场锦标赛？对阵表将会丢失。"
 }

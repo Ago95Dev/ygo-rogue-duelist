@@ -34630,5 +34630,107 @@
   "en": "Your latest save could not be read, so the last good copy kept on this device was loaded.",
   "kind": "exact",
   "ctx": "mobile.js boot notices after a damaged save (itch.io, 2026-12-13)"
+ },
+ {
+  "group": "ui",
+  "en": "Quit tournament",
+  "kind": "exact",
+  "ctx": "Dec 13 (free tourney): Free Duels tournaments where the player is in the bracket"
+ },
+ {
+  "group": "ui",
+  "en": "Play my duel",
+  "kind": "exact",
+  "ctx": "Dec 13 (free tourney): Free Duels tournaments where the player is in the bracket"
+ },
+ {
+  "group": "ui",
+  "en": "Watch the match",
+  "kind": "exact",
+  "ctx": "Dec 13 (free tourney): Free Duels tournaments where the player is in the bracket"
+ },
+ {
+  "group": "ui",
+  "en": "Watch the duel",
+  "kind": "exact",
+  "ctx": "Dec 13 (free tourney): Free Duels tournaments where the player is in the bracket"
+ },
+ {
+  "group": "ui",
+  "en": "Finish the tournament",
+  "kind": "exact",
+  "ctx": "Dec 13 (free tourney): Free Duels tournaments where the player is in the bracket"
+ },
+ {
+  "group": "ui",
+  "en": "Skip to my duel",
+  "kind": "exact",
+  "ctx": "Dec 13 (free tourney): Free Duels tournaments where the player is in the bracket"
+ },
+ {
+  "group": "ui",
+  "en": "You are out of the tournament.",
+  "kind": "exact",
+  "ctx": "Dec 13 (free tourney): Free Duels tournaments where the player is in the bracket"
+ },
+ {
+  "group": "ui",
+  "en": "You win the tournament!",
+  "kind": "exact",
+  "ctx": "Dec 13 (free tourney): Free Duels tournaments where the player is in the bracket"
+ },
+ {
+  "group": "ui",
+  "en": "Back to the bracket",
+  "kind": "exact",
+  "ctx": "Dec 13 (free tourney): Free Duels tournaments where the player is in the bracket"
+ },
+ {
+  "group": "ui",
+  "en": "You take the first slot with your Free Duel deck. Choose your opponents or fill the slots at random.",
+  "kind": "exact",
+  "ctx": "Dec 13 (free tourney): Free Duels tournaments where the player is in the bracket"
+ },
+ {
+  "group": "ui",
+  "en": "Match score: {0}–{1}",
+  "kind": "pattern",
+  "ctx": "Dec 13 (free tourney): Free Duels tournaments where the player is in the bracket"
+ },
+ {
+  "group": "ui",
+  "en": "You win the match and move on.",
+  "kind": "exact",
+  "ctx": "Dec 13 (free tourney): Free Duels tournaments where the player is in the bracket"
+ },
+ {
+  "group": "ui",
+  "en": "You drop to the losers' bracket.",
+  "kind": "exact",
+  "ctx": "Dec 13 (free tourney): Free Duels tournaments where the player is in the bracket"
+ },
+ {
+  "group": "ui",
+  "en": "After {0} draws in one match, a coin toss sent you through.",
+  "kind": "pattern",
+  "ctx": "Dec 13 (free tourney): Free Duels tournaments where the player is in the bracket"
+ },
+ {
+  "group": "ui",
+  "en": "You win on LP at the turn limit.",
+  "kind": "exact",
+  "ctx": "Dec 13 (free tourney): Free Duels tournaments where the player is in the bracket"
+ },
+ {
+  "group": "ui",
+  "en": "Playing the CPU matches… {0} left",
+  "kind": "pattern",
+  "ctx": "Dec 13 (free tourney): Free Duels tournaments where the player is in the bracket"
+ },
+ {
+  "group": "ui",
+  "en": "Quit this tournament? Its bracket will be lost.",
+  "kind": "exact",
+  "ctx": "Dec 13 (free tourney): Free Duels tournaments where the player is in the bracket"
  }
 ]
