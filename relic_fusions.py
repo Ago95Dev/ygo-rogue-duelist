@@ -16,7 +16,9 @@ FUSED=[
  ('zaloog_hideout',"Don Zaloog's Hideout",'Your Dark Scorpion monsters and Don Zaloog gain 800 ATK and can attack your opponent directly.','Don Zaloog',('scorpion_emblem','dark_scorpion_squad')),
  ('amazoness_village','Amazoness Village','Your Amazoness monsters gain 800 ATK and inflict piercing battle damage.','Amazoness Village',('amazoness_standard','amazoness_hunters')),
  ('necrovalley_throne','Necrovalley Throne',"Your Gravekeeper's monsters gain 800 ATK/DEF. Your Field Spell cannot be destroyed.",'Necrovalley',('necrovalley_tablet','gravekeepers_union')),
- ('fusion_gate','Fusion Gate','During your Standby Phase, if you control no monsters, Special Summon 1 monster from your Fusion Deck.','Fusion Gate',('fusion_chamber','fusion_insignia','fusion_time','machine_foundry')),
+ # Fusion Gate (user, 2026-12-13): +500 ATK and any monster as any Fusion Material; Fusion Weapon (fusion_insignia) left the
+ # game and its recipe the same day.
+ ('fusion_gate','Fusion Gate','Fusion Monsters you control gain 500 ATK. Any monster can be used as any Fusion Material for your Fusion Summons. During your Standby Phase, if you control no monsters, Special Summon 1 monster from your Fusion Deck.','Fusion Gate',('fusion_chamber','fusion_time','machine_foundry')),
  ('jar_of_greed','Jar of Greed','Gain 1 free reroll in each shop and 1 additional reroll for each shadow relic choice. Gain 1 free opponent reveal per encounter and 1 free boss reroll per boss encounter. Shop rerolls restock your character booster pack. Draw 1 additional card during your first turn. 1 relic in each shop costs 0 coins.','Jar Robber',('dice_jar','cyber_jar','morphing_jar_2')),
  ('second_coin_toss','Divine Gambler','You choose the results of all your coin tosses and dice rolls.','Lucky Chance',('lets_go_gambling','weighted_coins','weighted_dice','cursed_jesters_coin')),
  # Divine Gambler: Jester's Coin added as a 4th piece (Thronior, Discord 2026-11-21: built by Duel 2 too easily).
@@ -138,6 +140,17 @@ NEW_KEYS=frozenset({'spell_counter_engine','level_up_chain','terrorking_magnus',
                     'pack_of_tyrants','perfect_adaptation'})|DEC9_KEYS|DEC9B_KEYS|DEC10_KEYS|DEC13_KEYS
 from approved_relic_effects import CLONE_TOKEN  # Machine Duplication's Machine Clone Token (data/custom-tokens.json, user Dec 12)
 UMI,LEGENDARY_OCEAN=22702055,295517
+# Fusion Gate (user, 2026-12-13): "any monster can be used as fusion material for any fusion summon". Every Fusion procedure
+# (proc_fusion.lua: Mix and MixRep, which Polymerization, Contact Fusions and the old aux.AddFusionProc* calls all use)
+# hands its material tests to these shared helpers at call time, so wrapping them reaches every Fusion Monster already in
+# the Duel. A wrapped test passes any monster when the Fusion Monster is the relic owner's; the number of materials, "can
+# be used as Fusion Material" rules and Summoning conditions are untouched. Wrappers are cached, so the deep material
+# searches do not build new functions.
+ANY_FUSION_MATERIAL='''do local wrapped,made=setmetatable({},{__mode='k'}),setmetatable({},{__mode='k'})
+local function any(f) if type(f)~='function' or made[f] then return f end local g=wrapped[f]
+ if not g then g=function(c,fc,...) if fc and fc:GetOwner()==0 and c:IsMonster() then return true end return f(c,fc,...) end wrapped[f]=g made[g]=true end return g end
+for name,first in pairs({ConditionFilterMix=9,CheckMixGoal=9,SelectMix=12,CheckMixRepGoal=10,SelectMixRep=12}) do local old=Fusion[name]
+ if old then Fusion[name]=function(...) local a=table.pack(...) for i=first,a.n do a[i]=any(a[i]) end return old(table.unpack(a,1,a.n)) end end end end'''
 
 def have(artifacts,key):
  """Owned, or used up in a fused relic the run owns (Genetic Override holds Attribute Mutation and Unstable DNA)."""
@@ -264,8 +277,9 @@ e:SetTarget(function(e,c) return c:IsFaceup() and c:IsType(TYPE_FIELD) end) e:Se
   # the user: "fair point will fix", not "ignoring its summoning conditions"): XYZ-Dragon Cannon and other monsters
   # that can only be Special Summoned from the Fusion Deck by their own procedure are not offered.
   can='function(c,e) return c:IsType(TYPE_FUSION) and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_FUSION,0,false,false) end'
-  return phase('STANDBY',f'--[[relic-ask]] Duel.Hint(HINT_SELECTMSG,0,HINTMSG_SPSUMMON) local c=Duel.SelectMatchingCard(0,{can},0,LOCATION_EXTRA,0,1,1,nil,e):GetFirst() if c and Duel.SpecialSummon(c,SUMMON_TYPE_FUSION,0,0,false,false,POS_FACEUP)>0 then c:CompleteProcedure() end',
+  gate=phase('STANDBY',f'--[[relic-ask]] Duel.Hint(HINT_SELECTMSG,0,HINTMSG_SPSUMMON) local c=Duel.SelectMatchingCard(0,{can},0,LOCATION_EXTRA,0,1,1,nil,e):GetFirst() if c and Duel.SpecialSummon(c,SUMMON_TYPE_FUSION,0,0,false,false,POS_FACEUP)>0 then c:CompleteProcedure() end',
    f'Duel.GetFieldGroupCount(0,LOCATION_MZONE,0)==0 and Duel.GetLocationCount(0,LOCATION_MZONE)>0 and Duel.IsExistingMatchingCard({can},0,LOCATION_EXTRA,0,1,nil,e)')
+  return '\n'.join((stat('EFFECT_UPDATE_ATTACK',500,'c:IsType(TYPE_FUSION)'),ANY_FUSION_MATERIAL,gate))
  if key=='jar_of_greed':return 'do local used=false '+phase('STANDBY','used=true Duel.Draw(0,1,REASON_EFFECT)','not used')+' end'
  if key=='second_coin_toss':
   # Registered before rogue-rng.lua installs its own choose effects, so the core asks this one first.
