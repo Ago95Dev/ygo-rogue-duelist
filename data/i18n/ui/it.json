@@ -6653,5 +6653,6 @@
  "After {0} draws in one match, a coin toss sent you through.": "Dopo {0} pareggi in un incontro, il lancio di una moneta ti ha fatto passare.",
  "You win on LP at the turn limit.": "Vinci ai LP al limite di turni.",
  "Playing the CPU matches… {0} left": "Incontri della CPU in corso… ne mancano {0}",
- "Quit this tournament? Its bracket will be lost.": "Abbandonare questo torneo? Il suo tabellone andrà perso."
+ "Quit this tournament? Its bracket will be lost.": "Abbandonare questo torneo? Il suo tabellone andrà perso.",
+ "The duels could not start.": "Non è stato possibile avviare i duelli."
 }

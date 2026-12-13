@@ -6709,5 +6709,6 @@
  "After {0} draws in one match, a coin toss sent you through.": "1試合で{0}回引き分けたため、コイントスであなたが勝ち上がりました。",
  "You win on LP at the turn limit.": "ターン制限でLPが多く、あなたの勝ち。",
  "Playing the CPU matches… {0} left": "CPUの試合を進行中… 残り{0}",
- "Quit this tournament? Its bracket will be lost.": "このトーナメントをやめますか？トーナメント表は失われます。"
+ "Quit this tournament? Its bracket will be lost.": "このトーナメントをやめますか？トーナメント表は失われます。",
+ "The duels could not start.": "デュエルを開始できませんでした。"
 }

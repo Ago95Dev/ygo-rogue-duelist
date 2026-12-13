@@ -6711,5 +6711,6 @@
  "After {0} draws in one match, a coin toss sent you through.": "한 매치에서 {0}번 비겨서 동전 던지기로 당신이 올라갔습니다.",
  "You win on LP at the turn limit.": "턴 제한에서 LP가 더 많아 당신의 승리.",
  "Playing the CPU matches… {0} left": "CPU 매치 진행 중… {0}개 남음",
- "Quit this tournament? Its bracket will be lost.": "이 토너먼트를 그만둘까요? 대진표가 사라집니다."
+ "Quit this tournament? Its bracket will be lost.": "이 토너먼트를 그만둘까요? 대진표가 사라집니다.",
+ "The duels could not start.": "듀얼을 시작할 수 없습니다."
 }

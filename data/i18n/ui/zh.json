@@ -6711,5 +6711,6 @@
  "After {0} draws in one match, a coin toss sent you through.": "同一场比赛平局{0}次后，掷硬币让你晋级。",
  "You win on LP at the turn limit.": "到达回合上限，你以基本分获胜。",
  "Playing the CPU matches… {0} left": "CPU 比赛进行中… 还剩 {0} 场",
- "Quit this tournament? Its bracket will be lost.": "退出这场锦标赛？对阵表将会丢失。"
+ "Quit this tournament? Its bracket will be lost.": "退出这场锦标赛？对阵表将会丢失。",
+ "The duels could not start.": "无法开始决斗。"
 }

@@ -140,13 +140,11 @@ for(const p of [0,1]){
   const t=smartContext(duel(p,{hand:[taker]},{mzone:[mon('Blue-Eyes White Dragon',o,0),mon('Neo the Magic Swordsman',o,1)]},{effect:{code:id('Soul Taker'),player:p}}),p,L);
   ok(t.targetScore('Soul Taker',mon('Blue-Eyes White Dragon',o,0),{})>t.targetScore('Soul Taker',mon('Neo the Magic Swordsman',o,1),{}),'targets the strongest');
  }
- // 10. Soul Absorption goes up while the back row has room, a second copy too (each gains on its own: flag Dec 13,
- // 551ea98e); Frozen Soul before their attacks.
+ // 10. Soul Absorption goes up once; Frozen Soul before their attacks.
  {
   const abs=inHand('Soul Absorption',0);
   ok(smartContext(duel(p,{hand:[abs]},{mzone:[]}),p,L,idle()).activation(abs,false)>=60,'Soul Absorption activated');
-  ok(smartContext(duel(p,{hand:[abs],szone:[upCard('Soul Absorption',0)]},{mzone:[]}),p,L,idle()).activation(abs,false)>=0,'a second copy beside the first');
-  ok(smartContext(duel(p,{hand:[abs],szone:[upCard('Soul Absorption',0),setCard('Mirror Force',1),setCard('Waboku',2),setCard('Trap Hole',3)]},{mzone:[]}),p,L,idle()).activation(abs,false)<0,'not a second copy into a crowded back row');
+  ok(smartContext(duel(p,{hand:[abs],szone:[upCard('Soul Absorption',0)]},{mzone:[]}),p,L,idle()).activation(abs,false)<0,'not a second copy');
   const fz=setCard('Frozen Soul',0),big=mon('Blue-Eyes White Dragon',o,0);
   ok(smartContext(duel(p,{szone:[fz]},{mzone:[big]},{player:o,phase:4}),p,L).activation(fz,true)>=80,'Frozen Soul in their Main Phase 1 before Blue-Eyes attacks');
   ok(smartContext(duel(p,{szone:[fz]},{mzone:[big]},{player:o,phase:8}),p,L).activation(fz,true)<0,'not in their Battle Phase (it would skip the next one)');

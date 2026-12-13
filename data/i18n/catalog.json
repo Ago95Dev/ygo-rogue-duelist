@@ -34732,5 +34732,11 @@
   "en": "Quit this tournament? Its bracket will be lost.",
   "kind": "exact",
   "ctx": "Dec 13 (free tourney): Free Duels tournaments where the player is in the bracket"
+ },
+ {
+  "group": "ui",
+  "en": "The duels could not start.",
+  "kind": "exact",
+  "ctx": "Shadow Betting minigame: duel engine failed to start (2026-12-13)"
  }
 ]
