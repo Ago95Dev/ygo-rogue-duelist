@@ -34606,5 +34606,11 @@
   "en": "I'm absolutely not planning to add any more playable characters to this game. 36 is already a lot, and I'm still fine-tuning the balance of each one. That said, the Mod Maker and mod loader make it extremely easy to add your own character ideas to the game, so give them a try!",
   "kind": "exact",
   "ctx": "Dec 12 (survey reveal): 50K survey results page, my replies to the most asked-for things and the community thank-you"
+ },
+ {
+  "group": "ui",
+  "en": "Completed in Easy mode",
+  "kind": "exact",
+  "ctx": "character roster: hover text of the flower on a portrait cleared in Easy mode"
  }
 ]

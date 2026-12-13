@@ -1815,7 +1815,10 @@ screen shows them, so a large mod starts as fast as a small one and does not fil
   touch the normal save.
 - Online rooms (Tag, Draft, Ultimate Collector) only pair players with exactly the same mods, files and option values
   (cpu.json and deck-rules.json included).
-- Only global stats are uploaded; replays, behaviour reports, cloud backup and achievement sync stay on the device.
+- Global stats and cloud save are uploaded; replays, behaviour reports and achievement sync stay on the device.
+  Cloud save keeps a separate modded copy on the same code (one for mods on the normal save, one for each set of
+  mods on their own save), marked with the mods' names. It never changes the normal cloud save, and Restore from code
+  finds it only while the same mods are on. A Mod Maker test uploads nothing.
   Results that name a duelist, an opponent or a relic (Character, CPU and relic stats) are uploaded only while every
   mod on is "looks only": made of `mod.json`, its icon, `changes.json`, notes (`.md`, `.txt`), `cards/art/`,
   `assets/`, `sound/`, `textures/`, `ui/`, `i18n/`, `sleeves.json`, `music.json`, `lines.json` and `looks.json`, with
