@@ -6,7 +6,7 @@
 // scrolling or resizing closes it.
 import {el} from './form.js';
 import {project} from './store.js';
-import {game} from './schemas.js';
+import {game,cardId} from './schemas.js';
 import {gameURL} from './test-in-game.js';
 import {cardArtURL,cardText} from './card-studio.js';
 
@@ -54,14 +54,29 @@ export function showCard(id,x,y){
  box.focus({preventScroll:true});
 }
 
+// A card-name box (a text box with the Maker's card list, as in the deck editor, signature cards or relic blocks)
+// that holds a card: "Name (ID)", an ID, or a game or mod card's exact name (user, Dec 13: "the right clicking should
+// work in the deck and pack editor and such as well").
+function typedCard(input){
+ if(!/^dl-card/.test(input.getAttribute('list')||''))return null;
+ if(input.selectionStart!==input.selectionEnd)return null; // Selected text keeps the browser's menu (copy, paste).
+ const v=input.value.trim();if(!v)return null;
+ const id=cardId(v);if(id!=null)return id;
+ const own=(project.files['cards/cards.json']?.add||[]).find(c=>String(c.name||'').toLowerCase()===v.toLowerCase());
+ return own?Number(own.id):null;
+}
 export function installCardPeek(){
  document.addEventListener('contextmenu',e=>{
-  const card=e.target.closest?.('[data-card-id]');
-  if(!card||e.target.closest('input,textarea,[contenteditable]'))return;
+  const field=e.target.closest?.('input,textarea,[contenteditable]');
+  const typed=field?.tagName==='INPUT'?typedCard(field):null;
+  const card=typed!=null?field:e.target.closest?.('[data-card-id]');
+  if(!card||field&&typed==null)return;
+  const id=typed??card.dataset.cardId;
+  if(!cardInfo(id))return;
   e.preventDefault();
   // The context-menu key gives no pointer place: open it beside the card.
   const r=card.getBoundingClientRect(),keyboard=!e.clientX&&!e.clientY;
-  showCard(card.dataset.cardId,keyboard?r.left+r.width/2:e.clientX,keyboard?r.top+r.height/2:e.clientY);
+  showCard(id,keyboard?r.left+r.width/2:e.clientX,keyboard?r.top+r.height/2:e.clientY);
  });
  document.addEventListener('pointerdown',e=>{if(openBox&&!openBox.contains(e.target))close()},true);
  addEventListener('keydown',e=>{if(e.key==='Escape'&&openBox){e.preventDefault();e.stopPropagation();close()}},true);

@@ -2,6 +2,7 @@
 // docs/modding/MODDING.md in the game. Pictures, sounds and code sit on the thing they belong to.
 import {project,followKey,renameDeck,deckUsers} from './store.js';
 import {el} from './form.js';
+import {peekable} from './card-peek.js';
 import {folderField} from './folders.js';
 import {assetURL,moveAsset} from './assets.js';
 import {cardPicker} from './card-picker.js';
@@ -339,7 +340,7 @@ export const CHANGE_FIELDS=(base,id,{onArt}={})=>[
  {key:'defense',label:'DEF (text)',type:'number',placeholder:base.defense??'',show:()=>MONSTER_TYPES.includes(base.type)},
  {...cardArt(id),show:()=>!artSourcePath(id)&&!artOnly(id)},
  cardArtOnly(id,onArt),
- {key:'desc',label:'Text',type:'textarea',rows:4,placeholder:base.desc||''},
+ {key:'desc',label:'Card text',type:'textarea',rows:6,base:base.desc||'',placeholder:base.desc||'',hint:'Starts as the game\'s text: edit it here. Empty it to go back to the game\'s text.'},
  {key:'data',label:'What duels use (EDOPro data)',type:'json',hint:'Change it with the text and stats, e.g. {"attack": 500, "defense": 400, "level": 4}.'}];
 export function nextCardId(){const used=new Set((mine('cards/cards.json').add||[]).map(c=>Number(c.id)));let id=201000001;while(used.has(id))id++;return id}
 
@@ -640,7 +641,7 @@ function deckEditor(name,rerender,base=null){
    const card=el('input',{type:'text',list:'dl-cards',value:cardLabel(id),'aria-label':'Card'}),copies=el('input',{type:'number',min:1,max:3,value:n,'aria-label':'Copies'});
    card.onchange=()=>{const next=cardId(card.value);if(!next){card.value=cardLabel(id);return}deck[key]=deck[key].map(x=>x===id?next:x);save();rerender()};
    copies.onchange=()=>{const k=Math.max(1,Math.min(3,Number(copies.value)||1));deck[key]=deck[key].filter(x=>x!==id);const at=deck[key].length;deck[key].push(...Array(k).fill(id));save();rerender()};
-   box.append(el('div',{class:'deck-row'},card,copies,el('button',{type:'button',class:'danger',title:'Take it out',onclick:()=>{deck[key]=deck[key].filter(x=>x!==id);save();rerender()}},'✕')));
+   box.append(peekable(el('div',{class:'deck-row'},card,copies,el('button',{type:'button',class:'danger',title:'Take it out',onclick:()=>{deck[key]=deck[key].filter(x=>x!==id);save();rerender()}},'✕')),id));
   }
   const pick=el('input',{type:'text',list:'dl-cards',placeholder:'Add a card: name or ID','aria-label':'Add a card'});
   const add=()=>{const id=cardId(pick.value);if(!id)return;deck[key].push(id);save();rerender()};pick.onkeydown=e=>{if(e.key==='Enter')add()};pick.onchange=add;

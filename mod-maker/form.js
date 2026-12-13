@@ -56,8 +56,11 @@ function field(spec,obj,rerender){
  switch(spec.type){
   case 'section':return el('h4',{class:'section'},spec.icon?icon(spec.icon):null,el('span',{text:spec.label}));
   case 'textarea':
-   input=el('textarea',{id,rows:spec.rows||3,placeholder:spec.placeholder||''});input.value=value??'';
-   input.oninput=()=>clean(obj,spec.key,input.value);break;
+   // spec.base: the text the box starts with when nothing is saved (a changed game card shows its own text, ready to
+   // edit; user, Dec 13). Text left the same as the base is not saved, so only a real change changes the card.
+   {const base=spec.base==null?null:String(spec.base).replace(/\r\n?/g,'\n');
+   input=el('textarea',{id,rows:spec.rows||3,placeholder:spec.placeholder||''});input.value=value??base??'';
+   input.oninput=()=>clean(obj,spec.key,base!=null&&input.value===base?undefined:input.value);break}
   case 'number':
    input=el('input',{id,type:'number',min:spec.min,max:spec.max,step:spec.step||'any',placeholder:spec.placeholder||''});input.value=value??'';
    input.oninput=()=>clean(obj,spec.key,input.value===''?undefined:Number(input.value));input.onchange=after;break;
