@@ -6714,5 +6714,7 @@
  "Quit this tournament? Its bracket will be lost.": "退出这场锦标赛？对阵表将会丢失。",
  "The duels could not start.": "无法开始决斗。",
  "When acquired, add each \"Destiny Board\" and \"Spirit Message\" card your card pool is missing to your card pool. At the start of each Duel, add 1 \"Destiny Board\" from your Deck to your hand. \"Destiny Board\" and \"Spirit Message\" cards you control cannot be targeted by card effects.": "获得这个遗物时，把自己的卡池中缺少的「通灵盘」以及「死之信息」卡全部加入自己的卡池。每场决斗开始时，从卡组把1张「通灵盘」加入手卡。自己场上的「通灵盘」以及「死之信息」卡不会成为卡的效果的对象。",
- "Fiendish Engine": "魔机马达"
+ "Fiendish Engine": "魔机马达",
+ "Grandmaster's Scroll": "头领的卷轴",
+ "Add 1 \"Ninjitsu Art of Transformation\" to your starting hand. \"Ninja\" monsters you control gain 500 ATK/DEF. If a \"Ninja\" monster you control is destroyed by a card effect: Special Summon 1 \"Ninja\" monster from your hand or GY in face-down Defense Position.": "把1张「忍法 变化之术」加入自己的起手手卡。自己场上的「忍者」怪兽的攻击力·守备力上升500。自己场上的「忍者」怪兽被卡的效果破坏的场合发动。从手卡·墓地把1只「忍者」怪兽里侧守备表示特殊召唤。"
 }

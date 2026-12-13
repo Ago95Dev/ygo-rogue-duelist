@@ -6714,5 +6714,7 @@
  "Quit this tournament? Its bracket will be lost.": "이 토너먼트를 그만둘까요? 대진표가 사라집니다.",
  "The duels could not start.": "듀얼을 시작할 수 없습니다.",
  "When acquired, add each \"Destiny Board\" and \"Spirit Message\" card your card pool is missing to your card pool. At the start of each Duel, add 1 \"Destiny Board\" from your Deck to your hand. \"Destiny Board\" and \"Spirit Message\" cards you control cannot be targeted by card effects.": "이 유물을 얻었을 때, 자신의 카드 풀에 없는 \"위저 보드\" 및 \"죽음의 메시지\" 카드를 전부 자신의 카드 풀에 넣는다. 각 듀얼 개시시에, 덱에서 \"위저 보드\" 1장을 패에 넣는다. 자신 필드의 \"위저 보드\" 및 \"죽음의 메시지\" 카드는 카드의 효과의 대상이 되지 않는다.",
- "Fiendish Engine": "데모닉 모터"
+ "Fiendish Engine": "데모닉 모터",
+ "Grandmaster's Scroll": "두령의 두루마리",
+ "Add 1 \"Ninjitsu Art of Transformation\" to your starting hand. \"Ninja\" monsters you control gain 500 ATK/DEF. If a \"Ninja\" monster you control is destroyed by a card effect: Special Summon 1 \"Ninja\" monster from your hand or GY in face-down Defense Position.": "「인법 변신술」 1장을 자신의 첫 패에 넣는다. 자신 필드의 \"닌자\" 몬스터의 공격력 / 수비력은 500 올린다. 자신 필드의 \"닌자\" 몬스터가 카드의 효과로 파괴되었을 경우에 발동한다. 패 / 묘지에서 \"닌자\" 몬스터 1장을 뒷면 수비 표시로 특수 소환한다."
 }
