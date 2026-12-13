@@ -529,6 +529,16 @@ def install(g):
    run['pool']=main+extra;run['selected']=list(range(len(run['pool'])));run['guaranteed']=[];run['engine_deck']=choice['id']
    if run.get('variant'):run['assembled_decks']=[choice['id']]
  def owns(run,key):return ar.has(run,key)
+ def fixed_start_lp(run):
+  """The starting LP every Duel of this run gets whatever the run's LP is (Glass Shard, Sudden Death), else None.
+  Owned relics only: a Magic Mirror copy lasts one Duel. None while Blood Toll makes the run's LP the shop's currency."""
+  import payment
+  owned=run.get('artifacts',[])
+  if run.get('challenge_level')==-1 or payment.in_lp(run):return None
+  if 'sudden_death' in owned:
+   import relics_dec10_c;return relics_dec10_c.SUDDEN_LP
+  if 'glass_shard' in owned:return int(ART_INFO['glass_shard']['amount'])
+  return None
  def amount(run,kind):
   if run.get('challenge_level')==-1:return 0
   total=sum(ART_INFO[a]['amount'] for a in run['artifacts'] if ART_INFO[a]['effect']==kind)
@@ -894,6 +904,12 @@ def install(g):
    if boss or mod_deck_rules.current(run):run['last_deck_minimum_increase']=max(0,ar.minimum(run)-minimum_before)
    if mod_deck_rules.current(run).get('limits'):ar.trim_to_copy_limit(run)
    cap=(4000 if run.get('challenge_level',0)>=4 else 8000)+2000*ar.copies(run,'ankh');overflow=0
+   # Glass Shard and Sudden Death set every Duel's starting LP to 2,000 (prepare_duel), so after-duel healing past that
+   # never reaches a Duel: with Silver Chalice it is past the limit and becomes coins (Discord, Dec 13: the Chalice's
+   # +600 "did not arrive" and the LP carried from an earlier duel went back down). Blood Toll spends LP in the shop,
+   # so with it the usual limit stays. Without the Chalice nothing changes (a sold Glass Shard keeps the healed LP).
+   fixed=fixed_start_lp(run)
+   if fixed is not None and ar.has(run,'chalice'):cap=min(cap,fixed)
    # Easy mode heals the boss's 2,000 LP after every won duel (mod_modes.after_duel_heal: tunable, and mod modes' own).
    base_heal=mod_modes.after_duel_heal(run,boss)
    if base_heal and ar.can_heal(run,between=True):
@@ -1462,7 +1478,7 @@ def install(g):
    _out.append(dict(kind=run['shop'][i]['kind'],id=run['shop'][i]['id'],cards=_cards))
   run['last_misprints']=_all_mis
   return _out
- for name in ['acquire_relic','load_run','save','open_pack','new_run','copy_deck','engine_deck','routes','prepare_duel','opponent_deck','rewards','finish_duel','restock','reroll_price','reroll_shop','lock_relic','banish_relic','shop_relic_pool','sell_relic','buy','buy_many','roll_misprints','unlock_text','unlock_rule','update_profile','route_choices','boss_curse_block','amount']:
+ for name in ['acquire_relic','load_run','save','open_pack','new_run','copy_deck','engine_deck','routes','prepare_duel','opponent_deck','rewards','finish_duel','restock','reroll_price','reroll_shop','lock_relic','banish_relic','shop_relic_pool','sell_relic','buy','buy_many','roll_misprints','unlock_text','unlock_rule','update_profile','route_choices','boss_curse_block','amount','fixed_start_lp']:
   setattr(g,name,locals()[name])
  g.banish_price=banish_price
  g.shackles_stock,g.destiny_stock=shackles_stock,destiny_stock  # the Tag shop tests read the bonus stock (2026-12-07)
