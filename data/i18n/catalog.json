@@ -34774,5 +34774,11 @@
   "en": "Add 1 \"Necrovalley\" to your starting hand. Your Gravekeeper's monsters gain 800 ATK/DEF. Your Field Spell cannot be destroyed.",
   "kind": "exact",
   "ctx": "relic effect (necrovalley_throne)"
+ },
+ {
+  "group": "ui",
+  "en": "{0} can still attack: monsters you control must attack, if able.",
+  "kind": "pattern",
+  "ctx": "duel phase bar notice naming the monsters that can still attack (mobile.js forcedBattleNotice), flag fc040c92d1af, 2026-12-13"
  }
 ]

@@ -35,6 +35,7 @@ here or moving the submodule.
 | `official/c73648243.lua` | Sand Moth | Special Summons itself after any destruction from the field, not only by a card effect. |
 | `official/c78637313.lua` | Call of Darkness | Stops when no card qualifies. |
 | `official/c85562745.lua` | Dark Room of Nightmare | Damage Echo's bonus damage cannot retrigger it. |
+| `official/c87880531.lua` | Diffusion Wave-Motion | Needs the "If your opponent controls a monster" condition of its text, so its 1000 LP is never paid without one (flag bd58c14a5436, 2026-12-13). |
 | `official/c93599951.lua` | Dark Spirit of the Silent | After its forced damage calculation, the negated attacker cannot attack again; a monster that attacks every opponent's monster only loses that one target (flag 2026-12-07). |
 | `official/c94585852.lua`, `goat/c504700165.lua` | Pandemonium | Counts the monster's previous controller, raises the Level event for the right group, and reports when it is checked. |
 

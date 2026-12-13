@@ -148,7 +148,11 @@ export function chainWindowAllowed(m,mode,activeChain=[],context={}){
   // flag Dec 7 (167750dc18, Tag): Jar of Greed ("Draw 1 card.") was never offered on the opponent's turn, so it could only
   // be used on your own. A Set card that just draws (Jar of Greed, Reckless Greed, Legacy of Yata-Garasu) asks in their End Phase.
   const draw=(type&4||type&2&&type&0x10000||setSpell)&&/(?:^|●\s*)draw \d+ cards?\b/i.test(text);
-  return continuousTrap||removal||draw;
+  // Spell Sanctuary (Discord, 2026-12-13: "Normal Spells don't work on the opponent's turn"): on Chain sometimes a Set
+  // Normal, Continuous, Equip or Field Spell was only offered after a summon, an attack or a chain, so Monster Reborn or
+  // Swords of Revealing Light never came up in a quiet turn. Every one now asks once more, at their End Phase.
+  const sanctuarySpell=setSpell&&!(type&0x10000);
+  return continuousTrap||removal||draw||sanctuarySpell;
  }))return true;
  return !!(timing&(Timing.SUMMON|Timing.SPSUMMON|Timing.FLIPSUMMON|Timing.ATTACK))||activeChain.length>0;
 }

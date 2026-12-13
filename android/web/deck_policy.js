@@ -551,6 +551,9 @@ export function deckPolicy(x){
     const forecast=Math.max(0,e.lp[p]-100),current=Math.max(0,atk(ra)),boosted=current+forecast,other=attacks.filter(t=>!same(t,ra)&&!t.attack_count).reduce((sum,t)=>sum+Math.max(0,atk(t)),0);
     if(!enemy.length&&!theirBack.some(t=>!face(t))&&battleDamage(boosted+other)>=e.lp[1-p])return 130;
     if(enemy.length===1&&face(enemy[0])&&(enemy[0].position&1)&&!resilient(enemy[0])&&boosted>atk(enemy[0])&&battleDamage(boosted-atk(enemy[0])+other)>=e.lp[1-p])return 130;
+    // flag Dec 13 (d8139945, watched duel): with two monsters of theirs out the boosted Ra still wins on its own by attacking
+    // the weaker Attack Position one (10100 ATK into a 1300 Bowganian with them at 8000); Ra stayed at 0 ATK instead.
+    if(enemy.length>1&&enemy.some(t=>face(t)&&(t.position&1)&&!resilient(t)&&boosted>atk(t)&&battleDamage(boosted-atk(t))>=e.lp[1-p]))return 130;
     if(current<=0&&raBoostSafe())return 110;
     // Ra's printed effect pays down to 100 LP. Outside a lethal line, only
     // take that risk when its boost creates real battle/damage value and the

@@ -2599,7 +2599,8 @@ export function smartContext(e,p,L,prompt=null){
    return best>=1000&&best>Math.min(...hand.map(handLoss))?100:-1;
   }
   if(n==='Monster Reincarnation'){
-   if(chain||e.player!==p||c.location!==L.HAND)return -1;
+   // flag Dec 13 (d8139945): a Set copy too (Anti-Spell Fragrance and Spell Sanctuary only let Set Spells be activated).
+   if(chain||e.player!==p||c.location!==L.HAND&&c.location!==L.SZONE)return -1;
    const discards=hand.filter(x=>!same(x,c)&&!exodiaPieces.has(x.code));
    if(!discards.length)return -1;
    const targets=grave.filter(x=>x.controller===p&&(data(x).type&1)&&!exodiaPieces.has(x.code)&&!hand.some(h=>name(h)===name(x)));
@@ -4560,6 +4561,13 @@ if(!effectsEnabled(p))return 0;
   // Set for three turns while Ryu Kokki grew to 2900 (Relinquished deck review, 2026-11-30).
   if(n==='Relinquished'&&field&&!face(field)&&effectsEnabled(p)&&!relinquishedEquipped(field)&&back.filter(x=>x.sequence<5).length<(e.aiModifiers?.spellTrapZones??5)&&enemy.some(x=>removalAffects(field,x,'Relinquished',{destroy:false,targeting:true})))return true;if((n==='Reaper on the Nightmare'||n==='Nightmare Horse')&&field&&face(field)&&!(field.position&1)&&enabled(field))return directAttackNow(field);if(n==='Fire Princess')return firePrincessSafe();if(n==='Cyber Raider'&&raiderHurtsOwn())return false;if(n==='Frontier Wiseman'&&wisemanHurtsOwn())return false;if(n==='Mystical Beast of Serket'&&effectsEnabled(p)&&!back.some(x=>face(x)&&name(x)==='Temple of the Kings'))return false;const ojamaParts=['Ojama Green','Ojama Yellow','Ojama Black'];if(field&&!face(field)&&ojamaParts.includes(n)&&ojamaParts.every(part=>own.some(x=>name(x)===part))&&(hand.some(x=>name(x)==='Ojama Delta Hurricane!!')||back.some(x=>name(x)==='Ojama Delta Hurricane!!')))return true;if(replayRule('clown_removal')&&n==='Crass Clown'&&effectsEnabled(p)&&field?.position===4)return enemy.length>0;
   if(!effectsEnabled(p))return false;
+  // flag Dec 13 (ca442a82590e): Tsukuyomi's flip trigger is mandatory and targets a face-up monster on the field; with
+  // nothing else face-up it turned itself face-down again (two Set Tsukuyomi flipped and re-Set each other every turn and
+  // never attacked). Flip it to turn down a face-up monster of theirs, or one of ours worth resetting; never for nothing.
+  if(n==='Tsukuyomi'&&field&&!face(field)&&field.location===L.MZONE){
+   if(enemy.some(x=>face(x)&&removalAffects(field,x,n,{destroy:false,targeting:true})))return true;
+   if(!own.some(x=>!same(x,field)&&resetValue(x)>=0))return false;
+  }
   // Dark Cat with White Tail returns 2 of their monsters (and 1 of ours): only worth flipping with 2 of theirs out; the Lua
   // does nothing with fewer (Cats deck review, 2026-12-08).
   if(field&&!face(field)&&n==='Dark Cat with White Tail')return enemy.length>=2;
@@ -4608,7 +4616,9 @@ if(!effectsEnabled(p))return 0;
   if(n==='Rafflesia Seduction')return e.player===p&&enemy.some(face);
   if(n==='Blast Sphere'||n==='Kiseitai')return false;
   if(n==='Slate Warrior')return enemy.some(x=>power(x)<1900);
-  if(n==='Shining Angel')return true;
+  // flag Dec 13 (6a11e486): only a Set Shining Angel is flipped for its own sake. Face-up, it floats from Defense Position
+  // too, so it goes to Attack only for a real attack (duel.js), not to come back to Defense the next turn.
+  if(n==='Shining Angel')return field&&face(field)?null:true;
   return null;}
  // Morphing Jar #2 (flag 2026-10-29): every monster goes back to its OWNER's Deck, and each player gets one random
  // face-down monster per monster they own that left. A stolen monster therefore refills the opponent's side,
@@ -5362,6 +5372,9 @@ if(n==='Relinquished'&&effectsEnabled(p))return -1000000;let s=-Math.max(0,(def(
   // flag Dec 7 (9fdd1f6310): turned face-down, their monster loses its counters, Equip Cards and level-up progress (LV
   // monsters): Tsukuyomi took a 2300 Skilled White Magician over the Silent Magician LV4 it would have reset.
   if(fxN==='Tsukuyomi'&&cand.controller!==p&&cand.location===L.MZONE){const live=enemy.find(x=>same(x,cand))||cand;if(!face(live))return -1000000000;return 10000+atk(live)+Object.values(live.counters||{}).reduce((a,b)=>a+Number(b||0),0)*500+(/ LV\d/.test(name(live))?1000:0)+(live.equip_cards?.length||0)*450+(same(live,e.attackCard)&&!e.inDamageStep?3000:0);}
+  // flag Dec 13 (ca442a82590e): with no monster of theirs face-up the forced target is a Tsukuyomi itself (a Spirit that
+  // stays instead of returning), never another monster of ours.
+  if(fxN==='Tsukuyomi'&&cand.location===L.MZONE&&cand.controller===p&&nm==='Tsukuyomi')return -100000000;
   if(['Book of Moon','Tsukuyomi'].includes(fxN)&&e.player===p&&cand.location===L.MZONE&&cand.controller===p){const value=resetValue(own.find(x=>same(x,cand)));return value>=0?20000+value*100:-1000000000;}
   if(fxN==='Book of Moon'&&e.player!==p)return same(cand,e.attackCard)?100000:-1000000000;
 
