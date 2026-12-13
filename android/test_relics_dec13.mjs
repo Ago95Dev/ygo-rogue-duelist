@@ -1,7 +1,7 @@
 // The user's Dec 13 fused relic (relics_dec13.py), run in the real core with the Lua passives.py writes.
 // Grandmaster's Scroll: Ninjitsu Art of Transformation starts in the hand, "Ninja" monsters you control gain 500 ATK/DEF, and
-// when a "Ninja" monster you control is destroyed by a card effect, 1 "Ninja" monster comes from the hand or GY in face-down
-// Defense Position. Recipe, price, art and translations: tools/test_relics_dec13.py.
+// when a "Ninja" monster you control is destroyed by a card effect, 1 "Ninja" monster with a different name comes from the hand
+// or GY in face-down Defense Position. Recipe, price, art and translations: tools/test_relics_dec13.py.
 //   runtime/ai/node.exe android/test_relics_dec13.mjs
 import fs from 'node:fs';import assert from 'node:assert/strict';import {execFileSync} from 'node:child_process';import {fileURLToPath} from 'node:url';
 const {MobileDuel,M,R,I,B,L}=await import('./web/duel.js');
@@ -20,8 +20,8 @@ const hooks=main=>`local m=Effect.GlobalEffect() m:SetType(EFFECT_TYPE_FIELD|EFF
 const place=(code,pos='POS_FACEUP_ATTACK')=>`local c=Duel.CreateToken(0,${code}) Duel.MoveToField(c,0,0,LOCATION_MZONE,${pos},true)`;
 const kill=code=>`local g=Duel.GetMatchingGroup(Card.IsCode,0,LOCATION_MZONE,0,nil,${code}) Duel.Destroy(g,REASON_EFFECT)`;
 // Each of your turns, at your first chance to act: your hand and monsters.
-function play(key,{main='',turns=3}){
- e.start(deck,Array(40).fill(KURIBOH),8000,8000,5,5,[],[],hooks(main)+'\n'+scripts[key]);
+function play(key,{main='',turns=3,cards=deck}){
+ e.start(cards,Array(40).fill(KURIBOH),8000,8000,5,5,[],[],hooks(main)+'\n'+scripts[key]);
  const seen={};let picks=0;
  for(let i=0;i<4000&&e.pending&&!e.finished&&e.turn<=turns;i++){
   const m=e.pending;
@@ -51,11 +51,15 @@ assert.deepEqual([at(3,KURIBOH).attack,play('',{turns:3,main:`if t==1 then ${pla
 r=play(KEY,{turns:3,main:`if t==1 then ${place(ARMED)} ${kill(ARMED)} end`});
 let field=r.seen[3].field;
 assert.equal(field.length,1,'one Ninja comes back');
-assert.ok([ARMED,STRIKE,YAE].includes(field[0].code)&&field[0].position===8,'it is a Ninja in face-down Defense Position: '+JSON.stringify(field));
+assert.ok([STRIKE,YAE].includes(field[0].code)&&field[0].position===8,'it is a Ninja with another name in face-down Defense Position: '+JSON.stringify(field));
 assert.ok(r.picks>=1,'the player picks which Ninja');
+// 3b. Only Armed Ninjas to choose from (the destroyed one in the GY, no Ninja in hand): nothing comes back; the second Armed
+// Ninja on the field stays alone.
+r=play(KEY,{turns:3,cards:[ART,...Array(39).fill(KURIBOH)],main:`if t==1 then ${place(ARMED)} ${place(ARMED)} local g=Duel.GetMatchingGroup(Card.IsCode,0,LOCATION_MZONE,0,nil,${ARMED}) Duel.Destroy(g:GetFirst(),REASON_EFFECT) end`});
+assert.deepEqual(r.seen[3].field.map(c=>c.code),[ARMED],'no Ninja with a different name: nothing is summoned');
 // 4. A destroyed non-Ninja, a Ninja sent to the GY without being destroyed, and no relic: nothing comes back.
 for(const [key,main,why] of [[KEY,`if t==1 then ${place(KURIBOH)} ${kill(KURIBOH)} end`,'a destroyed Kuriboh'],
  [KEY,`if t==1 then ${place(ARMED)} local g=Duel.GetMatchingGroup(Card.IsCode,0,LOCATION_MZONE,0,nil,${ARMED}) Duel.SendtoGrave(g,REASON_EFFECT) end`,'a Ninja sent to the GY, not destroyed'],
  ['',`if t==1 then ${place(ARMED)} ${kill(ARMED)} end`,'no relic']])
  assert.equal(play(key,{turns:3,main}).seen[3].field.length,0,why+': nothing is summoned');
-console.log("PASS Grandmaster's Scroll in the real core: starting Transformation, Ninja +500 ATK/DEF, face-down Ninja after an effect destruction");
+console.log("PASS Grandmaster's Scroll in the real core: starting Transformation, Ninja +500 ATK/DEF, face-down Ninja with a different name after an effect destruction");

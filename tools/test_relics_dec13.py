@@ -22,7 +22,7 @@ for key,pieces in NEW.items():
  ok(rf.effect('fused_'+key),key)
  text=ARTIFACTS[key][2]
  ok(not any(ARTIFACTS[p][0] in text for p in pieces),'the text names a piece (recipes are secret)')
- ok('Ninjitsu Art of Transformation' in text and '500 ATK/DEF' in text and 'face-down Defense Position' in text,text)
+ ok('Ninjitsu Art of Transformation' in text and '500 ATK/DEF' in text and 'with a different name from your hand or GY in face-down Defense Position' in text,text)
 ok(g.BY_NAME['Ninjitsu Art of Transformation']['id']==d.TRANSFORMATION,'Transformation id')
 ok(ar.FUSED_STOCK.get('grandmasters_scroll')=='ninja_scroll','Ninja Scroll card weighting kept')
 

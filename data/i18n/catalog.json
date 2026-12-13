@@ -34759,7 +34759,7 @@
  },
  {
   "group": "relic",
-  "en": "Add 1 \"Ninjitsu Art of Transformation\" to your starting hand. \"Ninja\" monsters you control gain 500 ATK/DEF. If a \"Ninja\" monster you control is destroyed by a card effect: Special Summon 1 \"Ninja\" monster from your hand or GY in face-down Defense Position.",
+  "en": "Add 1 \"Ninjitsu Art of Transformation\" to your starting hand. \"Ninja\" monsters you control gain 500 ATK/DEF. If a \"Ninja\" monster you control is destroyed by a card effect: Special Summon 1 \"Ninja\" monster with a different name from your hand or GY in face-down Defense Position.",
   "kind": "exact",
   "ctx": "relic effect (grandmasters_scroll)"
  }
