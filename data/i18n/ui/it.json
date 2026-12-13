@@ -6654,5 +6654,6 @@
  "You win on LP at the turn limit.": "Vinci ai LP al limite di turni.",
  "Playing the CPU matches… {0} left": "Incontri della CPU in corso… ne mancano {0}",
  "Quit this tournament? Its bracket will be lost.": "Abbandonare questo torneo? Il suo tabellone andrà perso.",
- "The duels could not start.": "Non è stato possibile avviare i duelli."
+ "The duels could not start.": "Non è stato possibile avviare i duelli.",
+ "When acquired, add each \"Destiny Board\" and \"Spirit Message\" card your card pool is missing to your card pool. At the start of each Duel, add 1 \"Destiny Board\" from your Deck to your hand. \"Destiny Board\" and \"Spirit Message\" cards you control cannot be targeted by card effects.": "Quando viene ottenuta, aggiungi alla tua riserva di carte ogni carta \"Tavola del Destino\" e \"Messaggio dello Spirito\" che le manca. All'inizio di ogni Duello, aggiungi 1 \"Tavola del Destino\" dal tuo Deck alla tua mano. Le carte \"Tavola del Destino\" e \"Messaggio dello Spirito\" che controlli non possono essere scelte come bersaglio dagli effetti delle carte."
 }

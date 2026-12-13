@@ -6712,5 +6712,6 @@
  "You win on LP at the turn limit.": "턴 제한에서 LP가 더 많아 당신의 승리.",
  "Playing the CPU matches… {0} left": "CPU 매치 진행 중… {0}개 남음",
  "Quit this tournament? Its bracket will be lost.": "이 토너먼트를 그만둘까요? 대진표가 사라집니다.",
- "The duels could not start.": "듀얼을 시작할 수 없습니다."
+ "The duels could not start.": "듀얼을 시작할 수 없습니다.",
+ "When acquired, add each \"Destiny Board\" and \"Spirit Message\" card your card pool is missing to your card pool. At the start of each Duel, add 1 \"Destiny Board\" from your Deck to your hand. \"Destiny Board\" and \"Spirit Message\" cards you control cannot be targeted by card effects.": "이 유물을 얻었을 때, 자신의 카드 풀에 없는 \"위저 보드\" 및 \"죽음의 메시지\" 카드를 전부 자신의 카드 풀에 넣는다. 각 듀얼 개시시에, 덱에서 \"위저 보드\" 1장을 패에 넣는다. 자신 필드의 \"위저 보드\" 및 \"죽음의 메시지\" 카드는 카드의 효과의 대상이 되지 않는다."
 }

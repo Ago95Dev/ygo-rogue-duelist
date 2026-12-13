@@ -6712,5 +6712,6 @@
  "You win on LP at the turn limit.": "到达回合上限，你以基本分获胜。",
  "Playing the CPU matches… {0} left": "CPU 比赛进行中… 还剩 {0} 场",
  "Quit this tournament? Its bracket will be lost.": "退出这场锦标赛？对阵表将会丢失。",
- "The duels could not start.": "无法开始决斗。"
+ "The duels could not start.": "无法开始决斗。",
+ "When acquired, add each \"Destiny Board\" and \"Spirit Message\" card your card pool is missing to your card pool. At the start of each Duel, add 1 \"Destiny Board\" from your Deck to your hand. \"Destiny Board\" and \"Spirit Message\" cards you control cannot be targeted by card effects.": "获得这个遗物时，把自己的卡池中缺少的「通灵盘」以及「死之信息」卡全部加入自己的卡池。每场决斗开始时，从卡组把1张「通灵盘」加入手卡。自己场上的「通灵盘」以及「死之信息」卡不会成为卡的效果的对象。"
 }

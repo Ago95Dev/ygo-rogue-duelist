@@ -68,8 +68,10 @@ FUSED=[
  ('toon_kingdom','Toon Kingdom','At the start of each Duel, place 1 "Toon World" from your Deck face-up in your Spell & Trap Zone. "Toon World" you control cannot be destroyed by card effects. Toon monsters you control gain 500 ATK and can attack the turn they are Summoned.','Toon Dark Magician',('toon_world','toon_premiere')),
  # The user's design (2026-11-23): all three Sphinx relics. Its Summon replaces Bond of Egypt's search.
  ('chimera_sphinx','Chimera Sphinx','At the start of each Duel, place 1 "Pyramid of Light" face-up in your Spell & Trap Zone. "Pyramid of Light" you control cannot be destroyed by card effects. If you Normal or Tribute Summon a "Sphinx" monster: Special Summon 1 "Sphinx" monster, or 1 monster that mentions "Sphinx" in its text, from your Deck, ignoring its Summoning conditions. "Sphinx" monsters in your hand become Level 4.','Theinen the Great Sphinx',('pyramid_of_lightning','bond_of_egypt','shadow_of_anubis')),
- # The user's design (2026-11-24, after CITYDRIVER on Discord): both Destiny Board relics.
- ('final_message','Final Message','At the start of each Duel, add 1 "Destiny Board" from your Deck to your hand. "Destiny Board" and "Spirit Message" cards you control cannot be targeted by card effects.','Spirit Message "L"',('destiny_hourglass','sealed_fate')),
+ # The user's design (2026-11-24, after CITYDRIVER on Discord): both Destiny Board relics. When made, it adds the
+ # missing Destiny Board pieces at once (dev on Discord, Dec 13: "I'll make it give you the full set on fusion
+ # instead"), campaign_expansion.fusion_cards.
+ ('final_message','Final Message','When acquired, add each "Destiny Board" and "Spirit Message" card your card pool is missing to your card pool. At the start of each Duel, add 1 "Destiny Board" from your Deck to your hand. "Destiny Board" and "Spirit Message" cards you control cannot be targeted by card effects.','Spirit Message "L"',('destiny_hourglass','sealed_fate')),
  # The user's design (2026-11-23): the three Insect relics. Perfectly Ultimate Great Moth art is mine.
  ('insect_swarm','Insect Swarm','Insect monsters you control gain 800 ATK/DEF. Once per turn, during your Standby Phase, if you control a face-up Insect monster: Special Summon 1 "Moth Token" whose ATK/DEF are equal to the combined ATK/DEF of all face-up Insect monsters you control.','Perfectly Ultimate Great Moth',('hive','chitin_carapace','moth_brood')),
  # The user's design (2026-11-24, Discord thread "Plant support"): the three Plant relics. Tytannial art is mine.

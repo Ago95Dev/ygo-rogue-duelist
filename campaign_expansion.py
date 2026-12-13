@@ -1332,6 +1332,15 @@ def install(g):
  def team_held(run):
   """Card names every player's card pool holds: the run's alone, or in Tag both players' (relic_affinity.team)."""
   return set.intersection(*({g.BY_ID[cid]['name'] for cid in r.get('pool',[]) if cid in g.BY_ID} for r in relic_affinity.team(run)))
+ DESTINY_ORDER=('Destiny Board','Spirit Message "I"','Spirit Message "N"','Spirit Message "A"','Spirit Message "L"')
+ def fusion_cards(run,fused,obtained=()):
+  """Cards a fusion made just now adds to the card pool. Final Message (dev on Discord, Dec 13: "I'll make it give you the
+  full set on fusion instead"): every Destiny Board piece the card pool (and this purchase) does not hold yet. Not for
+  decks the player does not build from the card pool, or a randomized run's own cards, as the bonus-stock relics' card."""
+  if not any(f.get('relic')=='final_message' for f in fused or []):return []
+  if copies_deck(run) or CHARACTERS[run['character']].get('engine_deck') or random_cards.has_pool(run):return []
+  held={g.BY_ID[cid]['name'] for cid in list(run.get('pool',[]))+list(obtained) if cid in g.BY_ID}
+  return [g.BY_NAME[n]['id'] for n in DESTINY_ORDER if n not in held and n in g.BY_NAME and unlocks.card_allowed(g.BY_NAME[n])]
  def destiny_stock(run,cards,team=False):
   # Destiny Hourglass (user, 2026-11-24): the Destiny Board and Spirit Message pieces the card pool does not hold yet; with
   # all five, its whole pool (Final Countdown too). In the Tag shop (team=True) a piece is missing while either player lacks
@@ -1361,7 +1370,9 @@ def install(g):
    if cards:obtained.append(rng.choices(cards,weights=[card_rarity.weight(c['id']) for c in cards],k=1)[0]['id'])
   if key=='stamp':run['stamped_singles']=0
   if key=='ankh' and ar.can_heal(run,between=True):run['lp']=run['lp']+2000
-  if any(f['relic']=='grand_bazaar' for f in relic_fusions.fuse(run)):ensure_shop_packs(run,rng)
+  _fused=relic_fusions.fuse(run)
+  if any(f['relic']=='grand_bazaar' for f in _fused):ensure_shop_packs(run,rng)
+  obtained+=fusion_cards(run,_fused,obtained)
   # A new discount relic, or a fusion that changes the total discount, reprices the unsold stock.
   if _price_mod()!=_pre_mod:
    _new_mod=_price_mod();_old_mod=_pre_mod
@@ -1478,7 +1489,7 @@ def install(g):
    _out.append(dict(kind=run['shop'][i]['kind'],id=run['shop'][i]['id'],cards=_cards))
   run['last_misprints']=_all_mis
   return _out
- for name in ['acquire_relic','load_run','save','open_pack','new_run','copy_deck','engine_deck','routes','prepare_duel','opponent_deck','rewards','finish_duel','restock','reroll_price','reroll_shop','lock_relic','banish_relic','shop_relic_pool','sell_relic','buy','buy_many','roll_misprints','unlock_text','unlock_rule','update_profile','route_choices','boss_curse_block','amount','fixed_start_lp']:
+ for name in ['acquire_relic','load_run','save','open_pack','new_run','copy_deck','engine_deck','routes','prepare_duel','opponent_deck','rewards','finish_duel','restock','reroll_price','reroll_shop','lock_relic','banish_relic','shop_relic_pool','sell_relic','buy','buy_many','roll_misprints','unlock_text','unlock_rule','update_profile','route_choices','boss_curse_block','amount','fixed_start_lp','fusion_cards']:
   setattr(g,name,locals()[name])
  g.banish_price=banish_price
  g.shackles_stock,g.destiny_stock=shackles_stock,destiny_stock  # the Tag shop tests read the bonus stock (2026-12-07)

@@ -6623,5 +6623,6 @@
  "You win on LP at the turn limit.": "Du gewinnst am Spielzuglimit nach LP.",
  "Playing the CPU matches… {0} left": "CPU-Matches werden gespielt… noch {0}",
  "Quit this tournament? Its bracket will be lost.": "Dieses Turnier verlassen? Sein Turnierbaum geht verloren.",
- "The duels could not start.": "Die Duelle konnten nicht starten."
+ "The duels could not start.": "Die Duelle konnten nicht starten.",
+ "When acquired, add each \"Destiny Board\" and \"Spirit Message\" card your card pool is missing to your card pool. At the start of each Duel, add 1 \"Destiny Board\" from your Deck to your hand. \"Destiny Board\" and \"Spirit Message\" cards you control cannot be targeted by card effects.": "Wenn dieses Relikt erworben wird: Füge deinem Kartenvorrat jede „Schicksalstafel“- und „Geisternachricht“-Karte hinzu, die ihm noch fehlt. Zu Beginn jedes Duells: Füge deiner Hand 1 „Schicksalstafel“ von deinem Deck hinzu. „Schicksalstafel“- und „Geisternachricht“-Karten, die du kontrollierst, können nicht als Ziel von Karteneffekten gewählt werden."
 }

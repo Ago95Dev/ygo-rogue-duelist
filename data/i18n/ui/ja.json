@@ -6710,5 +6710,6 @@
  "You win on LP at the turn limit.": "ターン制限でLPが多く、あなたの勝ち。",
  "Playing the CPU matches… {0} left": "CPUの試合を進行中… 残り{0}",
  "Quit this tournament? Its bracket will be lost.": "このトーナメントをやめますか？トーナメント表は失われます。",
- "The duels could not start.": "デュエルを開始できませんでした。"
+ "The duels could not start.": "デュエルを開始できませんでした。",
+ "When acquired, add each \"Destiny Board\" and \"Spirit Message\" card your card pool is missing to your card pool. At the start of each Duel, add 1 \"Destiny Board\" from your Deck to your hand. \"Destiny Board\" and \"Spirit Message\" cards you control cannot be targeted by card effects.": "入手時、自分のカードプールにない「ウィジャ盤」及び「死のメッセージ」カードを全て自分のカードプールに加える。各デュエルの開始時に、デッキから「ウィジャ盤」1枚を手札に加える。自分フィールドの「ウィジャ盤」及び「死のメッセージ」カードはカードの効果の対象にならない。"
 }

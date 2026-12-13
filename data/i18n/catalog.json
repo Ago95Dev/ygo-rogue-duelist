@@ -34738,5 +34738,11 @@
   "en": "The duels could not start.",
   "kind": "exact",
   "ctx": "Shadow Betting minigame: duel engine failed to start (2026-12-13)"
+ },
+ {
+  "group": "relic",
+  "en": "When acquired, add each \"Destiny Board\" and \"Spirit Message\" card your card pool is missing to your card pool. At the start of each Duel, add 1 \"Destiny Board\" from your Deck to your hand. \"Destiny Board\" and \"Spirit Message\" cards you control cannot be targeted by card effects.",
+  "kind": "exact",
+  "ctx": "relic effect (final_message)"
  }
 ]

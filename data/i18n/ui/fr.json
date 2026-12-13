@@ -6657,5 +6657,6 @@
  "You win on LP at the turn limit.": "Tu gagnes aux LP à la limite de tours.",
  "Playing the CPU matches… {0} left": "Matchs de la CPU en cours… encore {0}",
  "Quit this tournament? Its bracket will be lost.": "Quitter ce tournoi ? Son tableau sera perdu.",
- "The duels could not start.": "Les duels n'ont pas pu démarrer."
+ "The duels could not start.": "Les duels n'ont pas pu démarrer.",
+ "When acquired, add each \"Destiny Board\" and \"Spirit Message\" card your card pool is missing to your card pool. At the start of each Duel, add 1 \"Destiny Board\" from your Deck to your hand. \"Destiny Board\" and \"Spirit Message\" cards you control cannot be targeted by card effects.": "Lorsque cette relique est obtenue: ajoutez à votre réserve de cartes chaque carte \"Tableau de la Destinée\" et \"Message Spirituel\" qui en est absente. Au début de chaque Duel, ajoutez 1 \"Tableau de la Destinée\" depuis votre Deck à votre main. Les cartes \"Tableau de la Destinée\" et \"Message Spirituel\" que vous contrôlez ne peuvent pas être ciblées par des effets de carte."
 }
