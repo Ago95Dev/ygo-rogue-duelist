@@ -5288,3 +5288,54 @@ button.t-face:hover{border-color:#bcdff6;transform:scale(1.06)}
 .credits>p.muted{margin-top:12px}
 .credits>h2{margin:0 0 8px;font-size:1.5em;line-height:1.2;color:#fff}
 .credits>p:first-of-type{margin-top:0}
+/* Near-square portrait screens (open foldables, Discord Dec 13: 2256x2504): the field filled the screen and the hand
+   row stayed 100px, so hand cards were tiny. From 4:5 up to square the hand row grows with the screen width (14vw, up to
+   180px) and the field gives up that height. Phones (narrower) and landscape screens keep their layout. */
+@media(orientation:portrait) and (min-aspect-ratio:4/5){
+ .duel-main{grid-template-rows:28px minmax(0,1fr) clamp(100px,14vw,180px)}
+}
+/* A large UI Scale on a small screen (Discord Dec 13, Omni Banishment): the duel prompts shrank until their header and
+   cards were gone, the confirm and decline buttons wrapped onto two rows, and the Chain button could sit on the decline
+   cross (mobile.js syncModalChain). A short landscape duel area lets the window cover the space it kept free below
+   (portrait keeps it for Log and Options), one row of cards stays (the window scrolls to it) and ✓ and ✕ sit side by
+   side; at ordinary sizes the first value of each max() wins. */
+.duel .duel-main .selection-dialog{max-height:max(calc(88% - 8px),min(88%,240px))}
+@media(orientation:portrait){.duel .duel-main .selection-dialog{max-height:calc(100% - 50px)}}
+@media(orientation:landscape) and (max-height:500px){.duel .duel-main .selection-dialog{max-height:max(calc(100% - 50px),min(98%,240px))}}
+.duel .selection-dialog>.selection-actions>button:is(.duel-confirm,.duel-cancel){max-width:calc(50% - 4px)}
+.duel .selection-dialog>.prompt>.cardgrid{min-height:64px}
+/* The row around ✓ and ✕ spans the window: taps on its empty part reach what lies under it (Log and Options on
+   a phone in landscape), as in field selections. */
+.duel .selection-dialog>.selection-actions{pointer-events:none}.duel .selection-dialog>.selection-actions>button{pointer-events:auto}
+/* A field selection grows up from the foot of the field; when it would be taller than the duel area its panel scrolls
+   (heading first) instead of the heading going up under the LP bar. */
+.duel .field-selection{max-height:calc(100% - 4px)}.duel .field-selection>.field-selection-panel{flex:0 1 auto;min-height:0;overflow-y:auto}
+/* Prompts without a selection (Activate effect?, Confirm effect): their ✓ and ✕ stay at the foot of the window while
+   the rest scrolls. */
+.duel .duel-main>.prompt>.choices:has(>:is(.duel-confirm,.duel-cancel)){position:sticky;bottom:-12px;margin-bottom:-12px;padding-bottom:12px;background:#132d39}
+/* The duel area measures itself (in zoomed pixels, so UI Scale counts); when it is shorter than 300px the prompt header
+   is compact (the relic name without its "Relic effect" label), View field sits beside the heading, ✓ and ✕ sit
+   close together in the middle and a prompt without a selection moves up and grows. The Chain button keeps off them in
+   mobile.js (syncModalChain). */
+.duel:not(.cpu-watch)>.duel-main{container:duel-area/size}
+@container duel-area (max-height:300px){
+ .duel :is(.selection-dialog>.selection-actions,.field-selection>.selection-actions,.duel-main>.prompt>.choices)>button:is(.duel-confirm,.duel-cancel){flex:0 0 56px;min-width:0}
+ .duel .duel-main>.prompt>.choices:has(>.duel-cancel){justify-content:center}
+ .duel .duel-main>.prompt{top:4%;max-height:92%}
+ .prompt>.view-field-button{flex:none;min-height:0;padding:2px 8px;font-size:11px}
+ .selection-dialog>.prompt{padding:5px;gap:3px}
+ .selection-dialog>.prompt:not(:has(>.prompt-card))>.view-field-button{position:absolute;top:5px;right:5px;z-index:1}
+ .selection-dialog>.prompt:not(:has(>.prompt-card,>.prompt-relic))>h3{padding-right:80px}
+ :is(.prompt,.field-selection-panel) .prompt-relic{margin:0}:is(.prompt,.field-selection-panel) .prompt-relic img{width:20px;height:20px}
+ :is(.prompt,.field-selection-panel) .prompt-relic small{display:none}
+ /* Portrait: a selection window also covers the LP bar and the strip kept for Log and Options, with ✓ and ✕ at the left,
+    clear of them; a field selection also reaches over the LP bar, so its heading stays in view above its scrolling
+    cards; a prompt without a selection stops above Log and Options. */
+ @media(orientation:portrait){
+  .duel .duel-main .selection-dialog{top:-28px;max-height:calc(100% + 28px)}
+  .duel .duel-main .field-selection:not(.field-hint){top:-28px;max-height:none;justify-content:flex-end;gap:3px}
+  .duel :is(.selection-dialog,.field-selection)>.selection-actions{justify-content:flex-start}
+  .duel .duel-main :is(.selection-dialog>.selection-actions,.field-selection>.selection-actions,.duel-main>.prompt>.choices)>button:is(.duel-confirm,.duel-cancel){flex-basis:44px}
+  .duel .duel-main>.prompt{max-height:calc(96% - 54px)}
+ }
+}

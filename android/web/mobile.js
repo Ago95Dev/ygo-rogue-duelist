@@ -764,15 +764,25 @@ function syncModalChain(){
  if(span&&span.textContent!==label)span.textContent=label;
 
  // When the button would cover a duel prompt's choices (phone portrait), it moves just below the prompt, kept off Options.
- let top=r.top;const prompt=[...app.querySelectorAll('.duel .prompt')].find(p=>p.checkVisibility());
- const hits=(a,t,h)=>a.left<r.right&&a.right>r.left&&a.top<t+h&&a.bottom>t;
- if(prompt&&[...prompt.querySelectorAll('button,input,[data-target],[data-response]')].some(el=>hits(pageRect(el),r.top,r.height))){
-  const optionsEl=app.querySelector('[data-do="duel-options"]'),p=pageRect(prompt),options=optionsEl&&pageRect(optionsEl);top=p.bottom+4;
-  if(options&&hits(options,top,r.height))top=Math.max(p.bottom,options.top-4-r.height);
-  top=Math.min(top,pageHeight()-r.height);
+ // A selection window's ✓ and ✕ sit under its prompt (Discord Dec 13: with a large UI Scale the button covered Omni
+ // Banishment's ✕). The button tries below the prompt, then below the whole window, and takes the first place clear of
+ // the window's controls and of Log and Options; with neither it is hidden until the prompt is answered. Field selections
+ // (cards chosen on or off the field) count as prompts too.
+ let top=r.top,covers=false;const prompt=[...app.querySelectorAll('.duel .prompt,.duel .field-selection:not(.field-hint)')].find(p=>p.checkVisibility()),box=prompt?.closest('.selection-dialog')||prompt;
+ const hits=(a,t,h)=>a.bottom>a.top&&a.left<r.right&&a.right>r.left&&a.top<t+h&&a.bottom>t,controls=box?[...box.querySelectorAll('button,input,[data-target],[data-response]')]:[];
+ // Only the part of a control that shows: cards scrolled out of the prompt's card grid do not count.
+ const shown=el=>{let a=pageRect(el);for(const c of [el.parentElement?.closest('.cardgrid'),el.closest('.prompt')])if(c){const b=pageRect(c);a={left:Math.max(a.left,b.left),right:Math.min(a.right,b.right),top:Math.max(a.top,b.top),bottom:Math.min(a.bottom,b.bottom)}}return a};
+ if(controls.some(el=>hits(shown(el),r.top,r.height))){
+  // Only the middle of Log and Options counts: the button may overlap their edge as long as they stay tappable.
+  const inner=a=>{const x=(a.left+a.right)/2,y=(a.top+a.bottom)/2;return {left:x-8,right:x+8,top:y-8,bottom:y+8}};
+  const optionsEl=app.querySelector('[data-do="duel-options"]'),options=optionsEl&&inner(pageRect(optionsEl)),tools=[...app.querySelectorAll('.duel-tools button')].filter(b=>b!==original&&b.checkVisibility()).map(b=>inner(pageRect(b)));
+  const below=p=>{let t=p.bottom+4;if(options&&hits(options,t,r.height))t=Math.max(p.bottom,options.top-4-r.height);return Math.min(t,pageHeight()-r.height)};
+  const clear=t=>!controls.some(el=>hits(shown(el),t,r.height))&&!tools.some(b=>hits(b,t,r.height));
+  const place=[...new Set([prompt,box])].map(el=>below(pageRect(el))).find(clear);
+  if(place===undefined)covers=true;else top=place;
  }
 
- const styles={position:'fixed',left:r.left+'px',top:top+'px',width:r.width+'px',height:r.height+'px',margin:'0px',zIndex:'1000',visibility:'visible'};
+ const styles={position:'fixed',left:r.left+'px',top:top+'px',width:r.width+'px',height:r.height+'px',margin:'0px',zIndex:'1000',visibility:covers?'hidden':'visible'};
 
  for(const [name,value] of Object.entries(styles))if(copy.style[name]!==value)copy.style[name]=value;
 
