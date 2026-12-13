@@ -12,6 +12,32 @@ import {inspectMod} from './mod-format.js';
 import {getModInfo,installMod} from './mod-store.js';
 
 const SEEN='ygo-mods-folder-v1',BASE64_BYTES=64*1024*1024;
+// ZIPs whose mod was removed in the Mods window, by name: {name: mark} (Dec 13). The marks of SEEN are forgotten when a
+// ZIP is not listed, so a folder listed empty once (a chosen folder the app lost access to, a ZIP moved out and back)
+// installed every removed mod again at the next start ("removed it 1000 times and it still shows", Discord, Dec 13).
+// These stay until a ZIP of that name with another mark (a new version) is put there. IDS: {name: mod id} of each ZIP
+// read, so a mod installed from the folder before it remembered its ZIP (mod-store.js "from") still finds it.
+const REMOVED='ygo-mods-folder-removed-v1',IDS='ygo-mods-folder-ids-v1';
+const readMarks=key=>{try{const v=JSON.parse(localStorage.getItem(key)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch{return {}}};
+const writeMarks=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value))}catch{}};
+const markOf=value=>String(value||'').replace(/^trying \d+ /,'');
+// A mod whose stored files the device lost (mod-loader.js storedFilesReadable, Dec 13): its ZIP is installed again at
+// the next start, even though the same version is installed. Returns whether the folder still has a ZIP for it.
+const AGAIN='ygo-mods-folder-again-v1';
+export function installAgain(mod){
+ const name=mod?.from?String(mod.from):'';if(!name)return false;
+ const seen=readMarks(SEEN);if(!seen[name])return false;
+ delete seen[name];writeMarks(SEEN,seen);const again=readMarks(AGAIN);again[name]=1;writeMarks(AGAIN,again);return true;
+}
+// Remove in the Mods window (mod-manager.js): the ZIPs the mod came from stay out of the game while they are unchanged,
+// also when an install from the folder was still running (it checks again before it saves).
+export function keepRemoved(mod){
+ if(!mod)return;
+ const seen=readMarks(SEEN),ids=readMarks(IDS),removed=readMarks(REMOVED),id=String(mod.id??mod.manifest?.id??'');
+ const names=new Set([...(mod.from?[String(mod.from)]:[]),...Object.keys(ids).filter(name=>id&&String(ids[name])===id)]);
+ let changed=false;for(const name of names){const mark=markOf(seen[name]);if(mark){removed[name]=mark;changed=true}}
+ if(changed)writeMarks(REMOVED,removed);
+}
 
 // Android's picker answers later, through this callback (MainActivity onActivityResult): {path} or null.
 let androidPick=null;
@@ -68,7 +94,10 @@ export async function syncModsFolder({onProgress=null}={}){
  save();
  for(const file of files){
   const name=String(file.name),bytes=Number(file.size)||0,mark=`${bytes}:${Number(file.modified)||0}`;
-  if(seen[name]===mark)continue;
+  // Removed in the Mods window: stays out while unchanged; a changed ZIP (a new version) installs again.
+  const removed=readMarks(REMOVED);
+  if(name in removed){if(removed[name]===mark){if(seen[name]!==mark){seen[name]=mark;save()}continue}delete removed[name];writeMarks(REMOVED,removed)}
+  if(seen[name]===mark&&!readMarks(AGAIN)[name])continue;
   const tries=String(seen[name]||'').startsWith(`trying `)&&String(seen[name]).endsWith(` ${mark}`)?Number(String(seen[name]).split(' ')[1])||1:0;
   if(tries>=2){seen[name]=mark;save();out.problems.push(`Mods folder: ${name} stopped the game twice while it was installed, so it was skipped. Install it with "Install a mod…" in the Mods window.`);continue}
   seen[name]=`trying ${tries+1} ${mark}`;save();
@@ -80,9 +109,13 @@ export async function syncModsFolder({onProgress=null}={}){
    if(b.stream)zip=await b.stream(name);
    else{const text=await b.read(name);if(!text)throw Error('it could not be read.');zip=bytesOf(text)}
    const files=await readZip(zip),info=await inspectMod(files);
+   {const ids=readMarks(IDS);ids[name]=info.manifest.id;writeMarks(IDS,ids)}
    const old=await getModInfo(info.manifest.id);
-   // The same version already installed (from the Mods window): nothing to do.
-   if(!(old&&old.hash===info.hash)){await installMod({files,...info},{from:name});out.installed.push(info.code.length?`${info.manifest.name} (has code: open Mods to trust it)`:info.manifest.name)}
+   // Removed in the Mods window while this ZIP was read (a large one goes on after the game has started): not saved.
+   if(readMarks(REMOVED)[name]===mark){seen[name]=mark;save();continue}
+   // The same version already installed (from the Mods window): nothing to do, unless its stored files were lost.
+   const again=readMarks(AGAIN);
+   if(!(old&&old.hash===info.hash)||again[name]){delete again[name];writeMarks(AGAIN,again);await installMod({files,...info},{from:name});out.installed.push(info.code.length?`${info.manifest.name} (has code: open Mods to trust it)`:info.manifest.name)}
   }catch(error){out.problems.push(`Mods folder: ${name} was not installed: ${error?.message||error}`)}
   seen[name]=mark;save();
  }

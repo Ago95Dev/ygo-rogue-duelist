@@ -6,7 +6,7 @@ import {inspectMod,describeMod,modIcon} from './mod-format.js';
 import {listMods,installMod,updateMod,deleteMod,moveMod,getMod,getModInfo} from './mod-store.js';
 import {modsInfo,usesOwnSave} from './mod-loader.js';
 import {optionsMarkup,readOptionInputs} from './mod-options.js';
-import {canOpenModsFolder,openModsFolder,canChooseModsFolder,chooseModsFolder,resetModsFolder,modsFolderInfo,syncModsFolder} from './mod-folder.js';
+import {canOpenModsFolder,openModsFolder,canChooseModsFolder,chooseModsFolder,resetModsFolder,modsFolderInfo,syncModsFolder,keepRemoved} from './mod-folder.js';
 import {updateRowMarkup,updateNotesMarkup,downloadUpdate,checkModUpdates,setAutoUpdate,updateInstalled} from './mod-updates.js';
 import {listBackups,requestRestore,backupsMarkup} from './mod-save-backup.js';
 import {downloadFromLink,checkLink,linkRowMarkup} from './mod-link.js';
@@ -57,7 +57,7 @@ export async function openModManager(game){ui=game;await render()}
 
 async function render(){
  freeIcons();
- const info=modsInfo(),mods=await listMods().catch(error=>{ui.toast(error.message);return []});
+ const info=modsInfo(),mods=await listMods({repair:true}).catch(error=>{ui.toast(error.message);return []});
  const loaded=new Set(info.mods.map(m=>m.id));
  const folderInfo=canChooseModsFolder()?await modsFolderInfo():null;   // a chosen folder adds "Default mods folder"
  const notes=[];
@@ -196,8 +196,15 @@ document.addEventListener('click',async e=>{
   if(act==='options'){const mod=await getModInfo(id);if(!mod)return;freeIcons();ui.dialog(`${mod.manifest.name}: options`,`<div class="mod-manager">${optionsMarkup(mod,esc)}<div class="mod-actions">${button('Save','options-save',id)}${button('Back','back')}</div></div>`);return}
   if(act==='options-save'){const mod=await getModInfo(id);if(!mod)return;await updateMod(id,{options:readOptionInputs(el.closest('.mod-manager')||document,mod)});changed=true;ui.toast('Options saved. Restart the game to use them.');await render();return}
   // Asked in the game's own window: native confirm() is blocked in some WebViews and browsers.
-  if(act==='remove'){const mod=await getModInfo(id);if(!mod)return;freeIcons();ui.dialog('Remove mod',`<div class="mod-manager"><p class="mod-head">${icon(null,mod.manifest,mod.icon)}<span>Remove <b>${esc(mod.manifest.name)}</b> v${esc(mod.manifest.version)}?</span></p>${mod.from?`<p class="muted">It came from ${esc(mod.from)} in the mods folder. It stays removed while that ZIP is unchanged; delete the ZIP there too if you no longer want it.</p>`:''}<div class="actions">${button('Remove','remove-confirm',mod.id,'danger')}${button('Cancel','back')}</div></div>`);return}
-  if(act==='remove-confirm'){const mod=await getModInfo(id);if(mod?.size>LARGE)busy('Remove mod',`Removing ${mod.manifest.name}…`);await deleteMod(id);changed=true;await render();return}
+  // Mods that need it are named (Dec 13): they stay installed, and the start says they miss it (mod-format.js loadOrder).
+  if(act==='remove'){const mod=await getModInfo(id);if(!mod){ui.toast('This mod is no longer installed.');await render();return}
+   const needers=(await listMods().catch(()=>[])).filter(m=>m.id!==mod.id&&(m.manifest.requires||[]).includes(String(mod.id))).map(m=>m.manifest.name);
+   freeIcons();ui.dialog('Remove mod',`<div class="mod-manager"><p class="mod-head">${icon(null,mod.manifest,mod.icon)}<span>Remove <b>${esc(mod.manifest.name)}</b> v${esc(mod.manifest.version)}?</span></p>${needers.length?`<p class="muted">${esc(needers.join(', '))} ${needers.length>1?'need':'needs'} it and will not load without it.</p>`:''}${mod.from?`<p class="muted">It came from ${esc(mod.from)} in the mods folder. It stays removed while that ZIP is unchanged; delete the ZIP there too if you no longer want it.</p>`:''}<div class="actions">${button('Remove','remove-confirm',mod.id,'danger')}${button('Cancel','back')}</div></div>`);return}
+  // The mod's ZIP in the mods folder stays out while unchanged (mod-folder.js keepRemoved), and the removal is checked:
+  // a mod still listed afterwards says so instead of looking removed (Discord, Dec 13).
+  if(act==='remove-confirm'){const mod=await getModInfo(id);if(mod?.size>LARGE)busy('Remove mod',`Removing ${mod.manifest.name}…`);if(mod)keepRemoved(mod);await deleteMod(mod?.id??id);changed=true;
+   if(await getModInfo(id).catch(()=>null))ui.toast('The mod could not be removed. Restart the game and try again.');else if(mod)ui.toast(`${mod.manifest.name} removed.`);
+   await render();return}
  }catch(error){console.error(error);ui.toast(error.message||String(error));if(document.getElementById('mod-progress'))await render().catch(()=>{})}
 },true);
 

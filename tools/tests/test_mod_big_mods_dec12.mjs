@@ -82,7 +82,9 @@ async function modZip(id,pictures=3,bytes=64){
  Blob.prototype.slice=function(...args){const part=slice.apply(this,args);part[SLICE]=true;return part};
  try{
   const kept=await Z.readZip(zip,{blobs:true,copySlices:false}),copied=await Z.readZip(zip,{blobs:true,copySlices:true});
-  assert.equal(kept.get('pics/201000001.jpg')[SLICE],true,'Chromium: a stored picture is a slice of the ZIP');
+  // Since Dec 13 (test_mod_fixes_dec13.mjs) files up to 4 MB are copied out of the one pass over the ZIP everywhere;
+  // only larger stored files stay slices on Chromium.
+  assert.equal(kept.get('pics/201000001.jpg')[SLICE],undefined,'Chromium: a small stored picture is its own Blob too (Dec 13)');
   assert.equal(copied.get('pics/201000001.jpg')[SLICE],undefined,'WebKit: a stored picture is its own Blob');
   assert.equal(copied.get('pics/201000001.jpg').size,64);assert.equal(copied.get('pics/201000001.jpg').type,'image/jpeg');
   assert.deepEqual(new Uint8Array(await copied.get('pics/201000002.jpg').arrayBuffer()),new Uint8Array(await kept.get('pics/201000002.jpg').arrayBuffer()),'with the same bytes');

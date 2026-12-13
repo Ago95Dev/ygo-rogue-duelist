@@ -5,7 +5,34 @@ const CRC_TABLE=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=
 export function crc32(bytes,previous=0){let c=(previous^0xFFFFFFFF)>>>0;for(let i=0;i<bytes.length;i++)c=CRC_TABLE[(c^bytes[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
 // A Blob's CRC, read 4 MB at a time.
 export async function crc32Blob(blob){let c=0;for(let at=0;at<blob.size;at+=4194304)c=crc32(new Uint8Array(await blob.slice(at,at+4194304).arrayBuffer()),c);return c}
-const pipe=async(bytes,stream)=>new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+// Bytes written straight into the (De)CompressionStream (Dec 13): before, each file went through a new Blob and its
+// stream, a round trip to the browser per file that made mods with thousands of files slow to install on Android.
+const pipe=async(bytes,stream)=>{
+ const writer=stream.writable.getWriter();writer.write(bytes).catch(()=>{});writer.close().catch(()=>{});
+ return new Uint8Array(await new Response(stream.readable).arrayBuffer());
+};
+// SHA-256 of the files readZipBlob unpacked (Dec 13), so mod-format.js modHash does not read each one back from the
+// browser's storage: with 11,000 pictures that was 11,000 more round trips.
+const HASHES=new WeakMap();
+export const knownHash=value=>value&&typeof value==='object'?HASHES.get(value):undefined;
+const hexOf=buffer=>Array.from(new Uint8Array(buffer),n=>n.toString(16).padStart(2,'0')).join('');
+// A Blob read from its start to its end once, in order: skip(n) and read(n) (or read(n, each) for a large file, piece by
+// piece). One pass is what every source reads fastest: a picked file on Android (a content:// document that may have to
+// be read again from its start for every slice), the mods folder stream, a download.
+function byteReader(blob){
+ const reader=blob.stream().getReader();let chunk=new Uint8Array(0),at=0,pos=0;
+ const more=async()=>{const {done,value}=await reader.read();if(done)throw Error('The ZIP archive is damaged.');chunk=value instanceof Uint8Array?value:new Uint8Array(value);at=0};
+ return {
+  get pos(){return pos},
+  async skip(n){while(n>0){if(at>=chunk.length)await more();const k=Math.min(n,chunk.length-at);at+=k;pos+=k;n-=k}},
+  async read(n,each=null){
+   const out=each?null:new Uint8Array(n);let o=0;
+   while(o<n){if(at>=chunk.length)await more();const k=Math.min(n-o,chunk.length-at),piece=chunk.subarray(at,at+k);if(each)await each(piece);else out.set(piece,o);o+=k;at+=k;pos+=k}
+   return out;
+  },
+  cancel(){reader.cancel().catch(()=>{})},
+ };
+}
 // Large mods (user, 2026-12-11: "make it possible for the mod loader to load larger files too ... even something as
 // expansive as the TCG expansion", ~600 MB and 12,700 files): up to 2 GB and 60,000 files. A ZIP picked or downloaded
 // as a Blob over 32 MB is read in slices (readZipBlob): its pictures, sounds and other non-text files stay Blobs, which
@@ -61,7 +88,8 @@ function tidy(files){
 }
 // options (the Mod Maker's card import, Dec 10): maxFiles, and keep(name) to skip files it has no use for.
 // onProgress(done, total) is told every 100 files (BabblesBaffoon on Discord, Dec 12: a large mod read for a minute
-// with nothing on screen, "the window closes and nothing happens"); the Mods window shows it.
+// with nothing on screen, "the window closes and nothing happens"); the Mods window shows it. It counts the mod's files
+// only (Dec 13): folders and left-out files counted too, so an 11,000-file mod's counter ran to 19,000 and jumped there.
 export async function readZip(input,{maxFiles=MAX_MOD_FILES,keep=null,blobs,onProgress=null,copySlices}={}){
  if(input instanceof Blob&&(blobs??input.size>BIG_ZIP))return readZipBlob(input,{maxFiles,keep,onProgress,copySlices});
  const bytes=input instanceof Uint8Array?input:new Uint8Array(input instanceof Blob?await input.arrayBuffer():input);
@@ -80,8 +108,8 @@ export async function readZip(input,{maxFiles=MAX_MOD_FILES,keep=null,blobs,onPr
   const many=`This ZIP has ${count.toLocaleString('en')} files; a mod can have at most ${maxFiles.toLocaleString('en')}.`;
   throw Error(hasMod?many:`${many} It has no mod.json either, so it is not a mod for this game's mod loader (packs made for other tools or older versions of the game are not). Make a mod with the Mod Maker, or see the modding guide.`);
  }
+ const entries=[];
  for(let n=0;n<count;n++){
-  if(onProgress&&n%100===0)onProgress(n,count);
   if(view.getUint32(p,true)!==0x02014b50)throw Error('The ZIP archive is damaged.');
   const flags=view.getUint16(p+8,true),method=view.getUint16(p+10,true),crc=view.getUint32(p+16,true),size=view.getUint32(p+20,true),plain=view.getUint32(p+24,true),nameLength=view.getUint16(p+28,true),extraLength=view.getUint16(p+30,true),commentLength=view.getUint16(p+32,true),local=view.getUint32(p+42,true);
   const rawName=utf8.decode(bytes.subarray(p+46,p+46+nameLength));p+=46+nameLength+extraLength+commentLength;
@@ -89,6 +117,10 @@ export async function readZip(input,{maxFiles=MAX_MOD_FILES,keep=null,blobs,onPr
   if(flags&1)throw Error('Encrypted ZIP archives are not supported.');
   const name=cleanPath(rawName);if(!name)throw Error('The mod contains an unsafe file path: '+rawName);
   if(keep&&!keep(name))continue;
+  entries.push({name,method,crc,size,plain,local});
+ }
+ for(const [n,{name,method,crc,size,plain,local}] of entries.entries()){
+  if(onProgress&&n%100===0)onProgress(n,entries.length);
   if(view.getUint32(local,true)!==0x04034b50)throw Error('The ZIP archive is damaged.');
   const start=local+30+view.getUint16(local+26,true)+view.getUint16(local+28,true),packed=bytes.subarray(start,start+size);
   total+=plain;if(total>MAX_MOD_BYTES)throw Error(`This mod unpacks to more than ${SIZE_TEXT(MAX_MOD_BYTES)}.`);
@@ -96,14 +128,19 @@ export async function readZip(input,{maxFiles=MAX_MOD_FILES,keep=null,blobs,onPr
   if(data.length!==plain||crc32(data)!==crc)throw Error('The ZIP archive is damaged: '+name);
   files.set(name,data);
  }
- onProgress?.(count,count);
+ onProgress?.(entries.length,entries.length);
  return tidy(files);
 }
 
-// A big ZIP read in slices: the end record and the file list, then each file. Text files (JSON, Lua, code, ...) are
-// unpacked into bytes as usual; every other file becomes a Blob (a slice of the ZIP when stored, unpacked as a stream
-// when deflated), checked by size. ZIP64 archives (what ZIP tools write past 65,535 files or 4 GB, and some always) are
-// read too.
+// A big ZIP (Dec 13): the end record and the file list, then the files in the order they lie in the ZIP, read in one
+// pass from its start to its end (byteReader). Before, each file took its own reads (its header, its data, then its
+// hash), which on Android read a picked ZIP from its start again each time: an 11,000-file mod took 2 to 6 hours to
+// install, and the same files packed in 19 ZIPs inside one installed in seconds (Discord, Dec 13). Text files (JSON,
+// Lua, code, ...) are unpacked into bytes as usual; every other file becomes a Blob, checked by size. Files up to
+// 4 MB are unpacked from the bytes read and hashed on the way (knownHash); a larger one is a slice of the ZIP when
+// stored (copied out on WebKit, slicesCopyWholeFile) or unpacked as a stream when deflated. ZIP64 archives (what ZIP
+// tools write past 65,535 files or 4 GB, and some always) are read too.
+const SMALL_FILE=4*1048576;
 async function readZipBlob(blob,{maxFiles,keep,onProgress,copySlices=SLICES_COPY_WHOLE_FILE}){
  if(blob.size>MAX_MOD_BYTES)throw Error(`This mod is larger than ${SIZE_TEXT(MAX_MOD_BYTES)}.`);
  const at=async(a,b)=>new Uint8Array(await blob.slice(a,b).arrayBuffer());
@@ -119,9 +156,8 @@ async function readZipBlob(blob,{maxFiles,keep,onProgress,copySlices=SLICES_COPY
   count=Number(zv.getBigUint64(32,true));dirSize=Number(zv.getBigUint64(40,true));dirOffset=Number(zv.getBigUint64(48,true));
  }else if(count===0xFFFF||dirOffset===0xFFFFFFFF)throw Error('The ZIP archive is damaged.');
  if(count>maxFiles)throw Error(`This ZIP has ${count.toLocaleString('en')} files; a mod can have at most ${maxFiles.toLocaleString('en')}.`);
- const dir=await at(dirOffset,dirOffset+dirSize),view=new DataView(dir.buffer),utf8=new TextDecoder(),files=new Map();let p=0,total=0;
+ const dir=await at(dirOffset,dirOffset+dirSize),view=new DataView(dir.buffer),utf8=new TextDecoder(),entries=[];let p=0,total=0;
  for(let n=0;n<count;n++){
-  if(onProgress&&n%100===0)onProgress(n,count);
   if(p+46>dir.length||view.getUint32(p,true)!==0x02014b50)throw Error('The ZIP archive is damaged.');
   const flags=view.getUint16(p+8,true),method=view.getUint16(p+10,true),crc=view.getUint32(p+16,true),nameLength=view.getUint16(p+28,true),extraLength=view.getUint16(p+30,true),commentLength=view.getUint16(p+32,true);
   let size=view.getUint32(p+20,true),plain=view.getUint32(p+24,true),local=view.getUint32(p+42,true);
@@ -140,22 +176,55 @@ async function readZipBlob(blob,{maxFiles,keep,onProgress,copySlices=SLICES_COPY
   if(JUNK.test(name))continue;
   if(method!==0&&method!==8)throw Error('Unsupported compression in '+name+'. Save the ZIP with normal (Deflate) compression (in 7-Zip: Archive format "zip", Compression method "Deflate").');
   total+=plain;if(total>MAX_MOD_BYTES)throw Error(`This mod unpacks to more than ${SIZE_TEXT(MAX_MOD_BYTES)}.`);
-  const lh=await at(local,local+30),lv=new DataView(lh.buffer);
-  if(lv.getUint32(0,true)!==0x04034b50)throw Error('The ZIP archive is damaged.');
-  const start=local+30+lv.getUint16(26,true)+lv.getUint16(28,true),packed=blob.slice(start,start+size);
-  let data;
-  if(TEXT.test(name)||/\.csv$/i.test(name)){
-   const raw=new Uint8Array(await packed.arrayBuffer());
-   data=method===0?raw:await pipe(raw,new DecompressionStream('deflate-raw'));
-   if(data.length!==plain||crc32(data)!==crc)throw Error('The ZIP archive is damaged: '+name);
-  }else{
-   const type=mimeOf(name);
-   data=method===0?(copySlices?new Blob([await packed.arrayBuffer()],{type}):packed.slice(0,size,type)):new Blob([await new Response(packed.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob()],{type});
-   if(data.size!==plain)throw Error('The ZIP archive is damaged: '+name);
-  }
-  files.set(name,data);
+  entries.push({n:entries.length,name,method,crc,size,plain,local});
  }
- onProgress?.(count,count);
+ // In the ZIP's own order; the file list's order decides which of two files with the same name is kept, as before.
+ const order=[...entries].sort((a,b)=>a.local-b.local),found=new Array(entries.length),hashing=[];
+ const damaged=name=>Error('The ZIP archive is damaged: '+name);
+ // One file the single pass has gone past (two list entries pointing at the same data): read on its own.
+ const readAlone=async e=>{
+  const lh=await at(e.local,e.local+30),lv=new DataView(lh.buffer);
+  if(lh.length<30||lv.getUint32(0,true)!==0x04034b50)throw Error('The ZIP archive is damaged.');
+  const start=e.local+30+lv.getUint16(26,true)+lv.getUint16(28,true),packed=new Uint8Array(await blob.slice(start,start+e.size).arrayBuffer());
+  return e.method===0?packed:pipe(packed,new DecompressionStream('deflate-raw'));
+ };
+ const reader=byteReader(blob);let done=0;
+ try{
+  for(const e of order){
+   if(onProgress&&done%100===0)onProgress(done,entries.length);
+   const text=TEXT.test(e.name)||/\.csv$/i.test(e.name),type=mimeOf(e.name);
+   let data;
+   if(e.local<reader.pos){
+    const raw=await readAlone(e);if(raw.length!==e.plain||(text&&crc32(raw)!==e.crc))throw damaged(e.name);
+    data=text?raw:new Blob([raw],{type});
+   }else{
+    await reader.skip(e.local-reader.pos);
+    const lh=await reader.read(30),lv=new DataView(lh.buffer);
+    if(lv.getUint32(0,true)!==0x04034b50)throw Error('The ZIP archive is damaged.');
+    await reader.skip(lv.getUint16(26,true)+lv.getUint16(28,true));
+    if(text||Math.max(e.size,e.plain)<=SMALL_FILE){
+     const packed=await reader.read(e.size),raw=e.method===0?packed:await pipe(packed,new DecompressionStream('deflate-raw'));
+     if(raw.length!==e.plain||(text&&crc32(raw)!==e.crc))throw damaged(e.name);
+     if(text)data=raw;
+     else{const file=data=new Blob([raw],{type});hashing.push(crypto.subtle.digest('SHA-256',raw).then(h=>{HASHES.set(file,hexOf(h))},()=>{}))}
+    }else if(e.method===0&&!copySlices){
+     data=blob.slice(reader.pos,reader.pos+e.size,type);await reader.skip(e.size);
+    }else if(e.method===0){
+     const parts=[];await reader.read(e.size,piece=>{parts.push(piece.slice())});data=new Blob(parts,{type});
+    }else{
+     const inflate=new DecompressionStream('deflate-raw'),writer=inflate.writable.getWriter(),out=new Response(inflate.readable).blob();out.catch(()=>{});
+     try{await reader.read(e.size,piece=>writer.write(piece));await writer.close()}catch{writer.abort().catch(()=>{});throw damaged(e.name)}
+     const unpacked=await out.catch(()=>{throw damaged(e.name)});data=unpacked.type===type?unpacked:unpacked.slice(0,unpacked.size,type);
+    }
+    if(!text&&data.size!==e.plain)throw damaged(e.name);
+   }
+   found[e.n]=data;done++;
+   if(hashing.length>=64)await Promise.all(hashing.splice(0));
+  }
+  await Promise.all(hashing);
+ }finally{reader.cancel()}
+ const files=new Map();for(const e of entries)files.set(e.name,found[e.n]);
+ onProgress?.(entries.length,entries.length);
  return tidy(files);
 }
 

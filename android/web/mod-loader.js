@@ -86,11 +86,26 @@ async function loadMods(){
  const enabled=[];
  for(const m of listed){
   const mod=await Promise.race([getMod(m.id).catch(()=>null),late(60000,null)]);
-  if(mod)enabled.push(mod);else state.problems.push(`${m.manifest.name} could not be read, so it is off for this start. Restart the game to try again.`);
+  if(mod)enabled.push(mod);else{state.problems.push(`${m.manifest.name} could not be read, so it is off for this start. Restart the game to try again.`);continue}
+  if(!await storedFilesReadable(mod))state.problems.push(await import('./mod-folder.js').then(f=>f.installAgain(mod)).catch(()=>false)
+   ?`${m.manifest.name}: this device lost its pictures and sounds, so they do not show. It is installed again from the mods folder at the next start.`
+   :`${m.manifest.name}: this device lost its pictures and sounds, so they do not show. Install it again with "Install a mod…" in the Mods window.`);
  }
  if(!enabled.length)return;
  await activate(enabled);
  if(state.active)try{localStorage.setItem(BOOTING,String(Date.now()))}catch{}
+}
+// A large mod's pictures and sounds are Blobs the browser keeps in files of its own (mod-zip.js readZipBlob). If the
+// device removed those files (storage cleanup, a full disk), every picture of the mod fails to load with nothing said
+// (Discord, Dec 13, Android: "card images stop loading ... the mod must be reinstalled after each restart"). One byte of
+// the first one is read at the start (one small read per mod); a mod that fails is named and, from the mods folder,
+// installed again. Never throws.
+export async function storedFilesReadable(mod){
+ for(const value of mod?.files?.values?.()||[]){
+  if(!(typeof Blob!=='undefined'&&value instanceof Blob)||!value.size)continue;
+  try{await value.slice(0,1).arrayBuffer();return true}catch{return false}
+ }
+ return true;
 }
 // "Start modded" or "Start vanilla" at every start with mods on (tKwNw on Discord, Dec 12: a "Safe mode" startup that
 // forces the game to start with all mods off; user: "Give the option to any game that has mods enabled on startup").

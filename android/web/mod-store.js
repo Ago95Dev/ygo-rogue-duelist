@@ -48,13 +48,41 @@ function run(mode,operation,names=['meta']){return open().then(db=>new Promise((
 }))}
 
 const byOrder=(a,b)=>a.order-b.order||a.installedAt-b.installedAt;
-// The installed mods without their files (manifest, choices, changes, looksOnly, icon), in load order.
-export const listMods=async()=>((await run('readonly',s=>s.meta.getAll()))||[]).sort(byOrder);
+// The keys a mod is stored under (Dec 13). Ids were stored as mod.json had them, so a mod whose "id" was a number (1013)
+// was kept under the number while the Mods window, which reads ids back from the page as text, asked for "1013":
+// Remove, Turn off, Trust and Options found nothing and the mod stayed ("removed it 1000 times and it still shows",
+// Discord, Dec 13). Ids are text from now on (mod-format.js checkManifest); these find the ones stored before.
+async function keysOf(id,names=['meta','mods']){
+ const lists=await run('readonly',s=>names.map(n=>typeof s[n].getAllKeys==='function'?s[n].getAllKeys():null),names);
+ const want=String(id);return [...new Set((lists||[]).flatMap(keys=>Array.isArray(keys)?keys:[]).filter(k=>String(k)===want))];
+}
+const storedKey=async(id,names)=>(await keysOf(id,names).catch(()=>[]))[0]??id;
+// A mod's files without its meta record (a mod whose meta record could not be made when the store was upgraded, Dec 12)
+// was installed but never listed, so it could not be removed: it gets its record back (off) and shows in the list.
+async function repairOrphans(metas){
+ const keys=await run('readonly',s=>typeof s.mods.getAllKeys==='function'?s.mods.getAllKeys():null,['mods']).catch(()=>null);
+ if(!Array.isArray(keys)||keys.length<=metas.length)return metas;
+ const listed=new Set(metas.map(m=>m.id));
+ for(const key of keys){
+  if(listed.has(key))continue;
+  try{
+   const record=await run('readonly',s=>s.mods.get(key),['mods']);if(!record?.manifest)continue;
+   const meta={...metaOf(record),id:key,enabled:false,order:metas.length};
+   await run('readwrite',s=>s.meta.put(meta));metas.push(meta);
+  }catch(error){console.warn('Mods: an installed mod could not be listed',error)}
+ }
+ return metas;
+}
+// The installed mods without their files (manifest, choices, changes, looksOnly, icon), in load order. repair: the Mods
+// window also lists mods that lost their meta record (repairOrphans); the start does not spend time on it.
+export const listMods=async({repair=false}={})=>{const metas=(await run('readonly',s=>s.meta.getAll()))||[];return (repair?await repairOrphans(metas):metas).sort(byOrder)};
 // One mod without its files (null when it is not installed).
-export const getModInfo=async id=>(await run('readonly',s=>s.meta.get(id)))||null;
+export const getModInfo=async id=>(await run('readonly',s=>s.meta.get(id)))||await infoByKey(id);
+async function infoByKey(id){const key=await storedKey(id,['meta']);return key===id?null:(await run('readonly',s=>s.meta.get(key)))||null}
 // One mod with its files: the files of "mods", everything else of "meta" (the player's choices live there).
 export async function getMod(id){
- const [record,meta]=await run('readonly',s=>[s.mods.get(id),s.meta.get(id)],['mods','meta']);
+ let [record,meta]=await run('readonly',s=>[s.mods.get(id),s.meta.get(id)],['mods','meta']);
+ if(!record){const key=await storedKey(id,['mods']);if(key!==id)[record,meta]=await run('readonly',s=>[s.mods.get(key),s.meta.get(key)],['mods','meta'])}
  if(!record)return undefined;
  return meta?{...record,...meta,files:record.files}:record;
 }
@@ -70,11 +98,16 @@ export const putMod=async record=>{
   throw Error(`There is not enough space on this device for this mod${room}. Free some space or remove other mods, then try again.`);
  }
 };
-export const deleteMod=id=>run('readwrite',s=>{s.meta.delete(id);return s.mods.delete(id)},['mods','meta']);
+// Every key the mod is stored under goes, in both stores (Dec 13: a number id, a record without its meta).
+export async function deleteMod(id){
+ const keys=await keysOf(id).catch(()=>[]);if(!keys.includes(id))keys.push(id);
+ return run('readwrite',s=>{for(const key of keys){s.meta.delete(key);s.mods.delete(key)}},['mods','meta']);
+}
 // The player's choices (enabled, trusted, order, autoUpdate, saveChoice, options...) change the meta record only.
 export async function updateMod(id,change){
- return run('readwrite',s=>{const r=s.meta.get(id);r.onsuccess=()=>{if(r.result)s.meta.put(Object.assign(r.result,change))};return r})
+ const write=key=>run('readwrite',s=>{const r=s.meta.get(key);r.onsuccess=()=>{if(r.result)s.meta.put(Object.assign(r.result,change))};return r})
   .then(meta=>meta?Object.assign(meta,change):null);
+ return await write(id)??(async()=>{const key=await storedKey(id,['meta']);return key===id?null:write(key)})();
 }
 // Moves one mod up (-1) or down (+1) in the load order; later mods win.
 export async function moveMod(id,step){

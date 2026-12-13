@@ -1,6 +1,7 @@
 // Mod format (docs/modding/DESIGN.md, 2026-12-01): the manifest, code detection and the one merge rule every mod JSON
 // file uses. Pure functions: the loader, the Mod Manager and tests share them.
 import {cleanOptions,cleanVariables} from './mod-options.js';
+import {knownHash} from './mod-zip.js';
 export const FORMAT=1;
 const ID=/^[a-z0-9][a-z0-9_-]{1,39}$/;
 // Any of these is code that runs with the game's own rights, so the player is asked to trust the mod first.
@@ -16,7 +17,7 @@ export function checkManifest(m){
  if(m.format!==undefined&&m.format>FORMAT)throw Error('This mod needs a newer version of the game.');
  if(!ID.test(String(m.id||'')))throw Error('mod.json needs an "id" of 2-40 lowercase letters, digits, "-" or "_".');
  if(typeof m.name!=='string'||!m.name.trim())throw Error('mod.json needs a "name".');
- const clean={format:FORMAT,id:m.id,name:m.name.trim().slice(0,60),version:String(m.version||'1.0.0').slice(0,20),author:String(m.author||'').slice(0,60),description:String(m.description||'').slice(0,600),game:String(m.game||'').slice(0,20),separateSave:m.separateSave===true,requires:[],loadAfter:[],icon:typeof m.icon==='string'?m.icon:''};
+ const clean={format:FORMAT,id:String(m.id),name:m.name.trim().slice(0,60),version:String(m.version||'1.0.0').slice(0,20),author:String(m.author||'').slice(0,60),description:String(m.description||'').slice(0,600),game:String(m.game||'').slice(0,20),separateSave:m.separateSave===true,requires:[],loadAfter:[],icon:typeof m.icon==='string'?m.icon:''};
  for(const key of ['requires','loadAfter'])clean[key]=(Array.isArray(m[key])?m[key]:[]).filter(x=>ID.test(String(x))).slice(0,50);
  // Options the player sets in the Mod Manager (mod-options.js, 2026-12-09).
  const options=cleanOptions(m.options);if(options.length)clean.options=options;
@@ -57,6 +58,8 @@ export async function modHash(files){
 // SHA-256 of bytes or a Blob, as hex. A Blob over 16 MB is read 4 MB at a time through sha256Stream, so a large mod or
 // download is never held in memory whole.
 export async function sha256Hex(value){
+ // Hashed while its ZIP was read (mod-zip.js knownHash, Dec 13): not read back from storage.
+ const known=knownHash(value);if(known)return known;
  if(!isBlob(value))return hex(await crypto.subtle.digest('SHA-256',value));
  if(value.size<=16777216)return hex(await crypto.subtle.digest('SHA-256',await value.arrayBuffer()));
  const h=sha256Stream();for(let at=0;at<value.size;at+=4194304)h.update(new Uint8Array(await value.slice(at,at+4194304).arrayBuffer()));
