@@ -12,6 +12,8 @@ NOT_ACTIVATIONS={
  'cursed_conscription_drum':'its operation marks Normal Summoned monsters for the attack rule',
  'tribute_free':"its operation only gives the Gods' 3-Tribute procedure the lower count; the Summon is the player's",
  'titans_covenant':'Tribute Free inside it: the same rule as above',
+ # The user, 2026-12-13: "just consider it an 'always active' relic".
+ 'cursed_defense_proficiency':'it halves every hit, so it counts as always active and its picture would pop up constantly',
 }
 keys=list(ART_INFO)
 base=dict(artifacts=[],curses=[],challenge_level=0,round=2,loop=0,lp=8000,character=0)

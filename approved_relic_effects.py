@@ -890,5 +890,8 @@ def battle_rules(run,relic_hint=lambda key:''):
  if copies(run,'cursed_scorching_strikes'):out=1
  inc=1.5**copies(run,'cursed_duelists_wager')*shield*.5**copies(run,'retribution_ward')
  if out==1 and inc==1:return ''
- def shown(*keys):return ''.join(relic_hint(key) for key in keys if copies(run,key))
+ # Defense Proficiency halves every hit, so its icon popping up each time got annoying (the user, 2026-12-13): it is
+ # treated as an always-active relic and never shows its icon here. Its damage halving is unchanged.
+ quiet={'cursed_defense_proficiency'}
+ def shown(*keys):return ''.join(relic_hint(key) for key in keys if copies(run,key) and key not in quiet)
  return event('EVENT_PRE_BATTLE_DAMAGE',f"if Duel.GetBattleDamage(ep)>0 then if ep==0 then {shown('cursed_duelists_wager','cursed_defense_proficiency','retribution_ward')}else {'' if out==1 else shown('cursed_duelists_wager','battle_proficiency','cursed_defense_proficiency')}end end Duel.ChangeBattleDamage(ep,math.floor(Duel.GetBattleDamage(ep)*(ep==0 and {inc} or {out})))")
