@@ -13,7 +13,7 @@ import {cpuSection} from './cpu-hints-editor.js';
 import {chainAskBox} from './chain-ask.js';
 import {groupRows,folderOf,folderField,syncFolders} from './folders.js';
 import {allArchetypes} from './archetypes.js';
-import {edoproButtons,fetchCardPicture,isRealCard,edoproPictureURL,officialScript,editableBlockScript} from './edopro.js';
+import {edoproButtons,fetchCardPicture,isRealCard,edoproPictureURL,pictureURLs,smallPicture,officialScript,editableBlockScript} from './edopro.js';
 
 let selected=null;               // {kind: 'add', index} or {kind: 'change', id}
 const luaChosen=new WeakSet();   // cards switched to "Lua script" before a script was written
@@ -623,18 +623,19 @@ function editNew(card,rerender){
   translations(card.id,rerender));
  body.addEventListener('input',live);body.addEventListener('change',live);
  if(!whole)storeCardImage(card).catch(()=>{});
- const real=needsRealPicture(card)?el('button',{type:'button',onclick:()=>getRealPicture(card,rerender)},icon('image'),el('span',{text:'Use the card’s real picture (from EDOPro)'})):null;
+ const real=needsRealPicture(card)?el('button',{type:'button',onclick:()=>getRealPicture(card,rerender)},icon('image'),el('span',{text:'Use the card’s real picture'})):null;
  return [body,preview(card,art(),text(),whole,false,real)];
 }
 
-// A changed game card's "Only the artwork" (schemas.js cardArtOnly): its picture is the card's own picture (EDOPro's,
-// sent with CORS; else the game's) with the art in its art box. Removing the art removes that picture too.
+// A changed game card's "Only the artwork" (schemas.js cardArtOnly): its picture is the card's own picture (the full-size
+// one through the Maker's relay, else EDOPro's, sent with CORS; else the game's) with the art in its art box. Removing
+// the art removes that picture too.
 async function storeChangedArt(id,removed=false){
  const drop=()=>{removeAsset(`cards/art/${id}.jpg`);removeAsset(`cards/art/${id}.png`)};
  if(removed){if(project.assets[`cards/art/${id}.jpg`]?.artOnly)drop();return}
  const src=artSourcePath(id);if(!src)return;
  let blob=null;
- for(const url of [edoproPictureURL(id),new URL(`assets/cards/${id}.jpg`,gameURL()).href])if(!blob)blob=await swapCardArt(url,assetURL(src)).catch(()=>null);
+ for(const url of [...pictureURLs(id),new URL(`assets/cards/${id}.jpg`,gameURL()).href])if(!blob)blob=await swapCardArt(url,assetURL(src)).catch(()=>null);
  if(!blob)throw Error('The card\'s own picture could not be loaded (no connection?). Try again, or upload a whole card picture.');
  drop();project.assets[`cards/art/${id}.jpg`]={bytes:new Uint8Array(await blob.arrayBuffer()),type:'image/jpeg',made:true,artOnly:true};
 }
@@ -658,9 +659,10 @@ function editChange(id,c,rerender){
  body.addEventListener('input',live);body.addEventListener('change',live);
  return [body,preview(merged(),own,merged().desc,whole(),true)];
 }
-// A card with a real card's ID (below the mods' own IDs) and no art of its own: its real picture can come from EDOPro.
-const needsRealPicture=card=>isRealCard(card.id)&&!artSourcePath(card.id)&&(!artPath(card.id)||madeHere(card.id));
-// Real cards (EDOPro IDs) the Maker had to draw get their real picture from EDOPro by themselves, not only from "Add
+// A card with a real card's ID (below the mods' own IDs) and no art of its own: its real picture can be fetched. So can a
+// card that has only EDOPro's small picture (blurry in the game; user, Dec 13): the full-size one replaces it.
+const needsRealPicture=card=>isRealCard(card.id)&&!artSourcePath(card.id)&&(!artPath(card.id)||madeHere(card.id)||smallPicture(card.id));
+// Real cards (EDOPro IDs) the Maker had to draw get their real picture by themselves, not only from "Add
 // cards" (user, Dec 12: "make imported cards from the existing database also autoimport their card images as well, that
 // way you don't have to use placeholders"): cards from a card list, typed in by hand, in a mod opened from a ZIP, or whose
 // fetch failed before. Each card is tried once while the Maker is open; six at a time. Resolves to how many it got.
@@ -671,17 +673,17 @@ export function fetchRealPictures(){
  if(!queue.length)return Promise.resolve(0);
  for(const id of queue)triedPictures.add(id);
  let got=0;
- picturesRunning=Promise.all(Array.from({length:6},async()=>{while(queue.length){try{await fetchCardPicture(queue.shift());got++}catch{}}}))
+ picturesRunning=Promise.all(Array.from({length:6},async()=>{while(queue.length){try{if(await fetchCardPicture(queue.shift()))got++}catch{}}}))
   .then(()=>{picturesRunning=null;if(got)changed();return got});
  return picturesRunning;
 }
 // The same in the background, drawing the page again when pictures came.
 export function fetchRealPicturesSoon(rerender){
- fetchRealPictures().then(got=>{if(got){toast(`Got the real picture${got===1?'':'s'} of ${got} card${got===1?'':'s'} from EDOPro.`,{level:'ok'});rerender?.()}});
+ fetchRealPictures().then(got=>{if(got){toast(`Got the real picture${got===1?'':'s'} of ${got} card${got===1?'':'s'}.`,{level:'ok'});rerender?.()}});
 }
 async function getRealPicture(card,rerender){
- try{await fetchCardPicture(Number(card.id));toast(`Got the real picture of ${card.name||card.id}.`)}
- catch{toast(`EDOPro has no picture for ${card.id}. Upload its art in "Card art".`,{level:'error'});return}
+ try{if(!await fetchCardPicture(Number(card.id))){toast(`No sharper picture of ${card.name||card.id} could be fetched (no connection?).`,{level:'error'});return}toast(`Got the real picture of ${card.name||card.id}.`)}
+ catch{toast(`No picture of ${card.id} could be found. Upload its art in "Card art".`,{level:'error'});return}
  changed();rerender();
 }
 export {reveal};

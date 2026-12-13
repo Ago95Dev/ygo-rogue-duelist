@@ -145,8 +145,8 @@ renamable folders); the game ignores it.
   above). Give it `data` with EDOPro's numbers (`type`, `race`, `attribute`, `setcodes`, `alias`); the game already
   ships EDOPro's official script for almost every such card, so the card needs no script of its own (a script in
   `cards/scripts/` would make players trust the mod). The Mod Maker's **Add cards** window does all of this from a
-  pasted list of IDs, names or a `.ydk`: it fills the card from EDOPro's database, fetches its picture from EDOPro's
-  picture server and, for the very few cards the game has no script for, the script from Project Ignis's CardScripts.
+  pasted list of IDs, names or a `.ydk`: it fills the card from EDOPro's database, fetches its full-size picture
+  (YGOPRODeck's, through the Maker site; EDOPro's smaller one when YGOPRODeck has none) and, for the very few cards the game has no script for, the script from Project Ignis's CardScripts.
 - **Packs from `.ydk` files:** the Packs page's **Make packs from .ydk files** button makes a pack of each `.ydk`
   (or puts its cards in one of the mod's or the game's packs). Cards the game or the mod has are used as they are;
   cards only EDOPro has are added to the mod as **Add cards** adds them. A `.ydk` has no rarities: by default its Main

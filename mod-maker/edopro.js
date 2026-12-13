@@ -3,9 +3,9 @@
 //   card database (data/edopro-cards.json, every EDOPro card the game does not have yet, made by the game's
 //   tools/export_mod_maker_data.py from runtime/expansions/cards.cdb). An EDOPro card keeps its official ID.
 //   User, 2026-12-09: "make it possible to just paste a list of card IDs or a .ydk file that features cards that are
-//   already in edopro's libraries and it autofetches the images and card effect LUAs". The picture comes from EDOPro's
-//   own picture server (Project Ignis, the one EDOPro downloads from; it lets web pages fetch), scaled to the game's
-//   288 x 420. The game already ships EDOPro's official script for almost every card (the list says which), so the
+//   already in edopro's libraries and it autofetches the images and card effect LUAs". The picture is YGOPRODeck's full-size
+//   one through the Maker site's relay (_worker.js), else EDOPro's small one (Project Ignis's picture server), scaled to
+//   the game's 288 x 420. The game already ships EDOPro's official script for almost every card (the list says which), so the
 //   Maker fetches a script from Project Ignis's CardScripts only for the few it lacks: a card script in a mod makes
 //   players trust the mod, which a script the game already has should not. If a fetch fails the Maker draws the card.
 //   Found cards can also go in a pack.
@@ -59,22 +59,47 @@ export function edoproCard(e){
   data:{type:e.type,race:String(e.race),attribute:e.attribute,setcodes:e.setcodes||[],...(e.alias?{alias:e.alias}:{})}};
 }
 
-// ---- Pictures and scripts from EDOPro's servers --------------------------------------------------------------------------
+// ---- Pictures (YGOPRODeck, EDOPro) and scripts (EDOPro) --------------------------------------------------------------------------
 const PICS=id=>`https://pics.projectignis.org:2096/pics/${id}.jpg`;
 const SCRIPT_DIRS=['official','pre-errata','unofficial','pre-release','goat'];
 const SCRIPT=(dir,id)=>`https://raw.githubusercontent.com/ProjectIgnis/CardScripts/master/${dir}/c${id}.lua`;
+// Full-size pictures (421x614) come from YGOPRODeck through the Maker site's own relay (mod-maker/_worker.js; YGOPRODeck's
+// server sends no CORS header). EDOPro's pictures are only 177x254 and looked blurry scaled up to the game's 288x420
+// (user, Dec 13), so they are the fallback: a card YGOPRODeck lacks, or no connection to the relay. A copy of the Maker
+// run from elsewhere (a local folder) asks the hosted relay.
+const RELAY='https://mod-maker.ygo-rogue.pages.dev/card-pic/';
+const relayPicture=id=>(/(^|\.)mod-maker\.ygo-rogue\.pages\.dev$/.test(location.hostname)?'/card-pic/':RELAY)+`${id}.jpg`;
+// The picture as an image the canvas can draw, or null.
+async function loadPicture(url){
+ const r=await fetch(url).catch(()=>null);
+ if(!r?.ok||!/^image\//.test(r.headers.get('content-type')||''))return null;
+ return createImageBitmap(await r.blob()).catch(()=>null);
+}
+// fetched: 'full' for YGOPRODeck's picture; true for EDOPro's small one (also what older Maker versions stored), which
+// the Maker tries to swap for the full one later. A card that already has EDOPro's picture keeps it when the full one
+// still cannot be had (returns false: nothing changed).
 // as: the mod card it is for (a real card imported under an ID of the mod's own).
 async function fetchPicture(id,as=id){
- const r=await fetch(PICS(id));if(!r.ok)throw Error(`picture ${id}: ${r.status}`);
- const img=await createImageBitmap(await r.blob()),canvas=document.createElement('canvas');canvas.width=288;canvas.height=420;
- const g=canvas.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(img,0,0,288,420);img.close?.();
+ let img=await loadPicture(relayPicture(id)),fetched='full';
+ if(!img){
+  if(project.assets[`cards/art/${as}.jpg`]?.fetched===true)return false;
+  img=await loadPicture(PICS(id));fetched=true;
+  if(!img)throw Error(`picture ${id}: not found`);
+ }
+ const canvas=document.createElement('canvas');canvas.width=288;canvas.height=420;
+ const g=canvas.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(img,0,0,288,420);img.close?.();
  const blob=await new Promise(ok=>canvas.toBlob(ok,'image/jpeg',0.9));
  // Not "made": the Maker keeps it instead of drawing the card (card-studio.js storeCardImage).
  // addAsset also forgets the preview of the picture drawn before.
- await addAsset(`cards/art/${as}.jpg`,blob);project.assets[`cards/art/${as}.jpg`].fetched=true;removeAsset(`cards/art/${as}.png`);
+ await addAsset(`cards/art/${as}.jpg`,blob);project.assets[`cards/art/${as}.jpg`].fetched=fetched;removeAsset(`cards/art/${as}.png`);
+ return true;
 }
 // A card's real picture (a card typed in by hand with a real ID, or one whose picture could not be fetched before).
 export const fetchCardPicture=id=>fetchPicture(id);
+// A fetched picture that is only EDOPro's small one (the full one is worth another try).
+export const smallPicture=id=>project.assets[`cards/art/${id}.jpg`]?.fetched===true;
+// Pictures of a card for a canvas (sent with CORS): the full-size one first, then EDOPro's.
+export const pictureURLs=id=>[relayPicture(id),PICS(id)];
 // EDOPro's picture of a card (sent with CORS, so a canvas can draw it: the preview of a changed game card).
 export const edoproPictureURL=id=>PICS(id);
 // A real card's ID: below the mods' own range (191,000,000 and up).
@@ -89,12 +114,12 @@ async function fetchScript(id){
  throw Error(`script ${id}: not found`);
 }
 const hasEffect=e=>!!(e.type&0x6)||!!(e.type&0x20);
-// Pictures for EDOPro cards in the mod that have none fetched yet, and scripts the game does not ship. Six at a time.
+// Pictures for EDOPro cards in the mod that have none fetched yet (or only EDOPro's small one), and scripts the game does not ship. Six at a time.
 export async function fetchEdoproFiles(ids,edoMap,progress=()=>{}){
  const jobs=[];let pics=0,scripts=0;const failed=[];
  for(const id of ids){const e=edoMap.get(id);if(!e)continue;
   const art=project.assets[`cards/art/${id}.jpg`];
-  if(!art?.fetched&&!project.assets[`cards/art-source/${id}.jpg`]&&!project.assets[`cards/art-source/${id}.png`])jobs.push(()=>fetchPicture(id).then(()=>pics++));
+  if((!art?.fetched||art.fetched===true)&&!project.assets[`cards/art-source/${id}.jpg`]&&!project.assets[`cards/art-source/${id}.png`])jobs.push(()=>fetchPicture(id).then(got=>{if(got)pics++}));
   if(!e.script&&hasEffect(e)&&!project.text[`cards/scripts/c${id}.lua`])jobs.push(()=>fetchScript(id).then(()=>scripts++));
  }
  let done=0;const run=async()=>{while(jobs.length){const job=jobs.shift();try{await job()}catch(err){failed.push(err.message)}progress(++done)}};
@@ -160,7 +185,7 @@ export async function openAddCards(rerender,changed){
  };
  addPackRow();
  const body=el('div',{class:'stack'},
-  el('p',{class:'hint',text:'Paste card IDs, names or a .ydk. Cards the game does not have come from EDOPro with their official ID, picture and script (fetched from EDOPro\'s servers). Cards already in the game can go straight into a pack.'}),
+  el('p',{class:'hint',text:'Paste card IDs, names or a .ydk. Cards the game does not have come from EDOPro with their official ID, picture and script. Cards already in the game can go straight into a pack.'}),
   search,hits,text,
   el('div',{class:'row wrap'},el('button',{type:'button',onclick:()=>ydk.click()},icon('open'),el('span',{text:'Open a .ydk or deck list file…'})),ydk),
   packRows,el('div',{class:'row wrap'},el('button',{type:'button',onclick:addPackRow},icon('plus'),el('span',{text:'Add another pack'}))));
