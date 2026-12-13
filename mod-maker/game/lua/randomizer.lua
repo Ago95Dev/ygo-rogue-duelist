@@ -4003,7 +4003,8 @@ R.Act.move_target_n_if_available={cat=0,target=true,filter=real_target_filter,lo
 		local g=tg:Filter(Card.IsRelateToEffect,nil,e)
 		real_move(g,p)
 	end}
-R.Act.acid_trap_hole={cat=CATEGORY_POSITION+CATEGORY_DESTROY,target=true,
+--targets as it is activated (audit of 500 cards, Dec 13: it chose no target and did nothing)
+R.Act.acid_trap_hole=targeted({cat=CATEGORY_POSITION+CATEGORY_DESTROY,target=true,
 	loc1=LOCATION_MZONE,loc2=LOCATION_MZONE,hint=HINTMSG_FACEUP,
 	filter=function(c) return c:IsFacedown() end,
 	op=function(e,tp,eg,ep,ev,re,r,rp,p)
@@ -4017,7 +4018,7 @@ R.Act.acid_trap_hole={cat=CATEGORY_POSITION+CATEGORY_DESTROY,target=true,
 			Duel.ConfirmCards(1-tc:GetControler(),tc)
 			Duel.ChangePosition(tc,POS_FACEDOWN_DEFENSE)
 		end
-	end}
+	end})
 R.Act.banish_all_monsters_deck_gy={cat=CATEGORY_REMOVE,
 	check=function(e,tp)
 		return Duel.IsExistingMatchingCard(function(c) return c:IsMonster() and c:IsAbleToRemove() end,
@@ -4033,7 +4034,8 @@ R.Act.banish_all_monsters_deck_gy={cat=CATEGORY_REMOVE,
 			tp,LOCATION_DECK|LOCATION_GRAVE,LOCATION_DECK|LOCATION_GRAVE,nil)
 		Duel.Remove(g,POS_FACEUP,REASON_EFFECT)
 	end}
-R.Act.set_target_def_to_total_original_def={cat=CATEGORY_DEFCHANGE,target=true,
+--targets as it is activated (audit of 500 cards, Dec 13: it chose no target and did nothing)
+R.Act.set_target_def_to_total_original_def=targeted({cat=CATEGORY_DEFCHANGE,target=true,
 	loc1=LOCATION_MZONE,loc2=0,hint=HINTMSG_FACEUP,
 	filter=function(c) return c:IsFaceup() end,
 	op=function(e,tp)
@@ -4048,7 +4050,7 @@ R.Act.set_target_def_to_total_original_def={cat=CATEGORY_DEFCHANGE,target=true,
 		e1:SetValue(total)
 		e1:SetReset(RESETS_STANDARD_PHASE_END)
 		tc:RegisterEffect(e1)
-	end}
+	end})
 R.Act.riryoku={cat=CATEGORY_ATKCHANGE,target=true,loc1=LOCATION_MZONE,loc2=LOCATION_MZONE,
 	filter=function(c) return c:IsFaceup() end,
 	check=function(e,tp) return Duel.IsExistingTarget(Card.IsFaceup,tp,LOCATION_MZONE,LOCATION_MZONE,2,e:GetHandler()) end,
@@ -4474,7 +4476,9 @@ R.Act.shallow_grave={cat=CATEGORY_SPECIAL_SUMMON,target=true,
 	end,
 	op=function(e,tp)
 		local g=Duel.GetTargetCards(e)
-		for pl=tp,1-tp,-1 do
+		--both players, the activating one first ("for pl=tp,1-tp,-1" ran for neither when player 0 activated it:
+		--audit of 500 cards, Dec 13)
+		for _,pl in ipairs({tp,1-tp}) do
 			local sg=g:Filter(function(tc,player) return tc:IsControler(player) and tc:IsRelateToEffect(e) end,nil,pl)
 			if #sg>0 and Duel.GetLocationCount(pl,LOCATION_MZONE)>0 then
 				Duel.SpecialSummon(sg,0,pl,pl,false,false,POS_FACEDOWN_DEFENSE)
@@ -6097,12 +6101,13 @@ R.Act.set_self_atk_2400_damage={cat=CATEGORY_ATKCHANGE,
 		e1:SetValue(2400)
 		c:RegisterEffect(e1)
 	end}
-R.Act.set_target_faceup_opp={cat=CATEGORY_POSITION,target=true,loc1=0,loc2=LOCATION_MZONE,hint=HINTMSG_FACEUP,
+--targets as it is activated (audit of 500 cards, Dec 13: it chose no target and did nothing)
+R.Act.set_target_faceup_opp=targeted({cat=CATEGORY_POSITION,target=true,loc1=0,loc2=LOCATION_MZONE,hint=HINTMSG_FACEUP,
 	filter=function(c) return c:IsFaceup() and c:IsCanTurnSet() end,
 	op=function(e)
 		local tc=Duel.GetFirstTarget()
 		if relate(e,tc) and tc:IsFaceup() then Duel.ChangePosition(tc,POS_FACEDOWN_DEFENSE) end
-	end}
+	end})
 R.Act.ss_fusion_same_level={cat=CATEGORY_SPECIAL_SUMMON,
 	check=function(e,tp)
 		local lv=e:GetLabel()
@@ -6200,12 +6205,9 @@ R.Act.negate_destroy_group={cat=CATEGORY_NEGATE+CATEGORY_DESTROY,
 			tp,0,loc,nil,p.kind)
 		if #g>0 then Duel.Destroy(g,REASON_EFFECT) end
 	end}
-R.Act.dust_tornado={cat=CATEGORY_DESTROY,target=true,loc1=0,loc2=LOCATION_ONFIELD,hint=HINTMSG_DESTROY,
+--targets as it is activated (audit of 500 cards, Dec 13: it chose no target and did nothing)
+R.Act.dust_tornado=targeted({cat=CATEGORY_DESTROY,target=true,loc1=0,loc2=LOCATION_ONFIELD,hint=HINTMSG_DESTROY,
 	filter=function(c) return c:IsSpellTrap() end,
-	check=function(e,tp)
-		return Duel.IsExistingTarget(function(c) return c:IsSpellTrap() end,tp,0,LOCATION_ONFIELD,1,e:GetHandler())
-	end,
-	prep=function(e,tp) Duel.SetOperationInfo(0,CATEGORY_DESTROY,nil,1,1-tp,LOCATION_ONFIELD) end,
 	op=function(e,tp)
 		local tc=Duel.GetFirstTarget()
 		if not relate(e,tc) or Duel.Destroy(tc,REASON_EFFECT)==0 then return end
@@ -6216,12 +6218,11 @@ R.Act.dust_tornado={cat=CATEGORY_DESTROY,target=true,loc1=0,loc2=LOCATION_ONFIEL
 			local sg=g:Select(tp,1,1,nil)
 			Duel.SSet(tp,sg:GetFirst(),tp,false)
 		end
-	end}
-R.Act.energy_drain={cat=CATEGORY_ATKCHANGE+CATEGORY_DEFCHANGE,damage_step=true,
+	end})
+--targets as it is activated (audit of 500 cards, Dec 13: it chose no target and did nothing)
+R.Act.energy_drain=targeted({cat=CATEGORY_ATKCHANGE+CATEGORY_DEFCHANGE,damage_step=true,
 	target=true,loc1=LOCATION_MZONE,loc2=0,hint=HINTMSG_FACEUP,
 	filter=function(c) return c:IsFaceup() end,
-	check=function(e,tp) return Duel.IsExistingTarget(Card.IsFaceup,tp,LOCATION_MZONE,0,1,nil) end,
-	prep=function(e,tp) Duel.SetOperationInfo(0,CATEGORY_ATKCHANGE,nil,1,tp,0) end,
 	op=function(e,tp)
 		local tc=Duel.GetFirstTarget()
 		local value=Duel.GetFieldGroupCount(tp,0,LOCATION_HAND)*200
@@ -6231,7 +6232,7 @@ R.Act.energy_drain={cat=CATEGORY_ATKCHANGE+CATEGORY_DEFCHANGE,damage_step=true,
 			e1:SetType(EFFECT_TYPE_SINGLE) e1:SetCode(code) e1:SetValue(value)
 			e1:SetReset(RESETS_STANDARD_PHASE_END) tc:RegisterEffect(e1)
 		end
-	end}
+	end})
 R.Act.disable_continuous_type_until_end={cat=CATEGORY_DISABLE,
 	op=function(e,tp,eg,ep,ev,re,r,rp,p)
 		local card_type=p.card_type
@@ -6956,11 +6957,11 @@ R.Act.sebek_recover_damage={cat=CATEGORY_RECOVER,player_target=true,
 		local p,n=Duel.GetChainInfo(0,CHAININFO_TARGET_PLAYER,CHAININFO_TARGET_PARAM)
 		Duel.Recover(p,n,REASON_EFFECT)
 	end}
-R.Act.wild_nature_release={cat=CATEGORY_ATKCHANGE,target=true,loc1=LOCATION_MZONE,loc2=LOCATION_MZONE,
+--targets as it is activated (audit of 500 cards, Dec 13: it chose no target and did nothing)
+R.Act.wild_nature_release=targeted({cat=CATEGORY_ATKCHANGE,target=true,loc1=LOCATION_MZONE,loc2=LOCATION_MZONE,
 	hint=HINTMSG_FACEUP,filter=function(c)
-		return c:HasNonZeroDefense() and c:IsRace(RACE_BEAST|RACE_BEASTWARRIOR)
+		return c:IsFaceup() and c:HasNonZeroDefense() and c:IsRace(RACE_BEAST|RACE_BEASTWARRIOR)
 	end,
-	prep=function(e,tp) Duel.SetOperationInfo(0,CATEGORY_ATKCHANGE,nil,1,0,0) end,
 	op=function(e)
 		local tc=Duel.GetFirstTarget()
 		if not (relate(e,tc) and tc:IsFaceup()) then return end
@@ -6973,7 +6974,7 @@ R.Act.wild_nature_release={cat=CATEGORY_ATKCHANGE,target=true,loc1=LOCATION_MZON
 		e2:SetReset(RESETS_STANDARD_PHASE_END) e2:SetCountLimit(1)
 		e2:SetOperation(function(se) Duel.Destroy(se:GetHandler(),REASON_EFFECT) end)
 		tc:RegisterEffect(e2)
-	end}
+	end})
 R.Act.cold_wave={cat=0,
 	op=function(e,tp)
 		local e1=Effect.CreateEffect(e:GetHandler())
@@ -14752,39 +14753,18 @@ R.Act.ss_skull_knight_copy={cat=CATEGORY_SPECIAL_SUMMON,op=function(e,tp)
 		tp,LOCATION_DECK,0,nil)
 	if tc and Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)>0 then Duel.ShuffleDeck(tp) end
 end}
+--"add a Dark Scorpion card from your Deck or GY to your hand": chosen as it resolves, no target (its text), and a later
+--action ("..., then add") may find none (audit of 500 cards, Dec 13: nil label, Lua error)
 R.Act.meanae_search_choice={cat=CATEGORY_TOHAND+CATEGORY_SEARCH,
 	check=function(e,tp)
-		local filter=function(tc) return tc:IsSetCard(0x1a) and tc:IsAbleToHand() end
-		return Duel.IsExistingMatchingCard(filter,tp,LOCATION_DECK,0,1,nil)
-			or Duel.IsExistingMatchingCard(filter,tp,LOCATION_GRAVE,0,1,nil)
+		return Duel.IsExistingMatchingCard(function(tc) return tc:IsSetCard(0x1a) and tc:IsAbleToHand() end,tp,LOCATION_DECK|LOCATION_GRAVE,0,1,nil)
 	end,
-	prep=function(e,tp)
-		local filter=function(tc) return tc:IsSetCard(0x1a) and tc:IsAbleToHand() end
-		local deck=Duel.IsExistingMatchingCard(filter,tp,LOCATION_DECK,0,1,nil)
-		local grave=Duel.IsExistingTarget(filter,tp,LOCATION_GRAVE,0,1,nil)
-		local op=Duel.SelectEffect(tp,
-			{deck,aux.Stringid(74153887,1)},
-			{grave,aux.Stringid(74153887,2)})
-		e:SetLabel(op)
-		if op==2 then
-			e:SetProperty(e:GetProperty()|EFFECT_FLAG_CARD_TARGET)
-			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
-			local g=Duel.SelectTarget(tp,filter,tp,LOCATION_GRAVE,0,1,1,nil)
-			Duel.SetOperationInfo(0,CATEGORY_TOHAND,g,1,0,0)
-		else
-			Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
-		end
-	end,
+	prep=function(e,tp) Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK|LOCATION_GRAVE) end,
 	op=function(e,tp)
-		local filter=function(tc) return tc:IsSetCard(0x1a) and tc:IsAbleToHand() end
-		if e:GetLabel()==1 then
-			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
-			local g=Duel.SelectMatchingCard(tp,filter,tp,LOCATION_DECK,0,1,1,nil)
-			if #g>0 then Duel.SendtoHand(g,nil,REASON_EFFECT) Duel.ConfirmCards(1-tp,g) end
-		else
-			local tc=Duel.GetFirstTarget()
-			if tc and tc:IsRelateToEffect(e) then Duel.SendtoHand(tc,nil,REASON_EFFECT) end
-		end
+		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
+		local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(function(tc) return tc:IsSetCard(0x1a) and tc:IsAbleToHand() end),
+			tp,LOCATION_DECK|LOCATION_GRAVE,0,1,1,nil)
+		if #g>0 then Duel.SendtoHand(g,nil,REASON_EFFECT) Duel.ConfirmCards(1-tp,g) end
 	end}
 R.Act.chick_yellow_choice={cat=0,
 	check=function(e,tp)
@@ -15199,23 +15179,18 @@ R.Act.magical_scientist_fusion={cat=CATEGORY_SPECIAL_SUMMON,
 		ret:SetOperation(function(se) Duel.SendtoDeck(se:GetHandler(),nil,SEQ_DECKTOP,REASON_EFFECT) end)
 		tc:RegisterEffect(ret,true)
 	end}
-R.Act.apprentice_place_counter={cat=CATEGORY_COUNTER,target=true,loc1=LOCATION_ONFIELD,loc2=LOCATION_ONFIELD,
-	filter=function(tc) return tc:IsFaceup() and tc:IsCanAddCounter(COUNTER_SPELL,1) end,
+--Apprentice Magician does not target: the card is chosen as the effect resolves (official text; audit of 500 cards,
+--Dec 13: it targeted)
+R.Act.apprentice_place_counter={cat=CATEGORY_COUNTER,
+	ok=function(tc) return tc:IsFaceup() and tc:IsCanAddCounter(COUNTER_SPELL,1) end,
 	check=function(e,tp)
-		return Duel.IsExistingMatchingCard(function(tc) return tc:IsFaceup() and tc:IsCanAddCounter(COUNTER_SPELL,1) end,
-			tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,nil)
+		return Duel.IsExistingMatchingCard(R.Act.apprentice_place_counter.ok,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,nil)
 	end,
-	prep=function(e,tp)
+	prep=function(e,tp) Duel.SetOperationInfo(0,CATEGORY_COUNTER,nil,1,0,COUNTER_SPELL) end,
+	op=function(e,tp)
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)
-		local g=Duel.SelectTarget(tp,function(tc) return tc:IsFaceup() and tc:IsCanAddCounter(COUNTER_SPELL,1) end,
-			tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,1,nil)
-		Duel.SetOperationInfo(0,CATEGORY_COUNTER,g,1,0,COUNTER_SPELL)
-	end,
-	op=function(e)
-		local tc=Duel.GetFirstTarget()
-		if tc and tc:IsFaceup() and tc:IsRelateToEffect(e) and tc:IsCanAddCounter(COUNTER_SPELL,1) then
-			tc:AddCounter(COUNTER_SPELL,1)
-		end
+		local tc=Duel.SelectMatchingCard(tp,R.Act.apprentice_place_counter.ok,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,1,nil):GetFirst()
+		if tc then tc:AddCounter(COUNTER_SPELL,1) end
 	end}
 
 R.Rule.hannibal_counter_setup={reg=function(c)
