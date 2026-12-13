@@ -1812,6 +1812,9 @@ export function smartContext(e,p,L,prompt=null){
    const self=own.find(x=>same(x,c))||c;
    const prey=enemy.filter(x=>face(x)&&!reservedForRemoval(x)&&removalAffects(c,x,n,{destroy:false,targeting:true})).sort((a,b)=>targetValue(b)-targetValue(a))[0];
    if(!prey)return -1;
+   // The Tribute for a Level 5-6 monster we are about to Normal Summon banishes first: its attack is lost anyway (flag Dec 13,
+   // 90eb76b0). A Monarch's Tribute Summon trigger is mandatory, so it needs a second card of theirs to take, not one of ours.
+   if(ownTurn&&e.phase===4&&own.length===1&&(prompt?.summons||[]).some(x=>{const l=lvl(x);return l>=5&&l<=6&&summonScore(x)>=0&&(!/Monarch$/.test(name(x))||enemy.length+theirBack.length>=2)}))return 95;
    const swing=remainingAttackers().some(a=>same(a,self)),beats=prey.position&1?atk(self)>atk(prey):atk(self)>def(prey);
    // Spending its attack on a Sheep Token or a 1400 body is a loss; after battle (Main Phase 2) the banish is free.
    if(!swing)return 95;
@@ -1926,10 +1929,13 @@ export function smartContext(e,p,L,prompt=null){
    const best=Math.max(0,...own.filter(x=>face(x)&&(x.position&1)).map(atk)),wall=prey.position&1?atk(prey):(prey.defense??0);
    return wall>=best&&targetValue(prey)>=1200||targetValue(prey)>=2400?88:-1;
   }
-  // Soul Absorption (Continuous): 500 LP per banished card, theirs too. Up early while the back row has room.
+  // Soul Absorption (Continuous): 500 LP per banished card, theirs too. Up early while the back row has room. Each copy
+  // gains on its own, so a second one goes up beside the first too (flag Dec 13, 551ea98e: the D.D. Warrior Lady deck held
+  // its second copy in hand until Don Zaloog discarded it).
   if(n==='Soul Absorption'){
-   if(chain&&c.location===L.HAND||!ownTurn||face(c)||back.some(x=>face(x)&&name(x)===n))return -1;
-   return back.filter(x=>x.sequence<5&&!same(x,c)).length<=2?62:-1;
+   if(chain&&c.location===L.HAND||!ownTurn||face(c))return -1;
+   const up=back.filter(x=>face(x)&&name(x)===n).length;
+   return back.filter(x=>x.sequence<5&&!same(x,c)).length<=2+up?62-up*8:-1;
   }
   // Frozen Soul (2000+ LP behind, the core checks): they skip their next Battle Phase. Before their attacks, from our End
   // Phase to their Main Phase 1 (on their Battle Phase it would only skip the one after), when their board hits us.
@@ -3192,6 +3198,9 @@ export function smartContext(e,p,L,prompt=null){
   if(n==='Fairy Box'){
    if(!chain||e.player===p||!e.attackCard||e.attackCard.controller!==1-p||e.lp[p]<=500)return -1;
    const attacker=enemy.find(x=>same(x,e.attackCard));if(!attacker)return -1;
+   // An answer of ours already in this chain (Mirror Force, Sakuretsu Armor, Negate Attack, Waboku...) deals with the attack:
+   // the coin toss changes nothing and the 500 LP upkeep starts early (flag Dec 13, 84dbc93e: Fairy Box chained to Mirror Force).
+   if(reservedForRemoval(attacker)||(e.activeChain||[]).some(x=>!x.inactive&&x.player===p&&attackStops.has(e.name(x.code))))return -1;
    // A trap offered beside it that destroys this attacker answers it for good, with no coin toss and no 500 LP upkeep
    // (flag e12df582, 2026-11-28: Fairy Box went first and Sakuretsu Armor was chained on top).
    if((prompt?.selects||[]).some(x=>!same(x,c)&&['Sakuretsu Armor','Mirror Force'].includes(name(x))&&removalAffects(x,attacker,name(x),{destroy:true,targeting:name(x)==='Sakuretsu Armor'})&&activation(x,true)>=0))return -1;
@@ -4556,6 +4565,9 @@ if(!effectsEnabled(p))return 0;
   // flag Dec 7 (8a54752b6a): Slifer the Sky Dragon turned face-down by Book of Moon (0/0 while Set) stayed Set with 4 cards in
   // hand against a 2500 Kabazauls. Flipped face-up it has 1000 ATK per card in our hand: worth it when that beats their best.
   if(n==='Slifer the Sky Dragon'&&field&&!face(field)&&field.location===L.MZONE){const up=1000*hand.length;return up>0&&up>Math.max(0,...enemy.filter(face).map(atk))&&up>=2000;}
+  // A face-down Thousand-Eyes Restrict (their Book of Moon sent its equip to the GY) is flipped to lock their attacks and take
+  // a face-up monster with ATK again; it stayed Set as a 0/0 for two turns (flag Dec 13, 8b33ef8d).
+  if(n==='Thousand-Eyes Restrict'&&field&&!face(field)&&effectsEnabled(p)&&back.filter(x=>x.sequence<5).length<(e.aiModifiers?.spellTrapZones??5)&&enemy.some(x=>face(x)&&atk(x)>0&&removalAffects(field,x,n,{destroy:false,targeting:true})))return true;
   // A face-down Relinquished (our Book of Moon, their Tsukuyomi) holding nothing is flipped to take a monster again: two sat
   // Set for three turns while Ryu Kokki grew to 2900 (Relinquished deck review, 2026-11-30).
   if(n==='Relinquished'&&field&&!face(field)&&effectsEnabled(p)&&!relinquishedEquipped(field)&&back.filter(x=>x.sequence<5).length<(e.aiModifiers?.spellTrapZones??5)&&enemy.some(x=>removalAffects(field,x,'Relinquished',{destroy:false,targeting:true})))return true;if((n==='Reaper on the Nightmare'||n==='Nightmare Horse')&&field&&face(field)&&!(field.position&1)&&enabled(field))return directAttackNow(field);if(n==='Fire Princess')return firePrincessSafe();if(n==='Cyber Raider'&&raiderHurtsOwn())return false;if(n==='Frontier Wiseman'&&wisemanHurtsOwn())return false;if(n==='Mystical Beast of Serket'&&effectsEnabled(p)&&!back.some(x=>face(x)&&name(x)==='Temple of the Kings'))return false;const ojamaParts=['Ojama Green','Ojama Yellow','Ojama Black'];if(field&&!face(field)&&ojamaParts.includes(n)&&ojamaParts.every(part=>own.some(x=>name(x)===part))&&(hand.some(x=>name(x)==='Ojama Delta Hurricane!!')||back.some(x=>name(x)==='Ojama Delta Hurricane!!')))return true;if(replayRule('clown_removal')&&n==='Crass Clown'&&effectsEnabled(p)&&field?.position===4)return enemy.length>0;
@@ -4601,6 +4613,9 @@ if(!effectsEnabled(p))return 0;
   // Gravekeeper's flips: Guard needs a monster to bounce, Spy a free zone and a Gravekeeper's to summon (deck trace, 2026-11-08).
   if(n==="Gravekeeper's Guard")return enemy.length>0;
   if(n==="Gravekeeper's Spy")return own.length<5&&q(p,L.DECK).some(x=>setMatch(x,0x2e)&&(data(x).type&1)&&(data(x).attack??0)<=1500);
+  // Morphing Jar makes both players draw 5: with fewer than 5 cards left in our Deck that loses the Duel on the spot (flag
+  // Dec 13, 7418add9: Flip Summoned with an empty Deck), with fewer in theirs (and 5 in ours) it wins it.
+  if(n==='Morphing Jar'&&field&&!face(field)){const mine=q(p,L.DECK).length;if(mine<5)return false;if(q(1-p,L.DECK).length<5)return true;}
   if(n==='Morphing Jar'&&hand.some(c=>exodiaPieces.has(c.code)))return false;
   if(n==='Morphing Jar #2')return morphingJar2Useful(field);
   // Dice Jar: a Flip Summon is a coin flip in LP; only when it is likelier to finish them than us (2026-11-22).
