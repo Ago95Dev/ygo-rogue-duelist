@@ -70,6 +70,7 @@ import {playWheelSpin,coinCallLabel,isCoinCall} from './time-wizard-wheel.js';
 
 import {deviceBackup,validateRecovery,restoreRecovery,recoveryFromFile,noteLocalSave,storeWithRoom} from './device-backup.js';
 import {createStorageWatch} from './storage-watch.js';
+import {readSaveFiles} from './save-files.js';
 import {startRunPlaytime,runPlayId,pendingRunSeconds,clearRunSeconds} from './run-playtime.js';
 // Shadow Betting's standalone app and site run this game in Shadow Betting mode (user, 2026-11-30 hotfix): straight into the
 // minigame, no main menu; Destiny Duels and the secret Free Duels use the game's own duel screen (idle-bets-standalone.js).
@@ -396,6 +397,11 @@ let lastPersistedData=null;
 // in localStorage, so only the normal web save is written back. bootSave covers a wipe before the first save.
 let bootSave=null;
 const STORAGE_WIPED='This browser cleared the game\'s saved data while it was open. Your progress and cloud save settings were put back. Add the game to your Home Screen to keep its data safe.';
+// Shown once the title screen is up when a start had to repair the save (itch.io, 2026-12-13: a power cut on a duel's
+// reward screen left a save that stopped every start; save-files.js, mobile_backend.py restore_run, pwa-storage.js).
+const SAVE_DAMAGED='Part of your save could not be read after an interrupted save and was skipped. If progress is missing and you use cloud save, restore it in Settings › Saved Data › Restore from code.';
+const RUN_SET_ASIDE='Your run in progress could not be read after an interrupted save, so it was set aside. Your profile, unlocks and collection are safe.';
+const SAVE_FROM_COPY='Your latest save could not be read, so the last good copy kept on this device was loaded.';
 const storageWatch=createStorageWatch({save:()=>modSave.active()||window.ShadowNative?null:lastPersistedData??bootSave,onRestored:({restored})=>{console.warn('Storage was cleared while the game was open; restored from memory.');if(restored===1)toast(STORAGE_WIPED)}});
 document.addEventListener('visibilitychange',()=>{storageWatch.check();if(document.hidden)storageWatch.refresh()});
 setInterval(()=>{if(!document.hidden)storageWatch.check()},30000);
@@ -3970,14 +3976,16 @@ async function boot(){try{
  // A mod with its own save (mod.json "separateSave") never reads or writes the normal save (mod-loader.js modSave).
  const stored=modSave.active()?await modSave.load():window.ShadowNative?await ShadowNative.load():localStorage.getItem('shadow-run-mobile')||'{}';
 
- let saved={};try{saved=JSON.parse(stored)}catch{throw Error('Saved progress could not be read. It has not been overwritten.')}
+ // Every readable save file is restored, so a damaged save no longer stops every start (save-files.js); text that is not
+ // a save at all still stops here and is left untouched.
+ let saved={},saveDamaged=false;try{({files:saved,damaged:saveDamaged}=readSaveFiles(stored))}catch{throw Error('Saved progress could not be read. It has not been overwritten.')}
 
  await py.restoreSaves(saved);
- if(!modSave.active()&&!window.ShadowNative&&stored!=='{}')bootSave=stored;storageWatch.arm();
+ if(!modSave.active()&&!window.ShadowNative&&!saveDamaged&&Object.keys(saved).length)bootSave=stored;storageWatch.arm();
 
  document.querySelector('#loading-status').textContent='Step 4 of 6 · Restoring campaign…';
 
- await py.run("import sys\nsys.path.insert(0,'/game')\nimport mobile_backend");await refreshContentFromPython(py,content);await command('init');applyCompatibilityMode();applyEffectOptions(state.settings.effectsOff);applyOrientation();applyDisplayOptions(state.settings);setJapaneseNames(state.settings.japaneseNames,japaneseNames);if(preloadVisuals&&!state.settings.simpleBackgrounds&&!state.settings.performanceMode&&!compatibilityEnabled()){document.querySelector('#loading-status').textContent='Step 4 of 6 · Loading background videos…';await preloadAllBackgrounds(({loaded,total})=>{document.querySelector('#loading-count').textContent=`${loaded} / ${total} backgrounds loaded`;const bar=document.querySelector('#loading-progress');bar.max=total;bar.value=loaded;});}
+ await py.run("import sys\nsys.path.insert(0,'/game')\nimport mobile_backend");await refreshContentFromPython(py,content);const bootRestore=await command('init');applyCompatibilityMode();applyEffectOptions(state.settings.effectsOff);applyOrientation();applyDisplayOptions(state.settings);setJapaneseNames(state.settings.japaneseNames,japaneseNames);if(preloadVisuals&&!state.settings.simpleBackgrounds&&!state.settings.performanceMode&&!compatibilityEnabled()){document.querySelector('#loading-status').textContent='Step 4 of 6 · Loading background videos…';await preloadAllBackgrounds(({loaded,total})=>{document.querySelector('#loading-count').textContent=`${loaded} / ${total} backgrounds loaded`;const bar=document.querySelector('#loading-progress');bar.max=total;bar.value=loaded;});}
 
  document.querySelector('#loading-status').textContent='Step 5 of 6 · Loading sounds and selected assets…';
 
@@ -3988,7 +3996,7 @@ async function boot(){try{
  if(soundCheck.undecodable||soundCheck.failed)console.warn('Sound effects unavailable:',soundCheck);
 
  if(SB_MODE){await openDuelBets();clearRetry();window.shadowTest={command,state:()=>state,engine:()=>engine,screen:()=>screen,go,duelBets:()=>duelBets,respond};return}
- screen='title';render();await notices();document.dispatchEvent(new CustomEvent('game-startup-ready',{detail:{newDevice:Object.keys(saved).length===0}}));if(!new URLSearchParams(location.search).has('desktop')&&uploadAllowed('backup'))cloudStartup(Object.keys(saved).length===0);firefoxNotice();soundNotice(soundCheck);if(new URLSearchParams(location.search).has('desktop')){if(new URLSearchParams(location.search).get('mode')==='cpu')await openCPU();else await openTag();}
+ screen='title';render();for(const notice of [globalThis.ygoSaveFromCopy&&SAVE_FROM_COPY,saveDamaged&&SAVE_DAMAGED,bootRestore?.runSetAside&&RUN_SET_ASIDE])if(notice)toast(notice);await notices();document.dispatchEvent(new CustomEvent('game-startup-ready',{detail:{newDevice:Object.keys(saved).length===0}}));if(!new URLSearchParams(location.search).has('desktop')&&uploadAllowed('backup'))cloudStartup(Object.keys(saved).length===0);firefoxNotice();soundNotice(soundCheck);if(new URLSearchParams(location.search).has('desktop')){if(new URLSearchParams(location.search).get('mode')==='cpu')await openCPU();else await openTag();}
  if(uploadAllowed('progress'))startDeviceSync();clearRetry();bootFinished();void modStartup();{const scenario=modTestScenario();if(scenario)void startTestDuel(scenario);setTestDuelStarter(restartTestDuel)}
 
  window.shadowTest={cloudSyncAsk,command,state:()=>state,collector:()=>tagUI?.isCollector?tagUI:null,engine:()=>engine,screen:()=>screen,go,startDuel,respond};

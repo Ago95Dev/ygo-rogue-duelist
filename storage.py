@@ -47,6 +47,14 @@ def profile():
  p=read(ROOT/'profile.json',{})
  if not isinstance(p,dict): p={}
  for k,v in {'unlocked':[0,1],'wins':0,'runs':0,'victories':0,'won_as':[],'max_gold':0,'max_bought':0,'max_artifacts':0,'decks_bought':0}.items():p.setdefault(k,v)
+ # A part of the profile that is missing, null or of the wrong kind starts from its default instead of stopping every
+ # start (itch.io, 2026-12-13: a save damaged by a power cut). Readable parts are never touched.
+ for k,v in {'unlocked':[0,1],'won_as':[],'run_history':[],'sleeves_earned':[],'achievement_notices':[],'character_levels':{},'character_last_levels':{},'sleeve_stats':{}}.items():
+  if k in p and not isinstance(p[k],type(v)):p[k]=type(v)(v)
+ for k in ('wins','runs','victories','max_gold','max_bought','max_artifacts','decks_bought'):
+  if p[k] is None:p[k]=0
+ for k in ('run_history','achievement_notices'):
+  if k in p and not all(isinstance(row,dict) for row in p[k]):p[k]=[row for row in p[k] if isinstance(row,dict)]
  import challenge_levels
  challenge_levels.sync_engine_unlock(p)
  # Characters a mod adds unlocked from the start (mod_hooks.py), like the Dueling Engine above.

@@ -34612,5 +34612,23 @@
   "en": "Completed in Easy mode",
   "kind": "exact",
   "ctx": "character roster: hover text of the flower on a portrait cleared in Easy mode"
+ },
+ {
+  "group": "ui",
+  "en": "Part of your save could not be read after an interrupted save and was skipped. If progress is missing and you use cloud save, restore it in Settings › Saved Data › Restore from code.",
+  "kind": "exact",
+  "ctx": "mobile.js boot notices after a damaged save (itch.io, 2026-12-13)"
+ },
+ {
+  "group": "ui",
+  "en": "Your run in progress could not be read after an interrupted save, so it was set aside. Your profile, unlocks and collection are safe.",
+  "kind": "exact",
+  "ctx": "mobile.js boot notices after a damaged save (itch.io, 2026-12-13)"
+ },
+ {
+  "group": "ui",
+  "en": "Your latest save could not be read, so the last good copy kept on this device was loaded.",
+  "kind": "exact",
+  "ctx": "mobile.js boot notices after a damaged save (itch.io, 2026-12-13)"
  }
 ]
