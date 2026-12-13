@@ -8,13 +8,25 @@ in load order ("lua" holds timeline/*.lua|py and rules/*.lua|py of trusted mods 
 
   {"timelines": [{"id", "name", "description", "endless", "unlocks", "stops": [stop, ...]}], "default": "<id>"}
 
-A stop is one point of the run, in order:
-  {"type": "duel", "name", "boss", "tier", "curses", "shop", "heal",
+A stop is one point of the run, in order (user 2026-12-13: "[Draft opening packs] - [Choose opponent] - [Duel] -
+[Choose Opponent] - [Duel] - [Shop] - [Boss opponent] - etc.", "also allow for using code in any of these moments"):
+  {"type": "duel", "name", "boss", "tier", "curses", "shop", "choose", "heal", "lua", "python",
    "opponents", "add", "remove", "count", "fill", "reveal", "rewards", "decks",   (run.json "duels" format)
    "start", "won", "lost"}                                                          (run.json "do" of duel_start,
                                                                                      duel_won and duel_lost)
   {"type": "event", "do": [event actions]}   between duels: a banner, a sound, a picture, rewards (events.json actions)
   {"type": "menu", "menu": "<menu id>"}      between duels: one of the mod's menus.json windows (choices, a trader...)
+  {"type": "packs", "packs": [pack ids]}     opens these packs (first in the timeline: the run's opening packs, which
+                                             every run drafts from; "packs" there are opened on top)
+  {"type": "shop"}                           the shop screen between two duels
+  {"type": "choose"}                         the "choose your next opponent" screen, right before its duel
+Every stop can also have "code" (a name code/main.js's api.on('stop', ...) sees) and "python" (a timeline/ or rules/
+file of a trusted mod whose apply(run, info) runs once when the run reaches the stop). Duel stops take "lua" (rules for
+that duel) and "python" (at its start), like their "start" group.
+A timeline with shop or choose stops is written screen by screen: a duel has a shop only when a shop stop comes before
+it (after the duel before), and the opponent screen offers a choice only when a choose stop comes right before it (else
+it shows the one opponent the duel brings). A timeline with neither gives every duel the game's shop (unless the duel
+says "shop": false) and opponent choice.
 
 "default" is the timeline of every run (Normal and Easy, and modes without one); a mode picks its own with
 modes.json "timeline": "<id>". The run keeps the shape of the timeline it plays as run['journey']:
@@ -36,9 +48,11 @@ BOSS_EVERY = 3
 MAX_DUELS = 60
 MAX_STOPS = 200
 TIMELINE_ID = re.compile(r'^[a-z0-9][a-z0-9_-]{0,39}$')
-STOP_TYPES = ('duel', 'event', 'menu')
+STOP_TYPES = ('duel', 'event', 'menu', 'packs', 'shop', 'choose')
+SCREEN_TYPES = ('shop', 'choose')
+MAX_PACKS = 10
 DUEL_KEYS = ('type', 'name', 'boss', 'tier', 'curses', 'shop', 'heal', 'opponents', 'add', 'remove', 'count', 'fill',
-             'reveal', 'rewards', 'decks', 'start', 'won', 'lost')
+             'reveal', 'rewards', 'decks', 'start', 'won', 'lost', 'choose', 'lua', 'python', 'code')
 TIMELINE_KEYS = ('id', 'name', 'description', 'endless', 'unlocks', 'stops')
 # The game round whose opponents, decks and LP a duel of each tier uses (ordinary duel, boss duel).
 TIER_ROUNDS = {0: (0, 0), 1: (1, 2), 2: (3, 5), 3: (6, 8)}
@@ -82,7 +96,7 @@ def _check_duel(raw, where, index):
         out['count'] = _int(raw['count'], f'{where} "count"', 1, 8)
     if raw.get('heal') is not None:
         out['heal'] = _int(raw['heal'], f'{where} "heal"', -100000, 100000)
-    for key in ('shop', 'fill', 'reveal'):
+    for key in ('shop', 'fill', 'reveal', 'choose'):
         if key in raw and not isinstance(raw[key], bool):
             raise ValueError(f'{where} "{key}" is true or false')
     for key in ('opponents', 'add', 'remove'):
@@ -93,26 +107,50 @@ def _check_duel(raw, where, index):
             raise ValueError(f'{where} "{key}" is an object')
     if 'name' in raw:
         out['name'] = str(raw['name'] or '').strip()[:40]
+    _check_code(raw, where, out, ('code', 'python', 'lua'))
     return out
 
 
-def _check_stop(raw, where, duels):
+def _check_code(raw, where, out, keys=('code', 'python')):
+    """A stop's code: "code" (a name for code/main.js's api.on('stop')), "python" and "lua" (files of the mod)."""
+    for key in keys:
+        if key in raw:
+            if not isinstance(raw[key], str) or not raw[key].strip():
+                raise ValueError(f'{where} "{key}" is a name' + ('' if key == 'code' else ' of a file of the mod'))
+            out[key] = raw[key].strip()[:120]
+    return out
+
+
+def _check_stop(raw, where, duels, first=False):
     if not isinstance(raw, dict):
         raise ValueError(f'{where} is not an object')
     kind = raw.get('type', 'duel')
     if kind not in STOP_TYPES:
-        raise ValueError(f'{where} has the unknown "type" "{kind}" (duel, event or menu)')
+        raise ValueError(f'{where} has the unknown "type" "{kind}" (duel, choose, shop, packs, event or menu)')
     if kind == 'duel':
         return _check_duel(raw, where, duels)
+    out = _check_code(raw, where, dict(type=kind, **({'name': str(raw['name'])[:40]} if raw.get('name') else {})))
+    code = 'code' in out or 'python' in out
     if kind == 'event':
-        actions = raw.get('do')
+        actions = raw.get('do', [])
         actions = actions if isinstance(actions, list) else [actions] if isinstance(actions, dict) else None
-        if not actions or not all(isinstance(a, dict) for a in actions):
-            raise ValueError(f'{where} (an event) needs "do": a list of actions')
-        return dict(type='event', do=actions, **({'name': str(raw['name'])[:40]} if raw.get('name') else {}))
-    if not isinstance(raw.get('menu'), str) or not raw['menu'].strip():
-        raise ValueError(f'{where} (a menu) needs "menu": the id of one of the mod\'s menus')
-    return dict(type='menu', menu=raw['menu'].strip(), **({'name': str(raw['name'])[:40]} if raw.get('name') else {}))
+        if actions is None or not all(isinstance(a, dict) for a in actions) or not (actions or code):
+            raise ValueError(f'{where} (an event) needs "do": a list of actions (or "code" / "python")')
+        out['do'] = actions
+    elif kind == 'menu':
+        if not isinstance(raw.get('menu'), str) or not raw['menu'].strip():
+            raise ValueError(f'{where} (a menu) needs "menu": the id of one of the mod\'s menus')
+        out['menu'] = raw['menu'].strip()
+    elif kind == 'packs':
+        packs = raw.get('packs', [])
+        if not isinstance(packs, list) or not all(isinstance(p, str) and p.strip() for p in packs) or len(packs) > MAX_PACKS:
+            raise ValueError(f'{where} (packs) "packs" is a list of up to {MAX_PACKS} pack ids')
+        if not packs and not first:
+            raise ValueError(f'{where} (packs) needs "packs": which packs to open (only the first stop, the opening '
+                             'packs, can leave them out)')
+        # Opened like the event action "pack", one action per pack (the client asks for "stop:<n>" action i).
+        out.update(packs=list(packs), do=[{'pack': p} for p in packs])
+    return out
 
 
 def check(raw, mod='a mod'):
@@ -133,11 +171,27 @@ def check(raw, mod='a mod'):
         raise ValueError(f'{where} has more than {MAX_STOPS} stops')
     out, duels = [], 0
     for n, stop in enumerate(stops):
-        stop = _check_stop(stop, f'{where} stop {n + 1}', duels)
+        stop = _check_stop(stop, f'{where} stop {n + 1}', duels, first=n == 0)
         duels += stop['type'] == 'duel'
         out.append(stop)
     if not duels:
         raise ValueError(f'{where} needs at least one duel')
+    # Screen by screen: one shop between two duels, none before the first (the run starts at the opening packs' deck),
+    # and the opponent choice right before its duel.
+    seen_duel, shops = False, 0
+    for n, stop in enumerate(out):
+        if stop['type'] == 'duel':
+            seen_duel, shops = True, 0
+        elif stop['type'] == 'shop':
+            if not seen_duel:
+                raise ValueError(f'{where} stop {n + 1}: a shop comes after a duel (the run starts with the opening packs)')
+            shops += 1
+            if shops > 1:
+                raise ValueError(f'{where} stop {n + 1}: one shop between two duels')
+            if not any(s['type'] == 'duel' for s in out[n + 1:]):
+                raise ValueError(f'{where} stop {n + 1}: a shop needs a duel after it')
+        elif stop['type'] == 'choose' and (n + 1 >= len(out) or out[n + 1]['type'] != 'duel'):
+            raise ValueError(f'{where} stop {n + 1}: "choose" (the opponent screen) comes right before a duel')
     if duels > MAX_DUELS:
         raise ValueError(f'{where} has more than {MAX_DUELS} duels')
     for key in ('endless', 'unlocks'):
@@ -195,12 +249,18 @@ def find(ref, mod_name=None):
 def shape(t):
     """run['journey'] for a timeline: its duels' shape and which stops come before each one."""
     duels, waiting = [], []
+    screens = any(s['type'] in SCREEN_TYPES for s in t['stops'])
     for n, stop in enumerate(t['stops']):
         if stop['type'] != 'duel':
             waiting.append(n)
             continue
-        duels.append(dict(boss=stop['boss'], tier=stop['tier'], name=stop.get('name', ''), shop=stop.get('shop', True),
-                          stops=waiting, index=n))
+        shop = [i for i in waiting if t['stops'][i]['type'] == 'shop']
+        d = dict(boss=stop['boss'], tier=stop['tier'], name=stop.get('name', ''), stops=waiting, index=n,
+                 shop=bool(shop) if screens else stop.get('shop', True) is not False,
+                 choose=(n > 0 and t['stops'][n - 1]['type'] == 'choose') if screens else stop.get('choose', True) is not False)
+        if shop:
+            d['shop_stop'] = shop[0]  # the stops after it come when the player leaves the shop
+        duels.append(d)
         waiting = []
     return dict(src=t['src'], name=t['name'], endless=bool(t['endless']), unlocks=bool(t['unlocks']), duels=duels, end=waiting)
 
@@ -353,6 +413,9 @@ def route_screen(run, out):
     import mod_hooks
     if 'count' in spec:
         out['count'] = spec['count']
+    # No opponent screen choice (no "choose" stop before the duel): the one opponent the duel brings.
+    if not duel(run).get('choose', True):
+        out['count'] = 1
     for flag in ('reveal', 'fill'):
         if flag in spec:
             out[flag] = bool(spec[flag])
@@ -402,8 +465,10 @@ def rules():
             if spec['type'] != 'duel':
                 continue
             duel_number += 1
-            for key, when in (('start', 'duel_start'), ('won', 'duel_won'), ('lost', 'duel_lost')):
-                do = spec.get(key)
+            # The duel stop's own "lua" (rules for this duel) and "python" (at its start) join its "start" group.
+            own = {k: spec[k] for k in ('lua', 'python') if spec.get(k)}
+            groups = [('start', 'duel_start', own)] if own else []
+            for key, when, do in groups + [(k, w, spec.get(k)) for k, w in (('start', 'duel_start'), ('won', 'duel_won'), ('lost', 'duel_lost'))]:
                 if not isinstance(do, dict) or not do:
                     continue
                 rule = dict(when=when, do=do, mod=t['mod'], lua_text=lua.get(do.get('lua')), py_text=lua.get(do.get('python')),
@@ -426,22 +491,49 @@ def stop_heal(run):
 
 
 # ---- Stops between duels ---------------------------------------------------------------------------------------------
+def _reached(run, n):
+    """Whether the run has reached stop n between duels: one before the duel ahead, or the end of a finished run."""
+    j, rd = journey(run), int(run.get('round', 0))
+    reached = set(j['end']) if run.get('stage') == 'complete' else set()
+    for d in j['duels'][:rd + 1]:
+        reached.update(d['stops'])
+    return n in reached
+
+
 def between(run, ref):
-    """The event stop a 'mod-event' reward names ("stop:<n>", n its place in the timeline), for mod_events.reward."""
+    """The event or packs stop a 'mod-event' reward names ("stop:<n>", n its place in the timeline), for
+    mod_events.reward."""
     t = timeline(run)
     parts = str(ref).split(':')
     if not t or len(parts) != 2 or parts[0] != 'stop' or not parts[1].isdigit():
         return None
     n = int(parts[1])
-    j = journey(run)
-    # Only a stop the run has reached: one before the duel ahead, or the end of a finished run.
-    rd = int(run.get('round', 0))
-    reached = set(j['end']) if run.get('stage') == 'complete' else set()
-    for d in j['duels'][:rd + 1]:
-        reached.update(d['stops'])
-    if n not in reached or n >= len(t['stops']) or t['stops'][n]['type'] != 'event':
+    if n >= len(t['stops']) or t['stops'][n]['type'] not in ('event', 'packs') or not _reached(run, n):
         return None
     return t['stops'][n]
+
+
+def reach(run, value):
+    """mobile_backend 'timeline-stop' {"stop": n}: the client reached stop n (any stop between duels): its "python" file's
+    apply(run, info) runs, once per run and loop. info: {"when": "stop", "stop", "type", "name", "code", "timeline",
+    "duel" (the duel ahead, 1-based), "loop"}."""
+    t, n = timeline(run), (value or {}).get('stop') if isinstance(value, dict) else value
+    if not t or isinstance(n, bool) or not isinstance(n, int) or not 0 <= n < len(t['stops']) or not _reached(run, n):
+        raise ValueError('The run has not reached this stop.')
+    spec = t['stops'][n]
+    key = f"{journey(run)['src']}:{run.get('loop', 0)}:{n}"
+    if not spec.get('python') or key in run.get('timeline_stops_done', []):
+        return {}
+    run['timeline_stops_done'] = (run.get('timeline_stops_done', []) + [key])[-300:]
+    text = (data()['lua'].get(t['src']) or {}).get(spec['python'])
+    if text is None:
+        _problem(f'{t["mod"]}: the Python {spec["python"]} of the timeline "{t["id"]}" is missing, or the mod is not trusted')
+        return {}
+    import mod_hooks
+    info = dict(when='stop', stop=n, type=spec['type'], name=spec.get('name', ''), code=spec.get('code', ''),
+                timeline=t['id'], duel=int(run.get('round', 0)) + 1, loop=int(run.get('loop', 0)))
+    mod_hooks._code(dict(py_text=text, do={'python': spec['python']}, mod=t['mod']), run, info)
+    return {'ran': True}
 
 
 def ui_data():

@@ -1003,9 +1003,9 @@ Example: `examples/rules-sample`.
 
 ## Run timelines: timeline.json
 
-A timeline is a whole run, stop by stop: how many duels it has, which are boss duels, who can come in each one and with
-which deck, whether a shop comes before it, what happens when it starts, is won or lost, and events or menus between
-duels. Every stop is yours to change.
+A timeline is a whole run, screen by screen: the opening packs, each opponent choice and duel, shops, packs to open,
+events and menus, in the order you put them. You decide how many duels it takes, which are boss duels, who can come in
+each one and with which deck, what happens when it starts, is won or lost, and any stop can run code.
 
 ```json
 {
@@ -1013,19 +1013,29 @@ duels. Every stop is yours to change.
   "timelines": [
     {"id": "gauntlet", "name": "Storm Gauntlet", "description": "Five duels, two bosses.", "endless": false,
      "stops": [
+       {"type": "packs"},
+       {"type": "choose"},
        {"type": "duel", "name": "The Gate"},
        {"type": "event", "do": [{"text": "You rest by the road."}, {"coins": 25}]},
-       {"type": "duel", "tier": 2, "opponents": [1, 2], "fill": false, "shop": false,
-        "start": {"enemy_lp": {"add": 500}}},
+       {"type": "duel", "tier": 2, "opponents": [1, 2], "start": {"enemy_lp": {"add": 500}}},
+       {"type": "shop", "code": "market"},
        {"type": "menu", "menu": "crossroads"},
-       {"type": "duel", "tier": 1, "boss": true, "curses": 2, "decks": {"1": "opponent-2-tier-3"}},
+       {"type": "duel", "tier": 1, "boss": true, "curses": 2, "decks": {"1": "opponent-2-tier-3"}, "lua": "timeline/storm.lua"},
+       {"type": "packs", "packs": ["EN-LOB", "EN-MRD"]},
+       {"type": "shop"},
+       {"type": "choose"},
        {"type": "duel", "tier": 3, "heal": 1000, "reveal": true, "count": 3},
+       {"type": "shop", "python": "timeline/last-shop.py"},
        {"type": "duel", "tier": 3, "boss": true, "name": "The Storm King", "won": {"coins": 100}},
        {"type": "event", "do": [{"image": "assets/events/victory.png", "seconds": 4}]}
      ]}
   ]
 }
 ```
+
+That run: the opening packs, a choice of opponents and Duel 1; a rest; Duel 2 against Seto Kaiba or Joey with no choice
+and no shop before it; a shop and a menu, then the first boss; two packs, a shop, a choice and Duel 4; a last shop and
+the final boss; a picture once the run is won.
 
 - **default**: the timeline every run plays (Normal and Easy runs, and modes without their own). Leave it out to keep
   the game's run (9 duels, a boss every third one) and use your timelines only in modes. If two mods set a default, the
@@ -1037,7 +1047,29 @@ duels. Every stop is yours to change.
   - `unlocks`: false makes it work like Easy mode: no game achievements or unlocks.
 - **stops** run in order. A run has 1 to 60 duels and up to 200 stops.
 
-**Duel stops** (`"type": "duel"`, which you can leave out):
+**The screens** (`"type"`):
+
+- `packs`: opens packs. As the **first** stop it stands for the run's opening packs, the deck screen every run starts
+  on (each duelist's own packs); its `packs`, if any, are opened on top. Anywhere else it needs `packs`: up to 10 pack
+  ids, opened one after the other, their cards going to the card pool.
+- `choose`: the "choose your next opponent" screen, right before its duel. Without it, the duel's opponent screen shows
+  the one opponent the duel brings (picked from who can come), with the deck button and nothing to choose.
+- `duel` (you can leave the type out): see below.
+- `shop`: the shop, after a duel and before the next one (one per stretch; none before the first duel, as the run starts
+  on the opening packs' deck screen). With no shop between two duels the player goes from the rewards straight on.
+- `event`: the actions of events.json (a banner, a sound, a picture, `coins`, `heal`, `relic`, `relic_choice`, `cards`,
+  `pack`, `curse`...). The game gives each reward once per run and loop.
+- `menu`: `"menu": "<id>"` opens one of your menus.json windows: a choice between paths, a card trader, a healer. Its
+  buttons give their rewards as usual.
+
+Between two duels the stops come in order: those up to the shop when the player gets there (after the rewards), the
+rest when they leave the shop for the opponent screen; without a shop, all of them when the rewards are done. The next
+stop waits until a menu or a pack's cards are closed. Stops after the last duel come when the run is won.
+
+A timeline with no `shop` or `choose` stop gives every duel the game's shop and opponent choice, as before: there a duel
+stop's `"shop": false` leaves out the shop before it and `"choose": false` the choice.
+
+**Duel stops**:
 
 - `name`: shown on the opponent screen ("Duel 5 / 5 · The Storm King").
 - `boss`: true makes it a boss duel: one opponent, the boss reveal and music, boss curses and boss rewards.
@@ -1045,35 +1077,37 @@ duels. Every stop is yours to change.
   1-3 are the game's tiers (their decks and LP). Left out, the duel takes the tier of its place in the game's run
   (0 for the first duel, then 1, 1, 2, 2, 2, 3...).
 - `curses`: how many curses a boss brings (0-10). Left out: 1 for the first boss, 2 for the second, 3 after that.
-- `shop`: false means no shop before this duel. The player goes from the rewards straight to the deck and the
-  opponent choice. Buying and rerolling are refused there.
 - `heal`: LP healed before this duel (below 0 takes LP away, never below 1).
 - Who can come, as in run.json `duels`: `opponents` (only these), `add`, `remove`, `count` (1-8 on the screen), `reveal`,
   `fill` (false: only the opponents you name), `rewards` (an opponent's fixed shop category, pack and relic) and `decks`
   (`{"<opponent>": "<deck>"}`: a name from `data/decks/index.json` or a `.ydk` file name; `"all"` for every opponent).
   Only opponents with a deck for the duel's tier can come.
 - `start`, `won`, `lost`: the `do` of run.json rules at `duel_start`, `duel_won` and `duel_lost`, for this duel only
-  (`enemy_lp`, `hand`, `atk`, `coins`, `heal`, `relic_choice`, `next_opponent`...). Their `lua` and `python` files come
-  from `timeline/` or `rules/` of a trusted mod.
+  (`enemy_lp`, `hand`, `atk`, `coins`, `heal`, `relic_choice`, `next_opponent`...).
 - Run rules, events and achievements still work: their `duel` condition counts the duels of the timeline (1, 2, 3...),
   `boss` follows the timeline's bosses, and the condition `"timeline": "<id>"` holds while a run plays that timeline.
   run.json `duels` entries name duels by their number in the timeline too.
 
-**Stops between duels** happen once, when the player reaches the next duel's shop or opponent screen (and after the last
-duel, when the run is won):
+**Code at any stop** (players are asked to trust the mod; files come from `timeline/` or `rules/`):
 
-- `{"type": "event", "do": [...]}`: the actions of events.json (a banner, a sound, a picture, `coins`, `heal`, `relic`,
-  `relic_choice`, `cards`, `pack`, `curse`...). The game gives each reward once per run and loop.
-- `{"type": "menu", "menu": "<id>"}`: opens one of your menus.json windows: a choice between paths, a card trader, a
-  healer. Its buttons give their rewards as usual.
-- Several stops in a row come one after the other: the next one waits until a menu is closed.
+- `code`: a name your `code/main.js` sees. It hears of every stop of a timeline as the run reaches it (a duel when it
+  starts): `api.on('stop', s => { if (s.code === 'market') api.showText('Welcome!', 3) })`. `s` has `mod` (the
+  timeline's mod), `timeline` (its id), `index` (its place, 0 first), `type`, `name`, `code`, `stop` (the whole stop),
+  `duel` (the duel ahead, 1 first), `loop` and `run`.
+- `python`: a file whose `apply(run, info)` runs once (per run and loop) when the run reaches the stop, to change
+  anything in the run. `info` is `{"when": "stop", "stop", "type", "name", "code", "timeline", "duel", "loop"}`. On a
+  duel stop it runs as the duel is set up, like a `duel_start` rule's `python` (and reads `lp`, `enemy_lp`, `hand`,
+  `enemy_hand` back from `info`).
+- `lua` (duel stops): EDOPro Lua loaded at the start of this duel only. `start`, `won` and `lost` take `lua` and
+  `python` too, as run.json rules do.
 
-A run remembers the shape of its timeline (its duels, bosses and tiers), so a saved run keeps its length even when the
-mod is turned off; its event and menu stops need the mod. Tag runs, Draft Duels and the secret challenge keep the
-game's own run.
+A run remembers the shape of its timeline (its duels, bosses, tiers, shops and choices), so a saved run keeps its
+length even when the mod is turned off; its other stops and its code need the mod. Tag runs, Draft Duels and the secret
+challenge keep the game's own run.
 
-The Mod Maker's Run timeline page (Runs & rules) makes timelines stop by stop, shows the run at a glance, and starts a new
-timeline from the game's 9 duels. The Modes page picks a mode's timeline.
+The Mod Maker's Run timeline page (Runs & rules) makes timelines screen by screen, shows the run at a glance (⚙ marks
+stops with code), and starts a new timeline from the game's run: the opening packs, then 9 duels with their choices
+and shops. The Modes page picks a mode's timeline.
 
 ## Deck rules: deck-rules.json
 
@@ -1611,6 +1645,8 @@ Maker's "Looks & sound" group has a page for each.
   cannot), `gameScreen(root)`, `toast(text)`, `redraw()`, `command(name, value)` (this mod's `code/python/commands.py`)
   and `mod`. A part that throws shows one message and the screen goes on without it. Styles in `ui/*.css` change the
   screen's look too (`.route-page`, `.routes`, `.opponent`).
+- Run timelines: `api.on('stop', s => ...)` in `code/main.js` hears of every stop of the run's timeline (see Run
+  timelines: "Code at any stop").
 - `code/python/hooks.py`: functions `on_content_loaded(content)` and `on_cards_installed(game)`, and
   `on_routes(run, rng)` after each "choose your next opponent" screen is made: change `run["routes"]` (the opponent
   ids), `run["route_rewards"]` (`{"<id>": {"key", "label", "pack", "relic"}}`), `run["revealed_opponents"]` and

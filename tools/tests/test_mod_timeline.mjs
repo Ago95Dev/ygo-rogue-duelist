@@ -31,10 +31,31 @@ const timeline={default:'gauntlet',timelines:[
 const menus={menus:{crossroads:{title:'Crossroads',items:[{text:'Which way?'},{button:'Left',do:[{coins:10}]}]}}};
 const modes={modes:[{id:'quick',name:'Quick',description:'One boss.',timeline:'short'}]};
 const files=new Map([['mod.json',enc({format:1,id:'timeline-test',name:'Timeline Test',version:'1.0.0'})],['timeline.json',enc(timeline)],['menus.json',enc(menus)],['modes.json',enc(modes)]]);
+// Screen by screen, with code (user 2026-12-13: "[Draft opening packs] - [Choose opponent] - [Duel] - [Choose Opponent] -
+// [Duel] - [Shop] - [Boss opponent] - etc.", "also allow for using code in any of these moments"): a trusted mod.
+const screens={timelines:[
+ {id:'screens',name:'Screens',stops:[
+  {type:'packs',code:'opening'},
+  {type:'choose'},
+  {type:'duel'},
+  {type:'duel',tier:1,python:'timeline/duel.py'},
+  {type:'shop',python:'timeline/gate.py',code:'market'},
+  {type:'packs',packs:['EN-LOB']},
+  {type:'duel',tier:1,boss:true,lua:'timeline/boss.lua'},
+  {type:'event',code:'the-end',python:'timeline/gate.py'}]},
+ {id:'bad-shop',stops:[{type:'shop'},{type:'duel'}]},
+ {id:'bad-choose',stops:[{type:'choose'},{type:'event',do:[{coins:1}]},{type:'duel'}]},
+ {id:'bad-packs',stops:[{type:'duel'},{type:'packs'},{type:'duel'}]}]};
+const codeFiles=new Map([['mod.json',enc({format:1,id:'timeline-code',name:'Timeline Code',version:'1.0.0'})],['timeline.json',enc(screens)],
+ ['modes.json',enc({modes:[{id:'screens',name:'Screens',description:'Screen by screen.',timeline:'screens'}]})],
+ ['timeline/gate.py',enc("def apply(run, info):\n    run['gold'] = run.get('gold', 0) + 33\n    run['stop_info'] = [info['type'], info['stop'], info['duel'], info['code']]\n")],
+ ['timeline/duel.py',enc("def apply(run, info):\n    pass\n")],
+ ['timeline/boss.lua',enc('-- boss rules\n')]]);
+const codeInfo=await inspectMod(codeFiles);
 const info=await inspectMod(files);
 assert.deepEqual(info.code,[]);
 assert.ok(describeMod(files).includes('3 run timelines (5 and 1 and 0 duels)'),describeMod(files).join(' | '));
-const problems=[],campaign=patchCampaign(readJson(path.join(WEB,'campaign-files.json')),[{id:'timeline-test',manifest:info.manifest,trusted:false,files}],problems);
+const problems=[],campaign=patchCampaign(readJson(path.join(WEB,'campaign-files.json')),[{id:'timeline-test',manifest:info.manifest,trusted:false,files},{id:'timeline-code',manifest:codeInfo.manifest,trusted:true,files:codeFiles}],problems);
 assert.deepEqual(problems,[]);
 assert.ok(campaign['mods/timeline.json'],'mod-merge writes mods/timeline.json');
 assert.ok(campaign['run_timeline.py'],'run_timeline.py ships with the campaign files (tools/build_android.py)');
@@ -45,9 +66,12 @@ try{out=JSON.parse(execFileSync(path.join(ROOT,'python/python.exe'),['-B',path.j
 finally{fs.rmSync(dir,{recursive:true,force:true})}
 if(process.env.DUMP)console.log(JSON.stringify(out,null,1));
 
-// Only the broken timeline is reported; the rest loads.
-assert.equal(out.problems.length,1,out.problems.join('\n'));
+// Only the broken timelines are reported; the rest loads.
+assert.equal(out.problems.length,4,out.problems.join('\n'));
 assert.match(out.problems[0],/a timeline needs an "id"/);
+assert.match(out.problems[1],/stop 1: a shop comes after a duel/);
+assert.match(out.problems[2],/stop 1: "choose" \(the opponent screen\) comes right before a duel/);
+assert.match(out.problems[3],/stop 2 \(packs\) needs "packs"/);
 // The shape: 5 duels, bosses at 3 and 5, the tiers it names (the first duel's default is the opening Tier 0).
 const j=out.journey;
 assert.equal(j.src,'timeline-test:gauntlet');assert.equal(j.name,'Storm Gauntlet');assert.equal(j.length,5);
@@ -75,6 +99,17 @@ assert.equal(out.won_rule,100);assert.equal(out.last.routes,1);assert.equal(out.
 assert.equal(out.end_reward,7);
 // The mode's own timeline.
 assert.deepEqual(out.quick,{src:'timeline-test:short',length:1,boss:true,routes:1,no_progress:true,deck_round:8,endless:true});
+// Screen by screen: the opening packs, a choice before Duel 1 only, no shop before Duel 2 (one opponent, no choice), a
+// shop and a pack before the boss; Python at the shop stop runs once, the packs stop opens its pack, Lua for the boss.
+const s=out.screens;
+assert.equal(s.src,'timeline-code:screens');assert.equal(s.length,3);
+assert.deepEqual(s.shop,[false,false,true]);assert.deepEqual(s.choose,[true,false,false]);assert.deepEqual(s.shop_stop,[null,null,4]);
+assert.deepEqual(s.stops,[[0,1],[],[4,5]]);assert.deepEqual(s.end,[7]);
+assert.equal(s.routes2,1,'no "choose" stop: the one opponent the duel brings');assert.equal(s.shop2,false);assert.equal(s.shop3,true);
+assert.equal(s.python_gold,33);assert.deepEqual(s.stop_info,['shop',4,3,'market']);assert.equal(s.python_again,0,'once per run');
+assert.equal(s.not_reached,'The run has not reached this stop.');
+assert.ok(s.pack_cards>0,'the packs stop opens its pack');assert.equal(s.pack_again,'This reward was already taken.');
+assert.deepEqual(s.rules,[['duel_start',2,null,'timeline/duel.py'],['duel_start',3,'timeline/boss.lua',null]]);assert.equal(s.lua_text,true);
 // The game's own run without a timeline.
 assert.deepEqual(out.slots,[5,null],'a save slot knows the timeline\'s length; a plain run leaves it out');
 assert.equal(out.plain.length,9);

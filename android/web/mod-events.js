@@ -8,7 +8,7 @@
 // remove_card asks the game's Python for it by reference ('mod-event', mod_events.reward), which reads it from the
 // mods' own data. In-duel events (turn_start, lp_below, card_played, monster_destroyed) are decided by the duel's Lua
 // (mod_events.duel_lua); its hint becomes a 'mod-event' duel cue and modDuelEvent shows the event's actions here.
-import {modFiles,modAssetURL,modMenuCodeURL,modIndex,modVariables} from './mod-loader.js';
+import {modFiles,modAssetURL,modMenuCodeURL,modIndex,modVariables,modEvents} from './mod-loader.js';
 import {variableValue} from './mod-options.js';
 import {registerModEmotes} from './duel-emotes.js';
 import {moreHolds,num} from './mod-conditions.js';
@@ -76,37 +76,76 @@ export function observe(screen,state){
 }
 
 // ---- Run timeline stops between duels (timeline.json, run_timeline.py) -------------------------------------------
-// The event and menu stops before the duel ahead (and after the last duel) run once, when the player reaches the shop or
-// the opponent screen of that duel. Their rewards are asked for as "stop:<n>" (run_timeline.between checks the run has
-// reached that stop; mod_events.reward gives it once per run and loop).
+// The stops before the duel ahead (and after the last duel) run once each, in order: those up to its shop stop when the
+// player reaches the shop (or, without a shop, the opponent screen), the rest on the opponent screen. Event and packs
+// rewards are asked for as "stop:<n>" (run_timeline.between checks the run has reached that stop; mod_events.reward gives
+// them once per run and loop). Every stop, duels included, is sent to code mods as api.on('stop', ...), and a stop's
+// "python" runs on the device through 'timeline-stop' (run_timeline.reach, once per run and loop).
 const STOPS_SEEN='ygo-timeline-stops';
-let stopQueue=[];
+let stopQueue=[],stopsBusyUntil=0,stopChain=false;
 function timelineOf(src){
  const [id,...rest]=String(src||'').split(':'),tid=rest.join(':');
  for(const {mod,data} of modFiles('timeline.json'))if(mod.id===id){const t=(data?.timelines||[]).find(x=>x?.id===tid);if(t)return {mod:mod.id,timeline:t}}
  return null;
 }
+function firstTime(key){
+ let seen=[];try{seen=JSON.parse(localStorage.getItem(STOPS_SEEN)||'[]')}catch{}
+ if(seen.includes(key))return false;
+ try{localStorage.setItem(STOPS_SEEN,JSON.stringify([...seen,key].slice(-300)))}catch{}
+ return true;
+}
+function emitStop(s,n,mod,timeline,run){
+ modEvents.emit('stop',{mod,timeline:timeline.id,index:n,type:s.type||'duel',name:s.name||'',code:s.code||'',stop:s,
+  duel:(Number(run?.round)||0)+1,loop:Number(run?.loop)||0,run});
+}
 function timelineStops(screen,run){
- const j=run?.journey;if(!j||!game||screen==='duel')return;
+ const j=run?.journey;if(!j||!game)return;
+ const found=timelineOf(j.src);if(!found)return;
+ const base=`${run.started_at}:${run.loop||0}`;
+ // A duel stop: code mods hear of it when its duel starts.
+ if(screen==='duel'){const d=j.duels?.[Number(run.round)||0],s=d&&found.timeline.stops?.[d.index];if(s&&run.duel&&firstTime(`${base}:duel:${run.round}`))emitStop({type:'duel',...s},d.index,found.mod,found.timeline,run);return}
  const at=run.stage==='complete'?'end':['shop','draft'].includes(run.stage)&&['shop','routes','draft'].includes(screen)?Number(run.round)||0:null;
  if(at===null)return;
- const indexes=at==='end'?j.end||[]:j.duels?.[at]?.stops||[];if(!indexes.length)return;
- const key=`${run.started_at}:${run.loop||0}:${at}`;let seen=[];try{seen=JSON.parse(localStorage.getItem(STOPS_SEEN)||'[]')}catch{}
- if(seen.includes(key))return;
- try{localStorage.setItem(STOPS_SEEN,JSON.stringify([...seen,key].slice(-300)))}catch{}
- const found=timelineOf(j.src);if(!found)return;
- for(const n of indexes){const s=found.timeline.stops?.[n];if(s&&typeof s==='object')stopQueue.push({s,n,mod:found.mod})}
- nextStop();
+ const d=at==='end'?null:j.duels?.[at],indexes=at==='end'?j.end||[]:d?.stops||[];if(!indexes.length)return;
+ const cut=d?.shop_stop!=null?d.shop_stop+1:Infinity;
+ const groups=[['a',indexes.filter(n=>n<cut)]];
+ if(screen==='routes'||at==='end')groups.push(['b',indexes.filter(n=>n>=cut)]);
+ for(const [part,list] of groups){
+  if(!list.length||!firstTime(`${base}:${at}:${part}`))continue;
+  for(const n of list){const s=found.timeline.stops?.[n];if(s&&typeof s==='object')stopQueue.push({s,n,mod:found.mod,timeline:found.timeline,run})}
+ }
+ if(!stopChain){stopChain=true;nextStop()}
 }
-function nextStop(){
- if(!stopQueue.length)return;
+// Runs fn once the timeline stops queued so far are done (their banners shown, their windows closed).
+export function afterTimelineStops(fn){
  const modal=document.querySelector('#modal');
- if(modal?.open){modal.addEventListener('close',()=>setTimeout(nextStop,200),{once:true});return}
- const {s,n,mod}=stopQueue.shift();
- if(s.type==='menu'){openModMenu(String(s.menu).includes(':')?String(s.menu):`${mod}:${s.menu}`);setTimeout(nextStop,60);return}
- const actions=(Array.isArray(s.do)?s.do:[s.do]).filter(a=>a&&typeof a==='object');
- run_actions(actions,mod,`stop:${n}`);
+ if(stopQueue.length||Date.now()<stopsBusyUntil||modal?.open)setTimeout(()=>afterTimelineStops(fn),250);else fn();
+}
+// One pass over the queue at a time (stopChain), however often the screen is drawn.
+function nextStop(){
+ if(!stopQueue.length){stopChain=false;return}
+ // A window open (a menu, a pack's cards, the game's own pop-ups, which may follow one another in the same window): look
+ // again shortly. Only while stops are waiting.
+ if(document.querySelector('#modal')?.open){setTimeout(nextStop,300);return}
+ const item=stopQueue.shift(),{s,n,mod,timeline,run}=item;
+ if(!item.pack){
+  emitStop(s,n,mod,timeline,run);
+  if(s.python&&game.command)game.command('timeline-stop',{stop:n}).then(()=>game.render?.(),error=>console.error('Timeline stop',n,error));
+ }
+ if(s.type==='menu'){openModMenu(String(s.menu).includes(':')?String(s.menu):`${mod}:${s.menu}`);stopsBusyUntil=Date.now()+300;setTimeout(nextStop,60);return}
+ // Packs open one at a time: the next waits until the cards of the one before are closed.
+ if(s.type==='packs'){
+  const packs=(Array.isArray(s.packs)?s.packs:[]).filter(p=>typeof p==='string'&&p.trim()),i=item.pack||0;
+  if(i>=packs.length){setTimeout(nextStop,60);return}
+  if(i+1<packs.length)stopQueue.unshift({...item,pack:i+1});
+  stopsBusyUntil=Date.now()+60000;
+  Promise.resolve(reward({pack:packs[i]},`stop:${n}`,i)).finally(()=>{stopsBusyUntil=Date.now()+300;setTimeout(nextStop,250)});
+  return;
+ }
+ const actions=s.type==='event'?(Array.isArray(s.do)?s.do:[s.do]).filter(a=>a&&typeof a==='object'):[];
+ if(actions.length)run_actions(actions,mod,`stop:${n}`);
  const wait=Math.max(0,...actions.map(a=>(Number(a.delay)||0)+(a.text||a.image?Math.max(1,Math.min(15,Number(a.seconds)||4))*1000:0)));
+ stopsBusyUntil=Date.now()+wait+150;
  setTimeout(nextStop,wait+150);
 }
 

@@ -395,7 +395,9 @@ dialog.texts-preview h3{margin:0 0 10px;font-size:16px}dialog.texts-preview p{ma
 .tp-face{position:absolute;left:10px;top:14px;width:44px;height:44px;border-radius:50%;background:#2c4a57;border:2px solid var(--accent2)}
 .tp-bubble{position:absolute;left:66px;top:16px;max-width:calc(100% - 80px);padding:6px 10px;border-radius:12px;background:#e8f3f7;color:#0b1820;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row-end{display:flex;justify-content:flex-end}
-/* Run timeline page (pages/timeline.js): the run at a glance. Bosses pastel blue, events and menus dashed. */
+/* Run timeline page (pages/timeline.js): the run at a glance. Duels filled, bosses pastel blue, the screens between
+   duels (choices, shops, packs, events, menus) outlined, events and menus dashed. */
 .timeline-strip{display:flex;flex-wrap:wrap;gap:5px}
 .timeline-chip.boss{background:#bcdff6;color:#0b1a2a;font-weight:600}
 .timeline-chip.timeline-event,.timeline-chip.timeline-menu{background:transparent;border:1px dashed #bcdff688;color:#bcdff6}
+.timeline-chip.timeline-choose,.timeline-chip.timeline-shop,.timeline-chip.timeline-packs{background:transparent;border:1px solid #bcdff655;color:#d8ecfa}

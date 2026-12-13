@@ -375,6 +375,10 @@ def dispatch(raw):
  elif action=='sell-relic':result=g.sell_relic(run,str(value))
  elif action=='buy-many':result=g.buy_many(run,value)
  elif action=='buy':result=g.buy(run,int(value))
+ elif action=='timeline-stop':
+  # A run timeline stop between duels reached on screen (run_timeline.reach, 2026-12-13): its Python runs once.
+  import run_timeline
+  result=run_timeline.reach(run,value)
  elif action=='mod-event':
   # A mod event's or menu button's reward (mod_events.reward, 2026-12-09): looked up by its reference in the mods' data.
   import mod_events

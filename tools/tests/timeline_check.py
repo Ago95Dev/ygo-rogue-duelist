@@ -85,6 +85,42 @@ out['quick'] = dict(src=(quick.get('journey') or {}).get('src'), length=run_time
                     routes=len(quick['routes']), no_progress=mod_modes.no_progress(quick), deck_round=content.deck_round(quick),
                     endless=mod_modes.endless_allowed(quick))
 
+# Screen by screen (the trusted mod's "screens" timeline, through its mode).
+s = g.new_run(0, random.Random(7), 0, 0, mode='screens')
+sj = s.get('journey') or {}
+out['screens'] = dict(src=sj.get('src'), length=run_timeline.length(s), shop=[d['shop'] for d in sj['duels']],
+                      choose=[d['choose'] for d in sj['duels']], shop_stop=[d.get('shop_stop') for d in sj['duels']],
+                      stops=[d['stops'] for d in sj['duels']], end=sj['end'])
+sc = out['screens']
+s.update(round=1, stage='shop', defeated_opponents=[])
+g.routes(s, random.Random(8))
+sc.update(routes2=len(s['routes']), shop2=run_timeline.shop_open(s))
+s.update(round=2, stage='shop')
+g.routes(s, random.Random(9))
+sc['shop3'] = run_timeline.shop_open(s)
+gold = s['gold']
+run_timeline.reach(s, {'stop': 4})
+sc.update(python_gold=s['gold'] - gold, stop_info=s.get('stop_info'))
+gold = s['gold']
+run_timeline.reach(s, {'stop': 4})
+sc['python_again'] = s['gold'] - gold
+try:
+    run_timeline.reach(s, {'stop': 7})
+    sc['not_reached'] = 'ran'
+except ValueError as error:
+    sc['not_reached'] = str(error)
+pool = len(s['pool'])
+mod_events.reward(s, {'ref': 'stop:5', 'action': 0})
+sc['pack_cards'] = len(s['pool']) - pool
+try:
+    mod_events.reward(s, {'ref': 'stop:5', 'action': 0})
+    sc['pack_again'] = 'given'
+except ValueError as error:
+    sc['pack_again'] = str(error)
+mine = [r for r in run_timeline.rules() if r['if']['timeline'] == 'timeline-code:screens']
+sc['rules'] = [[r['when'], r['if']['duel'], r['do'].get('lua'), r['do'].get('python')] for r in mine]
+sc['lua_text'] = all(r['lua_text'] or r['py_text'] for r in mine)
+
 # Without the timeline (a Tag-like run), the game's own shape.
 plain = dict(run)
 plain.pop('journey')
