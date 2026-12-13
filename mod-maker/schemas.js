@@ -17,6 +17,7 @@ import {cosmeticEditors,COSMETIC_PAGES} from './pages/cosmetics.js';
 import {RANDOMIZER_PAGES,setRandomizerChange} from './randomizer-editor.js';
 import {eventsPlus} from './pages/events-plus.js';
 import {modesEditor,modeOptions} from './pages/modes.js';
+import {timelineEditor,timelineOptions} from './pages/timeline.js';
 import {starterDeckFields} from './pages/starter-decks.js';
 import {updateFields} from './pages/mod-updates.js';
 import {deckRulesEditor,packShopFields,relicShopFields,unlockField,achievementUnlocksField,setDeckShopChange} from './deck-shop-editor.js';
@@ -123,11 +124,13 @@ const CONDITIONS=[
  // The picked duelist's own loadout names, as the weights rules show them (UX pass, Dec 10).
  {key:'loadout',label:'Loadout',type:'select',numeric:true,options:o=>loadoutOptions(o.character)},
  range('challenge_level','Challenge Level','Same number twice for one level.'),
- range('duel','Duel number (1-9)'),
+ range('duel','Duel number (1-9, more with a run timeline)'),
  {key:'boss',label:'Boss duel',type:'custom',narrow:true,render:obj=>{const s=el('select',{},el('option',{value:'',text:'—'}),el('option',{value:'true',text:'Only boss duels'}),el('option',{value:'false',text:'Never boss duels'}));s.value=obj.boss===undefined?'':String(obj.boss);s.onchange=()=>{if(s.value==='')delete obj.boss;else obj.boss=s.value==='true';changed()};return el('div',{class:'field'},el('label',{text:'Boss duel'}),s)}},
  {key:'relic',label:'Only if the player owns this relic',type:'select',options:relics},
  ...PLUS.conditions,
  {key:'mode',label:'Mode',type:'select',options:modeOptions},
+ // The run timeline the run plays (timeline.json, pages/timeline.js).
+ {key:'timeline',label:'Run timeline',type:'select',options:timelineOptions},
  {key:'chance',label:'Chance (0-1)',type:'number',min:0,max:1,step:0.05},
 ];
 let formOf=null;
@@ -881,6 +884,8 @@ export const EDITORS=[
    {key:'rules',label:'Rules from this level up',type:'list',itemLabel:'Rule',addLabel:'Add a rule',make:()=>({when:'duel_start',if:{},do:{}}),fields:RULE,title:r=>WHEN.find(w=>w[0]===r.when)?.[1]||'Rule'}]}]},
  // Easy / Endless tuning and new modes (modes.json; pages/modes.js), 2026-12-09.
  modesEditor({RULE,WHEN,levelBlocks,changed:()=>changed()}),
+ // Run timelines (timeline.json; pages/timeline.js), 2026-12-13: the run's duels, bosses, opponents, decks and stops.
+ timelineEditor({group,doFields,WHEN,opponents,packs,relics,shopCategoryOptions,deckOptions,fillField,ACTION,actionTitle,actionIcon,changed:()=>changed()}),
  {id:'achievements',title:'Achievements',icon:'trophy',file:'achievements.json',fields:[
   {key:'add',label:'New achievements',icon:'trophy',type:'list',itemLabel:'Achievement',addLabel:'Add an achievement',itemIcon:'trophy',thumb:a=>a.image?thumbOf('assets/'+a.image):null,fields:[
    {key:'name',label:'Name',type:'text'},{key:'id',label:'ID',type:'text',after:(a,old)=>{if(a.id){followed(followKey(old||a.name,a.id,{skip:a}));changed()}}},{key:'description',label:'Description',type:'text',wide:true},
@@ -932,7 +937,7 @@ export const CATEGORIES=[
  {title:'Cards & packs',pages:['cards','packs','shop','starters','deckrules']},
  {title:'Duelists',pages:['duelists','opponents',{id:'decks',title:'Deck builder',icon:'deck'}]},
  {title:'Relics',pages:['relics','curses','weights']},
- {title:'Runs & rules',pages:['run','modes','bosses','levels','achievements','feats']},
+ {title:'Runs & rules',pages:['run','timeline','modes','bosses','levels','achievements','feats']},
  {title:'Randomizer',pages:RANDOMIZER_PAGES.map(p=>p.id)},
  {title:'Screens & events',pages:['events','menus','layout']},
  {title:'Looks & sound',pages:COSMETIC_PAGES},

@@ -47,7 +47,7 @@ export const INTROS={
 export const GUIDE={home:'Making mods for YGO Rogue Duelist',mod:'mod.json',cards:'Cards: cards/cards.json',packs:'Packs: packs.json',shop:'The shop: shop.json',
  starters:'Starter decks: starter-decks.json',deckrules:'Deck rules: deck-rules.json',duelists:'Duelists and loadouts: characters.json',opponents:'Duelists and loadouts: characters.json',
  decks:'CPU hints: cpu.json',relics:'Relics: relics.json',curses:'Curses: curses.json',weights:'Relic weights: weights.json',run:'Run rules and progression: run.json',
- modes:'Modes: modes.json',bosses:'Boss rules: bosses.json',levels:'Challenge Levels: challenges.json',achievements:'Achievements: achievements.json',feats:'Duel feats: feats.json',
+ modes:'Modes: modes.json',timeline:'Run timelines: timeline.json',bosses:'Boss rules: bosses.json',levels:'Challenge Levels: challenges.json',achievements:'Achievements: achievements.json',feats:'Duel feats: feats.json',
  'random-often':'The card randomizer: randomizer.json','random-shapes':'The card randomizer: randomizer.json','random-effects':'The card randomizer: randomizer.json',
  'random-blocks':'The card randomizer: randomizer.json','random-names':'The card randomizer: randomizer.json','random-dealer':'The card randomizer: randomizer.json',
  events:'Events, emotes and speech bubbles: events.json',menus:'Menus: menus.json',layout:'Screen edits: ui/layout.json and ui/*.css',sleeves:'Card sleeves: sleeves.json',

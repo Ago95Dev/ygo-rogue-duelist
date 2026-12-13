@@ -7,6 +7,7 @@ import {saveDeckImage} from './save-deck-image.js';
 import {curseIconFile} from './experience-ui.js';
 export const RUN_CARD_SIZE={width:1080,height:1350};
 const W=1080,H=1350,L=80,R=1000,BOSS_EVERY=3;// BOSS_EVERY mirrors content.py.
+import {runLength as runLengthOf,isBossDuel} from './run-shape.js';
 // Android has no Impact, so the card bundles Bebas Neue (SIL OFL 1.1, notice inside the font file) as the fallback.
 const DISPLAY='Impact,"YGO Display","Arial Black",sans-serif',UI='Arial,"Helvetica Neue",sans-serif',SERIF='Georgia,"Noto Serif",serif';
 // Challenge level colours from the level badges in mobile.css: [light, dark, edge].
@@ -216,9 +217,9 @@ function portrait(ctx,d,t,x,y,w,h){
 
 function victories(ctx,d,t,x,ty,w){
  text(ctx,t,'VICTORIES',x,ty,{size:19,spacing:2,color:t.soft});text(ctx,t,`${d.victories} / ${d.runLength}`,x+w,ty+1,{size:28,align:'right'});
- const step=w/d.runLength;
+ const step=w/d.runLength,size=Math.min(1,step/30);
  for(let i=0;i<d.runLength;i++){
-  const duel=d.duels[i]?.name?d.duels[i]:null,boss=bossDuel(i+1),cx=x+step*(i+.5),cy=ty+30,r=boss?13:9;
+  const duel=d.duels[i]?.name?d.duels[i]:null,boss=bossAt(d,i),cx=x+step*(i+.5),cy=ty+30,r=(boss?13:9)*Math.max(.35,size);
   ctx.save();path(ctx,boss?c=>addPoly(c,[[cx,cy-r],[cx+r,cy],[cx,cy+r],[cx-r,cy]]):c=>addCircle(c,cx,cy,r));
   if(duel){ctx.fillStyle=duel.won?t.good:t.bad;ctx.shadowColor=duel.won?t.good:t.bad;ctx.shadowBlur=d.won?10:0;ctx.fill()}
   else{ctx.lineWidth=2;ctx.strokeStyle=t.line;ctx.stroke()}ctx.restore()
@@ -349,8 +350,10 @@ const BOSS_TINT='#ffd76e';
 function duelRecord(ctx,d,t,x,y,w){
  heading(ctx,t,d.recordTitle,x+w/2,y);
  const gap=10,tw=(w-gap*2)/3,th=64,top=y+16;
- for(let i=0;i<d.runLength;i++){
-  const entry=d.duels[i],duel=entry?.name?entry:null,boss=bossDuel(i+1),tx=x+(i%3)*(tw+gap),ty=top+Math.floor(i/3)*(th+gap);
+ // The card has room for 9 duels: a longer run timeline shows the 9 up to the last one played.
+ const played=d.duels.reduce((n,x,i)=>x?i+1:n,0),first=Math.max(0,Math.min(d.runLength,Math.max(9,played))-9);
+ for(let i=first;i<Math.min(d.runLength,first+9);i++){
+  const entry=d.duels[i],duel=entry?.name?entry:null,boss=bossAt(d,i),tx=x+((i-first)%3)*(tw+gap),ty=top+Math.floor((i-first)/3)*(th+gap);
   ctx.save();if(!duel)ctx.globalAlpha=.55;path(ctx,c=>addRR(c,tx,ty,tw,th,4));ctx.fillStyle=t.row;ctx.fill();
   // Boss rows carry the card's accent colour.
   if(boss){ctx.fillStyle=rgba(BOSS_TINT,.2);ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=rgba(BOSS_TINT,.75);ctx.stroke()}
@@ -408,6 +411,8 @@ function deckOrder(ids,card){const kind=id=>{const c=card(id);return c.data.type
 // Copies of a card sit together (user, 2026-11-18: Spell and Trap copies were scattered in pool order): ties go by name, then id.
 
 export const bossDuel=n=>n%BOSS_EVERY===0;
+// A run timeline's own bosses (run-shape.js); d.bosses holds them for the drawing.
+const bossAt=(d,i)=>d.bosses?.[i]??bossDuel(i+1);
 // A Tag run's teammate: a history row keeps mode/partner, the live run history_mode/history_partner.
 // A live run's "mode" may be a mod mode's id (mod_modes.py), so its history_mode is read first; history rows keep "mode".
 export const tagPartner=r=>(r?.history_mode??r?.mode)==='tag'?(r.partner??r.history_partner??null):null;
@@ -418,7 +423,7 @@ export function runCardName(r,content){
 // One entry per duel of a loop from the run timeline, null where not reached. The card and the between-duel run progress
 // strip (run-progress.js) both draw from it. The loop defaults to the latest one recorded.
 export function runDuels(r,{content,assetURL=p=>p,loop,played}){
- const runLength=content.runLength||9,timeline=r.timeline||[],names=id=>content.characters[id]?.name||'Unknown duelist';
+ const runLength=r?.journey?.duels?.length?runLengthOf(r):content.runLength||9,timeline=r.timeline||[],names=id=>content.characters[id]?.name||'Unknown duelist';
  loop??=Math.max(1,...timeline.map(x=>x.loop||1));const latest=timeline.filter(x=>(x.loop||1)===loop);
  // Runs that started before the timeline existed still show which duels were played.
  const duels=Array.from({length:runLength},(_,i)=>{const x=latest.find(x=>x.duel===i+1);return x?{name:names(x.opponent),sprite:content.characters[x.opponent]?.sprite?assetURL(`assets/${content.characters[x.opponent].sprite}`):null,won:!!x.won,lp:+x.lp_after_healing||0}:i<played?{missing:true}:null});
@@ -427,7 +432,7 @@ export function runDuels(r,{content,assetURL=p=>p,loop,played}){
 
 // Everything the card shows, as plain data with image URLs; deps come from the client (mobile.js).
 export function runCardData(r,{content,character,card,cardImage,relicImage,assetURL=p=>p,finalChallengeName=()=>''}){
- const won=r.stage==='complete',level=r.challenge_level??0,runLength=content.runLength||9,names=id=>content.characters[id]?.name||'Unknown duelist';
+ const won=r.stage==='complete',level=r.challenge_level??0,runLength=r?.journey?.duels?.length?runLengthOf(r):content.runLength||9,names=id=>content.characters[id]?.name||'Unknown duelist';
  const played=won?runLength:Math.min(runLength,(r.round||0)+1),{loop,latest,duels}=runDuels(r,{content,assetURL,played});
  const lost=latest.find(x=>!x.won),lostDuel=lost?.duel||played;
  const counts=new Map();for(const id of r.artifacts||[])counts.set(id,(counts.get(id)||0)+1);
@@ -441,7 +446,7 @@ export function runCardData(r,{content,character,card,cardImage,relicImage,asset
   // Tag leaves out coins earned: each teammate's run counts its own payout, which can differ from the team's.
   :[['DAMAGE DEALT',s.damage_dealt],['ATTACKS',s.attacks_declared],['SUMMONS',s.monsters_summoned],['ACTIVATIONS',s.cards_activated],['BOSSES',s.bosses_defeated],['COINS LEFT',r.gold]]).map(([k,v])=>[k,count(v)]);
  const when=new Date((+r.finished_at||Date.now()/1000)*1000).toLocaleDateString(currentLocale()==='en-US'?'en-GB':currentLocale(),{day:'numeric',month:'short',year:'numeric'}),time=runTime(r);
- const variant=runCardVariant(r,level),d={won,variant,easy:!!r.easy,seed:Math.floor(+r.started_at||1),challengeLevel:level,name:character.name,portrait:assetURL(`assets/${character.sprite}`),victories:r.round||0,runLength,duels,relics,curses,stats,
+ const variant=runCardVariant(r,level),d={won,variant,easy:!!r.easy,seed:Math.floor(+r.started_at||1),challengeLevel:level,name:character.name,portrait:assetURL(`assets/${character.sprite}`),victories:r.round||0,runLength,bosses:Array.from({length:runLength},(_,i)=>isBossDuel(r,i+1)),duels,relics,curses,stats,
   recordTitle:mate!=null?`DUEL RECORD · ${tr(character.name).toLocaleUpperCase(currentLocale())}’S OPPONENTS`:loop>1?`DUEL RECORD · LOOP ${loop}`:'DUEL RECORD',footerLeft:time?`${when} · Run time ${time}`:when,footerRight:`YGO ROGUE DUELIST · v${replayVersion}`,
   textures:{backdrop:assetURL('assets/character-select-background.png'),stone:assetURL('assets/ui/run-card-stone.jpg'),cracks:assetURL('assets/ui/run-card-cracks.jpg'),
   flowers:won&&r.easy&&!variant?[assetURL('assets/ui/flower-cherry-blossom.svg'),assetURL('assets/ui/flower-blossom.svg')]:[]}};

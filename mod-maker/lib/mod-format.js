@@ -179,6 +179,8 @@ export function describeMod(files){
  const deckRules=readJSON(files,'deck-rules.json');if(deckRules)out.push(join('deck rules',count(Object.keys(deckRules.banlists||{}).length,'banlist','banlists')));
  const achievements=readJSON(files,'achievements.json');if(achievements)out.push(count((achievements.add||[]).length,'new achievement','new achievements'));
  const modes=readJSON(files,'modes.json');if(modes)out.push(join(count((modes.modes||[]).length,'new mode','new modes'),modes.easy?'Easy mode changes':'0 ',modes.endless?'Endless Mode changes':'0 ')||'modes');
+ // Run timelines (timeline.json, 2026-12-13): "2 run timelines (12 and 5 duels)".
+ const timeline=readJSON(files,'timeline.json');if(timeline){const t=(timeline.timelines||[]).filter(x=>x&&typeof x==='object'),duels=t.map(x=>(x.stops||[]).filter(s=>s&&(s.type||'duel')==='duel').length);out.push(t.length?`${count(t.length,'run timeline','run timelines')} (${duels.join(' and ')} duels)`:'run timeline')}
  const events=readJSON(files,'events.json');if(events)out.push(join(count((events.events||[]).length,'event','events'),count((events.emotes||[]).length,'emote','emotes'))||'events');
  const cpu=readJSON(files,'cpu.json');if(cpu)out.push(join(count(Object.keys(cpu.cards||{}).length,'CPU hint','CPU hints'),count((cpu.combos||[]).length,'CPU combo','CPU combos'))||'CPU hints');
  const menus=readJSON(files,'menus.json');if(menus)out.push(join(count(Object.keys(menus.menus||{}).filter(k=>!k.startsWith('_')).length,'menu','menus'),count((menus.main||[]).length,'main-menu entry','main-menu entries'))||'menus');

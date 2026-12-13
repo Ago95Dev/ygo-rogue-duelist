@@ -12,6 +12,7 @@ import {modFiles,modAssetURL,modMenuCodeURL,modIndex,modVariables} from './mod-l
 import {variableValue} from './mod-options.js';
 import {registerModEmotes} from './duel-emotes.js';
 import {moreHolds,num} from './mod-conditions.js';
+import {isBossDuel} from './run-shape.js';
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Shop and route moments (2026-12-09) come from the game's commands (noteModCommand), the rest from screens and the run.
@@ -51,6 +52,8 @@ export function setupModUI(api){
 export function observe(screen,state){
  if(!game)return;
  applyLayout(screen);
+ // A mod's run timeline stops run without any events.json events (a mod may have only timeline.json).
+ timelineStops(screen,state?.run);
  if(!events.length)return;
  const run=state?.run,fired=[];
  // The first look after the game starts only notes where things are: a saved run is not a new run.
@@ -64,12 +67,47 @@ export function observe(screen,state){
  if(run){
   if(run.started_at!==last.run&&run.started_at){fired.push('run_start');last.timeline=(run.timeline||[]).length;last.stage=run.stage}
   const timeline=run.timeline||[];
-  if(timeline.length>last.timeline){const entry=timeline.at(-1);fired.push(entry.won?'duel_won':'duel_lost');if(entry.won&&entry.duel%3===0)fired.push('boss_won')}
+  if(timeline.length>last.timeline){const entry=timeline.at(-1);fired.push(entry.won?'duel_won':'duel_lost');if(entry.won&&isBossDuel(run,entry.duel))fired.push('boss_won')}
   if(run.stage!==last.stage&&(run.stage==='complete'||run.stage==='gameover')&&last.stage)fired.push(run.stage==='complete'?'run_won':'run_lost');
   last.run=run.started_at;last.timeline=timeline.length;last.stage=run.stage;
  }
  last.screen=screen;
  for(const on of fired)for(const e of events)if(e.on===on&&(!e.screen||e.screen===screen)&&holds(e,state))fire(e,run);
+}
+
+// ---- Run timeline stops between duels (timeline.json, run_timeline.py) -------------------------------------------
+// The event and menu stops before the duel ahead (and after the last duel) run once, when the player reaches the shop or
+// the opponent screen of that duel. Their rewards are asked for as "stop:<n>" (run_timeline.between checks the run has
+// reached that stop; mod_events.reward gives it once per run and loop).
+const STOPS_SEEN='ygo-timeline-stops';
+let stopQueue=[];
+function timelineOf(src){
+ const [id,...rest]=String(src||'').split(':'),tid=rest.join(':');
+ for(const {mod,data} of modFiles('timeline.json'))if(mod.id===id){const t=(data?.timelines||[]).find(x=>x?.id===tid);if(t)return {mod:mod.id,timeline:t}}
+ return null;
+}
+function timelineStops(screen,run){
+ const j=run?.journey;if(!j||!game||screen==='duel')return;
+ const at=run.stage==='complete'?'end':['shop','draft'].includes(run.stage)&&['shop','routes','draft'].includes(screen)?Number(run.round)||0:null;
+ if(at===null)return;
+ const indexes=at==='end'?j.end||[]:j.duels?.[at]?.stops||[];if(!indexes.length)return;
+ const key=`${run.started_at}:${run.loop||0}:${at}`;let seen=[];try{seen=JSON.parse(localStorage.getItem(STOPS_SEEN)||'[]')}catch{}
+ if(seen.includes(key))return;
+ try{localStorage.setItem(STOPS_SEEN,JSON.stringify([...seen,key].slice(-300)))}catch{}
+ const found=timelineOf(j.src);if(!found)return;
+ for(const n of indexes){const s=found.timeline.stops?.[n];if(s&&typeof s==='object')stopQueue.push({s,n,mod:found.mod})}
+ nextStop();
+}
+function nextStop(){
+ if(!stopQueue.length)return;
+ const modal=document.querySelector('#modal');
+ if(modal?.open){modal.addEventListener('close',()=>setTimeout(nextStop,200),{once:true});return}
+ const {s,n,mod}=stopQueue.shift();
+ if(s.type==='menu'){openModMenu(String(s.menu).includes(':')?String(s.menu):`${mod}:${s.menu}`);setTimeout(nextStop,60);return}
+ const actions=(Array.isArray(s.do)?s.do:[s.do]).filter(a=>a&&typeof a==='object');
+ run_actions(actions,mod,`stop:${n}`);
+ const wait=Math.max(0,...actions.map(a=>(Number(a.delay)||0)+(a.text||a.image?Math.max(1,Math.min(15,Number(a.seconds)||4))*1000:0)));
+ setTimeout(nextStop,wait+150);
 }
 
 function holds(e,state){
@@ -82,7 +120,9 @@ function holds(e,state){
  if('loadout' in c&&!num(c.loadout,run.variant||0))return false;
  if('challenge_level' in c&&!num(c.challenge_level,run.challenge_level||0))return false;
  if('duel' in c&&!num(c.duel,duel))return false;
- if('boss' in c&&!!c.boss!==(duel%3===0))return false;
+ if('boss' in c&&!!c.boss!==isBossDuel(run,duel))return false;
+ // The run timeline the run plays (timeline.json): its id, or "<mod id>:<id>".
+ if('timeline' in c&&!list(c.timeline).some(t=>run.journey?.src===t||String(run.journey?.src||'').endsWith(':'+t)))return false;
  // "normal", "easy" or a mod mode's id (modes.json, mod_modes.py).
  if('mode' in c&&!list(c.mode).includes(run.mode||(run.easy?'easy':'normal')))return false;
  // relic, card, deck_card, coins, lp, deck_size, easy, loop, counter, achievement, option (mod-conditions.js).

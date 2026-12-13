@@ -209,6 +209,8 @@ def run_slots():
   if isinstance(run,dict) and run.get('stage')=='gameover':archive_run(run);clear_run(slot);run=None
   occupied=run_path(slot).exists() or run_path(slot).with_suffix('.bak').exists()
   summary={k:run.get(k) for k in ('character','round','loop','stage','lp','challenge_level','easy','last_played_at','cheated')} if isinstance(run,dict) else None
+  # A mod's run timeline (run_timeline.py): the slot shows "Duel n/<its length>" (run-shape.js runLength reads it).
+  if summary and run.get('journey'):import run_timeline;summary['length']=run_timeline.length(run)
   slots.append(dict(slot=slot,run=summary,occupied=occupied and run is not None))
  return slots
 
@@ -255,7 +257,7 @@ def archive_run(run):
  stable=run.get('history_id') or hashlib.sha256(encoded([run.get('started_at'),run.get('character'),run.get('_save_slot'),run.get('packs',[])])).hexdigest()[:24]
  run['history_id']=stable;key=stable+':'+str(run.get('loop',0))
  row={k:run.get(k) for k in ('character','challenge_level','round','loop','lp','gold','started_at','finished_at','active_seconds','stats','loss','artifacts','encore_won','unlocks_earned','content_unlocks_earned')}
- row.update(id=key,cursed_artifacts=run.get('cursed_artifacts'),secret_challenge=run.get('secret_challenge'),deck=[cid for cid in (run['pool'][i] for i in run.get('selected',[]) if 0<=i<len(run.get('pool',[]))) if not 191_000_000<=cid<201_000_000],mode=run.get('history_mode','solo'),partner=run.get('history_partner'),result='complete' if run.get('round',0)>=9 or run.get('stage')=='complete' else 'lost',timeline=[x for x in run.get('timeline',[]) if x.get('loop',1)==run.get('loop',0)+1])
+ row.update(id=key,cursed_artifacts=run.get('cursed_artifacts'),secret_challenge=run.get('secret_challenge'),deck=[cid for cid in (run['pool'][i] for i in run.get('selected',[]) if 0<=i<len(run.get('pool',[]))) if not 191_000_000<=cid<201_000_000],mode=run.get('history_mode','solo'),partner=run.get('history_partner'),result='complete' if run.get('round',0)>=__import__('run_timeline').length(run) or run.get('stage')=='complete' else 'lost',length=__import__('run_timeline').length(run),timeline=[x for x in run.get('timeline',[]) if x.get('loop',1)==run.get('loop',0)+1])
  if run.get('easy'):row['easy']=True
  if run.get('mode'):row['run_mode']=run['mode']  # a mod mode (mod_modes.py); "mode" here is solo / tag
  p=profile();rows=p.setdefault('run_history',[])

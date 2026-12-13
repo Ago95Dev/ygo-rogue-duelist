@@ -259,6 +259,10 @@ export function patchCampaign(files,mods,problems=[],{trusted=m=>!!m.trusted}={}
  // of trusted mods are the Lua and Python their rules name (the Mod Maker's rule editor suggests rules/).
  files['mods/modes.json']=JSON.stringify(mods.map(mod=>({mod:mod.manifest.name,data:readJSON(mod.files,'modes.json'),
   lua:trusted(mod)?Object.fromEntries([...mod.files].filter(([p])=>/^(modes|rules)\/[\w-]+\.(lua|py)$/.test(p)).map(([p,b])=>[p,utf8(b)])):{}})).filter(e=>e.data));
+ // Run timelines (timeline.json, user 2026-12-13): the run's duels, their tiers, bosses and opponents, and the stops
+ // between them (run_timeline.py); timeline/*.lua|py and rules/*.lua|py of trusted mods are what its duel stops name.
+ files['mods/timeline.json']=JSON.stringify(mods.map(mod=>({mod:mod.manifest.name,id:mod.id,data:readJSON(mod.files,'timeline.json'),
+  lua:trusted(mod)?Object.fromEntries([...mod.files].filter(([p])=>/^(timeline|rules)\/[\w-]+\.(lua|py)$/.test(p)).map(([p,b])=>[p,utf8(b)])):{}})).filter(e=>e.data));
  // Characters (characters.json): mod_hooks.py adds and changes them while content.py loads.
  files['mods/characters.json']=JSON.stringify(mods.map(mod=>({mod:mod.manifest.name,data:readJSON(mod.files,'characters.json')})).filter(e=>e.data));
  // Python from trusted mods, and the list mod_hooks.py reads.

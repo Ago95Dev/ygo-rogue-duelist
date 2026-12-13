@@ -2,6 +2,7 @@ import variant_relics
 import challenge_levels
 import easy_mode
 import mod_modes
+import run_timeline
 """Nine-duel progression and persistent profile integration."""
 import random,uuid,json,time
 import shop_rewards,card_rarity,archetype_relics,relic_affinity,mod_hooks
@@ -218,7 +219,7 @@ def install(g):
   def valid(r):
    try:
     random_cards.install(r)
-    return (isinstance(r,dict) and 0<=r['character']<len(CHARACTERS) and 0<=r['round']<=12
+    return (isinstance(r,dict) and 0<=r['character']<len(CHARACTERS) and 0<=r['round']<=max(12,__import__('run_timeline').length(r))
      and 0<=r['lp'] and 0<=r['gold']
      and len(r['pool'])<=MAX_POOL and all(aliases.get(c,c) in g.BY_ID for c in r['pool'])
      and all(isinstance(i,int) and 0<=i<len(r['pool']) for i in r['selected'])
@@ -246,7 +247,7 @@ def install(g):
    for item in r.get('shop',[]):
     if item['kind']=='single':item['id']=aliases.get(item['id'],item['id'])
    for k,v in dict(version=3,stage='draft',curses=[],boss_cursed=[],purchased=0,artifacts=[],history=[],shop=[],duel=None,routes=[],opponent=None).items():r.setdefault(k,v)
-   if r.get('stage')!='duel' and (r['round']+1)%3==0 and len(r.get('routes',[]))>1:
+   if r.get('stage')!='duel' and __import__('run_timeline').is_boss(r) and len(r.get('routes',[]))>1:
     r['routes']=r['routes'][:1];r['opponent']=r['routes'][0]
    if r['version']<3:r['shop']=[];r['version']=3
    if r.get('boss_rules')!=3:
@@ -254,7 +255,7 @@ def install(g):
     if r['stage']!='duel':r['routes']=[];r['curses']=[];r['boss_curse']=None
    if r.get('campaign_rules')!=4:
     r['campaign_rules']=4;r['routes']=[];r['curses']=[];r['boss_curse']=None
-    if r['round']>=RUN_LENGTH and r['stage']!='gameover':r['round']=RUN_LENGTH;r['stage']='complete'
+    if r['round']>=run_timeline.length(r) and r['stage']!='gameover':r['round']=run_timeline.length(r);r['stage']='complete'
    r.setdefault('stats',{});r.setdefault('unlocks_earned',[]);r.setdefault('started_at',time.time())
    bounty_reward_migrated=r.get('stage')!='duel' and 'bounty_list' in r.get('artifacts',[]) and 'reward' not in (r.get('bounty_objective') or {})
    if r.get('stage')!='duel':ensure_bounty(r)
@@ -264,7 +265,7 @@ def install(g):
     key=g.limit_identity(r['pool'][i])
     if ar.copy_limit(r) is None or counts[key]<ar.copy_limit(r):selected.append(i);counts[key]+=1
    r['selected']=selected
-   if r['stage']!='duel' and not r.get('encore_active') and (len(r['routes'])!=(1 if (r['round']+1)%BOSS_EVERY==0 else 5) or any(i not in eligible_opponents(deck_round(r),r.get('loop',0)) or i==r['character'] or i in r.get('defeated_opponents',[]) for i in r['routes'])) and r['round']<RUN_LENGTH:routes(r)
+   if r['stage']!='duel' and not r.get('encore_active') and (not r['routes'] or len(r['routes'])>(1 if run_timeline.is_boss(r) else max(5,__import__('mod_hooks').route_screen(r,False).get('count',5)+len(r.get('mod_next_opponents',{}).get('opponents',[])))) or any(i not in eligible_opponents(deck_round(r),r.get('loop',0)) or i==r['character'] or i in r.get('defeated_opponents',[]) for i in r['routes'])) and r['round']<run_timeline.length(r):routes(r)
    import boss_preview
    if boss_preview.ensure(r,random,route_choices,boss_curse_block):save(r)
    if r.get('reward_rules')!=5 and r['stage']!='duel':
@@ -327,7 +328,7 @@ def install(g):
   return pulls+[premium]
  def route_choices(run,rng=random,avoid=()):
   """Who routes() may offer on run['round']; avoid keeps a stretch's planned boss out of its ordinary duels."""
-  rd=run['round'];boss=(rd+1)%BOSS_EVERY==0;tutorial=deck_round(run)==0 and not run.get('loop')
+  rd=run['round'];boss=run_timeline.is_boss(run);tutorial=deck_round(run)==0 and not run.get('loop')
   if tutorial:choices=list(TUTORIAL_OPPONENTS)
   # Every duelist of the tier is as likely in a boss duel as in any other (user, 2026-12-07: "the opponent appearance
   # rate should be equal for all opponents within their tiers"). Boss duels used fixed lists (ten duelists, six for the
@@ -353,7 +354,7 @@ def install(g):
   if not choices:raise ValueError('All eligible opponents in this journey have been defeated.')
   return choices
  def routes(run,rng=random,exclude=(),avoid_curses=()):
-  rd=run['round'];boss=(rd+1)%BOSS_EVERY==0;tutorial=deck_round(run)==0 and not run.get('loop')
+  rd=run['round'];boss=run_timeline.is_boss(run);tutorial=deck_round(run)==0 and not run.get('loop')
   # Next boss preview (2026-11-15): the stretch's boss is rolled when it starts and used when its round arrives.
   import boss_preview
   plan=boss_preview.planned(run) if boss else boss_preview.ensure_opponent(run,rng,route_choices)
@@ -380,10 +381,11 @@ def install(g):
   fallen_collectors.add_route(run,rng)
   run['route_rewards']=shop_rewards.route_rewards(run['routes'],rng,storage.profile(),run)
   mod_hooks.apply_route_rewards(run,screen)
-  count=min(3,(rd+1)//BOSS_EVERY)+mod_modes.loop_curses(run)
+  count=min(3,run_timeline.boss_number(run))+mod_modes.loop_curses(run)
   from feedback_update import draw_curses
   if run.get('challenge_level',0)>=6:count=1
   count=mod_modes.curse_count(run,count,rd)  # Easy: none (or its modes.json tuning); a mod mode's own count
+  if boss and run_timeline.curses(run) is not None and run.get('challenge_level',0)<6:count=run_timeline.curses(run)+mod_modes.loop_curses(run)*(run_timeline.curses(run)>0)  # a timeline's boss stop
   draw_routes=bool(boss or (rd==0 and not run.get('loop') and run.get('challenge_level',0)>=6))
   distinct_opening=bool(rd==0 and not run.get('loop') and run.get('challenge_level',0)>=6)
   choices=[]
@@ -478,6 +480,8 @@ def install(g):
   import mod_hooks
   # A mod mode's starting LP, coins, relics and cards, before mods' run_start rules (which may read {"mode": ...}).
   if mode:mod_modes.start(r,mode,g,lambda run,cid:sum(g.limit_identity(run['pool'][i])==g.limit_identity(cid) for i in run['selected'])<3,fixed=bool(char.get('copycat') or char.get('engine_deck')))
+  # A mod's run timeline (its mode's, or the mods' default; run_timeline.py) sets the run's duels from here on.
+  run_timeline.start(r)
   mod_hooks.run_started(r,rng)
   routes(r,rng)
   if char.get('copycat'):copy_deck(r,rng)
@@ -568,7 +572,7 @@ def install(g):
    engine_deck(run,rng)
   error=g.validate(run)
   if error:raise ValueError(error)
-  if run['lp']<=0 or (run['round']>=RUN_LENGTH and not run.get('encore_active')):raise ValueError('This run has ended.')
+  if run['lp']<=0 or (run['round']>=run_timeline.length(run) and not run.get('encore_active')):raise ValueError('This run has ended.')
   if not run.get('routes'):routes(run,rng)
   if run['opponent'] not in run['routes']:raise ValueError('Choose an available opponent.')
   # Run rules when the shop is left and the opponent picked (mod_events.moment, once per encounter; 2026-12-09).
@@ -580,9 +584,11 @@ def install(g):
   require_type_choice(run)
   persistent=run.get('challenge_level',0)>=6
   # Easy (and a mod mode with "curses": 0) has no boss curses (mod_modes.curse_count; Easy's count is tunable).
-  boss=(number%BOSS_EVERY==0 or (persistent and number==1 and not run.get('loop'))) and mod_modes.curse_count(run,1)>0
+  boss_duel=run_timeline.is_boss(run)
+  boss=(boss_duel or (persistent and number==1 and not run.get('loop'))) and mod_modes.curse_count(run,1)>0
   if boss:
-   count=mod_modes.curse_count(run,1 if persistent else min(3,number//BOSS_EVERY)+mod_modes.loop_curses(run))
+   count=mod_modes.curse_count(run,1 if persistent else min(3,run_timeline.boss_number(run))+mod_modes.loop_curses(run))
+   if boss_duel and not persistent and run_timeline.curses(run) is not None:count=run_timeline.curses(run)+mod_modes.loop_curses(run)*(run_timeline.curses(run)>0)
    selected=run.get('route_curses',{}).get(str(run['opponent']))
    if not selected or len(selected)!=count or any(c not in CURSES for c in selected) or selected!=dedupe_curses(selected,run.get('challenge_level',0),per_encounter=True):
     selected=draw_curses(rng,count,run.get('challenge_level',0),run.get('persistent_curses',[]),excluded=boss_curse_block(run,run['opponent']))
@@ -596,7 +602,7 @@ def install(g):
    run['boss_curse']=selected[0]
   else:run['curses']=dedupe_curses(run.get('persistent_curses',[]),run.get('challenge_level',0)) if persistent else []
   # Mods' fixed boss curses: per Challenge Level, per boss (bosses.json "curses") and from events (mod_events, 2026-12-09).
-  if boss and number%BOSS_EVERY==0:import mod_events;run['curses']=mod_events.boss_curses(run,run['curses'])
+  if boss and boss_duel:import mod_events;run['curses']=mod_events.boss_curses(run,run['curses'])
   challenge_levels.suppress(run)
   # Every curse active in this duel, for the run card; finish_duel clears run['curses'] before the timeline is written.
   # Protection Charm lifts one curse for this duel only; persistent curses return with the next one.
@@ -631,7 +637,7 @@ def install(g):
   if 'drain' in run.get('curses',[]):lp=challenge_levels.drained_lp(run,max(1,lp-merchant-seal))+heal+purse
   else:lp=max(1,max(1,lp+heal-merchant)-seal+purse)
   request=dict(protocol=1,id=uuid.uuid4().hex,lp=lp,round=run['round'],opponent=run['opponent'])
-  char=CHARACTERS[run['opponent']];enemy_lp=(8000 if run.get('encore_active') or run.get('challenge_level',0)>=1 else encounters.LP[run['round']])+run.get('loop',0)*endless.LOOP['lp']-amount(duel_run,'enemy_lp')
+  char=CHARACTERS[run['opponent']];enemy_lp=(8000 if run.get('encore_active') or run.get('challenge_level',0)>=1 else encounters.LP[run_timeline.tier_round(run)])+run.get('loop',0)*endless.LOOP['lp']-amount(duel_run,'enemy_lp')
   enemy_lp=max(1,enemy_lp+4000*ar.copies(duel_run,'cursed_loaded_purse'))
   if owns(mirror,'glass_shard'):enemy_lp=ART_INFO['glass_shard']['amount']
   enemy_lp=max(1,enemy_lp-1000*ar.copies(mirror,'cursed_wounded_merchant'))
@@ -683,7 +689,7 @@ def install(g):
    request['cpu_tier']=4 if run.get('loop') else 0 if deck_round(run)==0 else min(3,deck_round(run)//3+1)
   from feedback_update import opponent_relic
   run['opponent_relic']=opponent_relic(dict(run,opponent_cards=request['enemy_deck']))
-  enemy_name=('BOSS: '+char['name']+(' - '+' + '.join(CURSES[c][0] for c in run['curses']) if run['curses'] else '')) if number%BOSS_EVERY==0 else char['name']
+  enemy_name=('BOSS: '+char['name']+(' - '+' + '.join(CURSES[c][0] for c in run['curses']) if run['curses'] else '')) if boss_duel else char['name']
   if fallen:enemy_name='Fallen '+fallen['name']
   if run.get('encore_active'):enemy_name=endless.encore_record(run)['name']
   # The shopkeeper's secret duel (user, 2026-11-18).
@@ -724,7 +730,7 @@ def install(g):
    if losses:tally['Retribution Ward']=losses*7*ar.copies(run,'retribution_ward')
   if amount(run,'lean_bonus') and sum(not g.is_extra(c) for c in g.deck(run))==ar.minimum(run):tally['Razor Ledger']=amount(run,'lean_bonus')
   if amount(run,'clutch_bonus') and run['lp']<2000:tally['Phoenix IOU']=amount(run,'clutch_bonus')
-  if owns(run,'bottomless_purse'):tally['Bottomless Purse']=(80+(80 if (run['round']+1)%BOSS_EVERY==0 else 0))*ar.copies(run,'bottomless_purse')
+  if owns(run,'bottomless_purse'):tally['Bottomless Purse']=(80+(80 if run_timeline.is_boss(run) else 0))*ar.copies(run,'bottomless_purse')
   if owns(run,'gold_sarcophagus'):tally["Pharaoh's Hoard"]=50*ar.copies(run,'gold_sarcophagus')
   if owns(run,'sacred_phoenix') and any(e.get('kind')=='relic_used' and e.get('relic')=='phoenix_rebirth' for e in events):tally['Sacred Phoenix']=40
   if owns(run,'golden_sleeve'):
@@ -737,7 +743,7 @@ def install(g):
     _c=g.BY_ID.get(_cid)
     if _c and _c['data']['type']&1 and _c['level']<=3:pups+=1
    if pups:tally["Underdog's Clause"]=pups*amount(run,'underdog_gold')
-  tally.update(ar.rewards(run,events,(run['round']+1)%BOSS_EVERY==0))
+  tally.update(ar.rewards(run,events,run_timeline.is_boss(run)))
   # Deck-out wins (user, 2026-11-13): stall decks keep a third of the duel's coins whatever the slow duel penalty says.
   # The penalty line stays as it was; 'Deck-out win' gives back what it took beyond two thirds of the earnings.
   if reason is None:reason=next((e.get('winReason') for e in events if e.get('kind')=='sleeve_metrics'),None)
@@ -829,7 +835,7 @@ def install(g):
    p['highest_challenge_level']=max(challenge_levels.highest(p,i) for i in PLAYABLE_IDS)
    p['wins']+=1;p['won_as']=list(set(p['won_as']+[run['character']]));run['profile_complete']=True
   # The end screen celebrates the run that unlocked the second variant (Challenge LVL 2, or a full LVL -1 run).
-  if not had_variant and str(run['character']) in character_variants.VARIANTS and run['stage']=='complete' and (character_variants.unlocked(p,run['character']) or (run.get('challenge_level')==-1 and not run.get('secret_challenge') and run.get('round',0)>=9)):run['variant_unlocked']=True
+  if not had_variant and str(run['character']) in character_variants.VARIANTS and run['stage']=='complete' and (character_variants.unlocked(p,run['character']) or (run.get('challenge_level')==-1 and not run.get('secret_challenge') and run.get('round',0)>=run_timeline.length(run))):run['variant_unlocked']=True
   import character_progression
   character_progression.observe(p,run)
   unlocked=set(p['unlocked'])|{0,1}
@@ -859,7 +865,7 @@ def install(g):
   run['last_deck_minimum_increase']=0
   duel_number=run['round']+1
   duel_opponent=run.get('duel',{}).get('opponent',run['opponent'])
-  boss=duel_number%BOSS_EVERY==0
+  boss=run_timeline.is_boss(run)
   run['lp']=max(0,int(result['lp']));won=result['winner']==0 and run['lp']>0
   # Solo duels report the save itself (passives.py hint 900000001). Only Tag duels, whose relic scripts carry no
   # such signal, still treat a win at 1,000 LP or less as the save; a plain low-LP win must not spend it.
@@ -943,7 +949,12 @@ def install(g):
    for _pack in run['free_packs']:
     _pack['misprints']=roll_misprints(run,_pack['cards'],_base,rng);_base+=len(_pack['cards'])
    if run.get('encore_active'):run.update(encore_active=False,encore_won=True)
-   run['stage']='complete' if run['round']==RUN_LENGTH or run.get('secret_challenge') else 'shop'
+   run['stage']='complete' if run['round']>=run_timeline.length(run) or run.get('secret_challenge') else 'shop'
+   # A run timeline's next duel stop may heal (or take) LP before it ("heal"; run_timeline.stop_heal).
+   if run['stage']=='shop' and not run.get('encore_active'):
+    healed=run_timeline.stop_heal(run)
+    if healed:run['last_stop_heal']=healed
+    else:run.pop('last_stop_heal',None)
    endless.mark_final(run)
    # Award collection progress before generating this victory's shop.
    update_profile(run,True)
@@ -1290,6 +1301,7 @@ def install(g):
   if run.get('challenge_level')==-1 and run.get('history_mode')!='tag' and (copies_deck(run) or CHARACTERS[run['character']].get('engine_deck')):raise ValueError('There is no purchasable stock to reroll at LVL -1.')
   price=reroll_price(run)
   import payment
+  if not run_timeline.shop_open(run):raise ValueError('There is no shop before this duel.')  # a run timeline's "shop": false
   if not payment.can_pay(run,price):payment.pay(run,price,'a reroll')
   # Rerolls replace the encounter's featured singles with general stock.
   # Generate first so a failed restock cannot charge the player.
@@ -1420,6 +1432,7 @@ def install(g):
   settle_lp_refunds(run)  # no-op unless a save from before 2026-12-01 holds Blood Toll pack prices without their refund
   item=run['shop'][index]
   if run.get('challenge_level')==-1 and item['kind']=='artifact':raise ValueError('Relics are disabled at LVL -1.')
+  if not run_timeline.shop_open(run):raise ValueError('There is no shop before this duel.')  # a run timeline's "shop": false
   if copies_deck(run) and item['kind'] not in ('artifact','mod'):raise ValueError('Copycat borrows the opponent deck and can only buy relics.')
   if CHARACTERS[run['character']].get('engine_deck') and item['kind'] not in ('artifact','mod'):raise ValueError('The Dueling Engine uses reward decks and can only buy relics.')
   import payment
@@ -1476,6 +1489,7 @@ def install(g):
   if any(i<0 or i>=len(run['shop']) for i in indices):raise ValueError('Unknown shop item.')
   items=[run['shop'][i] for i in indices]
   import payment
+  if not run_timeline.shop_open(run):raise ValueError('There is no shop before this duel.')  # a run timeline's "shop": false
   if run.get('stage')=='shop':settle_lp_refunds(run)
   if not payment.can_pay(run,sum(x['price'] for x in items)):payment.pay(run,sum(x['price'] for x in items),'these items')
   if run['stage']!='shop' or any(x['sold'] for x in items):raise ValueError('Item unavailable.')

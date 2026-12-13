@@ -5294,6 +5294,9 @@ button.t-face:hover{border-color:#bcdff6;transform:scale(1.06)}
 @media(orientation:portrait) and (min-aspect-ratio:4/5){
  .duel-main{grid-template-rows:28px minmax(0,1fr) clamp(100px,14vw,180px)}
 }
+/* A run timeline's duel with "shop": false (run_timeline.py, mobile.js renderClosedShop): no shop, only the way on. */
+.closed-shop{margin:clamp(24px,8vh,90px) auto 0;max-width:min(520px,86vw);padding:18px 22px;border:1px solid #bcdff655;border-radius:10px;background:#0b1a2acc;color:#fff;text-align:center;font-size:clamp(14px,1.6vw,18px);line-height:1.4}
+.closed-shop h3{margin:0 0 6px;color:#bcdff6;font-size:1.15em}
 /* A large UI Scale on a small screen (Discord Dec 13, Omni Banishment): the duel prompts shrank until their header and
    cards were gone, the confirm and decline buttons wrapped onto two rows, and the Chain button could sit on the decline
    cross (mobile.js syncModalChain). A short landscape duel area lets the window cover the space it kept free below

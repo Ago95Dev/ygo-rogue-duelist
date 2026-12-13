@@ -218,7 +218,7 @@ def holds(cond, run, mod=None):
 def _boss_round(run):
     import boss_preview
     rd = int(run.get('round', 0)) + (1 if run.get('stage') == 'duel' else 0)
-    return boss_preview.boss_round(rd)
+    return boss_preview.boss_round(run, rd)
 
 
 def _remove_card(run, cid):
@@ -408,6 +408,14 @@ def reward(run, value, rng=None):
     if not run:
         raise ValueError('Start a run first.')
     owner, entry = _find((value or {}).get('ref'))
+    if owner is None and str((value or {}).get('ref', '')).startswith('stop:'):
+        # An event stop of the run's timeline (run_timeline.between): once per run, loop and duel.
+        import run_timeline
+        owner = run_timeline.between(run, value['ref'])
+        if owner is not None:
+            t = run_timeline.timeline(run)
+            owner, entry = dict(owner, once='run'), {'id': t['mod_id'], 'mod': t['mod']}
+            value = dict(value, ref=f"{value['ref']}@{run_timeline.journey(run)['src']}:{run.get('loop', 0)}")
     if owner is None:
         raise ValueError('This mod event does not exist.')
     actions = owner.get('do') if isinstance(owner.get('do'), list) else [owner.get('do')]
@@ -462,7 +470,8 @@ def moment(run, when, rng=None, item=None):
         marks[when] = mark
     import content
     duel = int(run.get('round', 0)) + 1
-    ctx = dict(duel=duel, boss=duel % content.BOSS_EVERY == 0, opponent=run.get('opponent'))
+    import run_timeline
+    ctx = dict(duel=duel, boss=run_timeline.is_boss(run, duel - 1), opponent=run.get('opponent'))
     for rule in mod_hooks._matching(when, run, ctx, rng):
         do = rule.get('do') or {}
         if 'lp' in do:
@@ -576,7 +585,8 @@ def duel_lua(run):
     if not entries:
         return []
     duel = int(run.get('round', 0)) + 1
-    ctx = dict(duel=duel, boss=duel % content.BOSS_EVERY == 0, opponent=run.get('opponent'))
+    import run_timeline
+    ctx = dict(duel=duel, boss=run_timeline.is_boss(run, duel - 1), opponent=run.get('opponent'))
     lines = []
     for entry in entries:
         for n, e in enumerate(entry.get('events') or []):

@@ -8,6 +8,7 @@ import {cardArchetypes,ownArchetypes,nearArchetypes} from './archetypes.js';
 export const JSON_FILES=['mod.json','cards/cards.json','packs.json','characters.json','relics.json','curses.json','weights.json','run.json','bosses.json','challenges.json','achievements.json','events.json','menus.json','ui/layout.json','cpu.json'];
 JSON_FILES.push('randomizer.json');   // the card randomizer (randomizer-editor.js), 2026-12-09
 JSON_FILES.push('modes.json');
+JSON_FILES.push('timeline.json');   // run timelines: the run's duels, bosses and stops (pages/timeline.js), 2026-12-13
 JSON_FILES.push('shop.json');   // the shop: items, prices and looks (pages/shop.js), 2026-12-10
 JSON_FILES.push('starter-decks.json');   // the shop's Starter and Structure Decks (pages/starter-decks.js), 2026-12-09   // Easy / Endless tuning and new modes (pages/modes.js), 2026-12-09
 // Looks & sound (pages/cosmetics.js), deck rules (deck-shop-editor.js) and duel feats (pages/events-plus.js): without
@@ -71,10 +72,17 @@ export function prune(value){
 }
 // Empty effect blocks ({} with no "k") are dropped: an effect with no conditions can always be activated.
 function dropEmptyBlocks(cards){for(const c of cards?.add||[])for(const e of c.effects||[])for(const cat of ['conds','costs','acts','limits','others'])if(Array.isArray(e[cat]))e[cat]=e[cat].filter(b=>b&&b.k)}
+// A run timeline's plain duel is an empty stop ({}): prune would drop it and the run would lose that duel (pages/timeline.js).
+function pruneTimeline(raw){
+ const out=prune({...raw,timelines:undefined})||{};
+ const lines=(raw?.timelines||[]).map(t=>{const x=prune({...t,stops:undefined})||{};x.stops=(t?.stops||[]).map(s=>prune(s)??{});return x});
+ if(lines.length)out.timelines=lines;
+ return Object.keys(out).length?out:undefined;
+}
 export function modFiles(){
  dropEmptyBlocks(project.files['cards/cards.json']);
  const out=new Map();
- for(const [path,raw] of Object.entries(project.files)){const value=prune(raw);if(value!==undefined||path==='mod.json')out.set(path,enc.encode(JSON.stringify(value??{},null,2)+'\n'))}
+ for(const [path,raw] of Object.entries(project.files)){const value=path==='timeline.json'?pruneTimeline(raw):prune(raw);if(value!==undefined||path==='mod.json')out.set(path,enc.encode(JSON.stringify(value??{},null,2)+'\n'))}
  for(const [path,text] of Object.entries(project.text))if(text&&text.trim())out.set(path,enc.encode(text));
  for(const [path,asset] of Object.entries(project.assets))if(!path.startsWith('cards/art-source/'))out.set(path,asset.bytes instanceof Uint8Array?asset.bytes:new Uint8Array(asset.bytes));
  return out;

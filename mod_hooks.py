@@ -1092,6 +1092,9 @@ def _rule_files():
     # Modes (modes.json, mod_modes.py): each mode's rules ("if": {"mode": id}) and achievements join these.
     import mod_modes
     mod_modes.add_rules(_rules)
+    # Run timelines (timeline.json, run_timeline.py): a duel stop's "start", "won" and "lost" are rules of that duel.
+    import run_timeline
+    _rules['rules'].extend(run_timeline.rules())
     return _rules
 
 
@@ -1137,6 +1140,10 @@ def _holds(rule, run, ctx, rng):
         if 'battle' in (spec if isinstance(spec, dict) else {}) and bool(spec['battle']) != bool(blow.get('battle')):
             return False
         if not _card_matches(spec, blow.get('card')):
+            return False
+    if 'timeline' in cond:  # the run timeline the run plays (run_timeline.py)
+        import run_timeline
+        if not run_timeline.matches(cond['timeline'], run):
             return False
     if 'mode' in cond:  # "normal", "easy" or a mod mode's id (mod_modes.py)
         import mod_modes
@@ -1214,7 +1221,8 @@ def duel_setup(run, lp, enemy_lp, hand0, hand1, rng=None):
     rng = rng or random
     duel_number = int(run.get('round', 0)) + 1
     import content
-    ctx = dict(duel=duel_number, boss=duel_number % content.BOSS_EVERY == 0, opponent=run.get('opponent'))
+    import run_timeline
+    ctx = dict(duel=duel_number, boss=run_timeline.is_boss(run), opponent=run.get('opponent'))
     chosen = []
     for rule in _matching('duel_start', run, ctx, rng):
         do = rule.get('do') or {}
@@ -1339,8 +1347,9 @@ def route_override(run, choices, boss):
         choices = _route_spec(spec, choices)
     for spec in duels.get(str(int(run.get('round', 0)) + 1), []):
         choices = _route_spec(spec, choices)
-    import mod_modes  # the run's mod mode: its "duels" and fixed "order" (modes.json)
-    return mod_modes.route_override(run, choices, boss)
+    import mod_modes, run_timeline  # the run's mod mode: its "duels" and fixed "order" (modes.json)
+    choices = mod_modes.route_override(run, choices, boss)
+    return run_timeline.route_override(run, choices)  # the run timeline's duel stop (timeline.json)
 
 
 def _route_spec(spec, choices):
@@ -1372,6 +1381,8 @@ def route_screen(run, boss):
     if not enabled():
         return out
     duels = _rule_files()['duels']
+    import run_timeline
+    boss = boss or run_timeline.is_boss(run) if run_timeline.journey(run) else boss
     for key in ['all'] + (['boss'] if boss else []) + [str(int(run.get('round', 0)) + 1)]:
         for spec in duels.get(key, []):
             if 'count' in spec:
@@ -1386,7 +1397,8 @@ def route_screen(run, boss):
                 for ref, reward in spec['rewards'].items():
                     if isinstance(reward, dict) and _ref_id(ref) is not None:
                         out.setdefault('rewards', {})[_ref_id(ref)] = dict(out.get('rewards', {}).get(_ref_id(ref), {}), **reward, mod=spec.get('mod'))
-    return out
+    import run_timeline  # the run timeline's duel stop goes over run.json (timeline.json)
+    return run_timeline.route_screen(run, out)
 
 
 def next_opponents(run):

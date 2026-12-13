@@ -46,6 +46,7 @@ def sync():
  shared.extend(['mod_modes.py'])  # modes.json: Easy / Endless tuning and new modes (2026-12-09)
  shared.append('mod_shop_items.py')  # shop.json: mods' shop items, price changes and shop hooks (2026-12-10)
  shared.append('mod_saves.py')  # mod duelists' progress follows their numbers (mod_hooks imports it, 2026-12-12)
+ shared.append('run_timeline.py')  # timeline.json: mods' run timelines (content and the campaign import it, 2026-12-13)
  files={name:(ROOT/name).read_text(encoding='utf8') for name in shared}
  files['mobile_backend.py']=(A/'mobile_backend.py').read_text(encoding='utf8')
  # data/cards.json is not read by the game: campaign_expansion loads the pool from data/era-cards.json.
