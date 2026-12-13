@@ -653,6 +653,8 @@ def install(g):
   # Grandmaster's Scroll (fused, user 2026-12-13) starts with Ninjitsu Art of Transformation the same way; its script moves it to the hand.
   import relics_dec13
   if owns(duel_run,'grandmasters_scroll') and relics_dec13.TRANSFORMATION not in main:main.append(relics_dec13.TRANSFORMATION)
+  # Necrovalley Throne (user, 2026-12-13) starts with Necrovalley the same way.
+  if owns(duel_run,'necrovalley_throne') and relic_fusions.NECROVALLEY not in main:main.append(relic_fusions.NECROVALLEY)
   # Gadget Stronghold (2026-11-13), the same way: its script moves the copy to the starting hand.
   from approved_relic_effects import STRONGHOLD
   # Gadget Gadget (the fused relic) searches Stronghold from the Deck on a Gadget Normal Summon. The piece's copy used to

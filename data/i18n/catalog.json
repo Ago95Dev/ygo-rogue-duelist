@@ -34768,5 +34768,11 @@
   "en": "Fusion Monsters you control gain 500 ATK. Any monster can be used as any Fusion Material for your Fusion Summons. During your Standby Phase, if you control no monsters, Special Summon 1 monster from your Fusion Deck.",
   "kind": "exact",
   "ctx": "relic effect (fusion_gate)"
+ },
+ {
+  "group": "relic",
+  "en": "Add 1 \"Necrovalley\" to your starting hand. Your Gravekeeper's monsters gain 800 ATK/DEF. Your Field Spell cannot be destroyed.",
+  "kind": "exact",
+  "ctx": "relic effect (necrovalley_throne)"
  }
 ]
