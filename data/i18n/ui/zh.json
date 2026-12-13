@@ -6713,5 +6713,8 @@
  "Playing the CPU matches… {0} left": "CPU 比赛进行中… 还剩 {0} 场",
  "Quit this tournament? Its bracket will be lost.": "退出这场锦标赛？对阵表将会丢失。",
  "The duels could not start.": "无法开始决斗。",
- "When acquired, add each \"Destiny Board\" and \"Spirit Message\" card your card pool is missing to your card pool. At the start of each Duel, add 1 \"Destiny Board\" from your Deck to your hand. \"Destiny Board\" and \"Spirit Message\" cards you control cannot be targeted by card effects.": "获得这个遗物时，把自己的卡池中缺少的「通灵盘」以及「死之信息」卡全部加入自己的卡池。每场决斗开始时，从卡组把1张「通灵盘」加入手卡。自己场上的「通灵盘」以及「死之信息」卡不会成为卡的效果的对象。"
+ "When acquired, add each \"Destiny Board\" and \"Spirit Message\" card your card pool is missing to your card pool. At the start of each Duel, add 1 \"Destiny Board\" from your Deck to your hand. \"Destiny Board\" and \"Spirit Message\" cards you control cannot be targeted by card effects.": "获得这个遗物时，把自己的卡池中缺少的「通灵盘」以及「死之信息」卡全部加入自己的卡池。每场决斗开始时，从卡组把1张「通灵盘」加入手卡。自己场上的「通灵盘」以及「死之信息」卡不会成为卡的效果的对象。",
+ "Assembly Line": "装配流水线",
+ "Once per turn, if a face-up Machine monster you control is destroyed by battle or card effect: You can target 1 Level 7 or lower Machine monster in your GY, except a monster destroyed this way; Special Summon it in Defense Position.": "1回合1次，自己场上的表侧表示的机械族怪兽被战斗·效果破坏的场合，以那只怪兽以外的自己墓地1只7星以下的机械族怪兽为对象才能发动。那只怪兽守备表示特殊召唤。",
+ "Fiendish Engine": "魔机马达"
 }

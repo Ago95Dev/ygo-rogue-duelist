@@ -34744,5 +34744,23 @@
   "en": "When acquired, add each \"Destiny Board\" and \"Spirit Message\" card your card pool is missing to your card pool. At the start of each Duel, add 1 \"Destiny Board\" from your Deck to your hand. \"Destiny Board\" and \"Spirit Message\" cards you control cannot be targeted by card effects.",
   "kind": "exact",
   "ctx": "relic effect (final_message)"
+ },
+ {
+  "group": "relic",
+  "en": "Assembly Line",
+  "kind": "exact",
+  "ctx": "relic name (assembly_line)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per turn, if a face-up Machine monster you control is destroyed by battle or card effect: You can target 1 Level 7 or lower Machine monster in your GY, except a monster destroyed this way; Special Summon it in Defense Position.",
+  "kind": "exact",
+  "ctx": "relic effect (assembly_line)"
+ },
+ {
+  "group": "character",
+  "en": "Fiendish Engine",
+  "kind": "exact",
+  "ctx": "variant title of Bandit Keith"
  }
 ]

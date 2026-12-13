@@ -111,26 +111,31 @@
       "background": "character-backgrounds/variant-3.jpg"
     },
     "4": {
-      "name": "Metalmorph",
-      "starting_relic": "metal_coating",
+      "name": "Fiendish Engine",
+      "starting_relic": "assembly_line",
       "supporting_packs": [
         "CUSTOM-STONE-AND-STEEL",
-        "JP-PP7"
+        "JP-302"
       ],
       "cards": [
-        "Zoa",
-        "Metalmorph",
-        "Metalzoa"
+        "Fiendish Engine Ω",
+        "The Wicked Eraser"
       ],
       "pack_additions": [
-        "Zoa",
-        "Metalmorph",
-        "Metalzoa",
-        "Rare Metalmorph",
-        "Red-Eyes Black Dragon",
-        "Red-Eyes Black Metal Dragon"
+        "Fiendish Engine Ω",
+        "The Wicked Eraser",
+        "The Wicked Avatar",
+        "Robolady",
+        "Roboyarou",
+        "Super Robolady",
+        "Super Roboyarou",
+        "Stray Lambs",
+        "Fiend's Sanctuary",
+        "Statue of the Wicked",
+        "Cloning",
+        "Scapegoat"
       ],
-      "background_card": "Metalzoa",
+      "background_card": "Fiendish Engine Ω",
       "background": "character-backgrounds/variant-4.jpg"
     },
     "5": {

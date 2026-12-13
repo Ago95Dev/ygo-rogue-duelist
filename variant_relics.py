@@ -27,6 +27,10 @@ ROWS=[
  ('field_of_attraction','Field of Attraction',90,'Each time you Normal Summon a "Magnet Warrior" monster, add 1 "Magnet Warrior" monster with a different name, or 1 "Valkyrion the Magna Warrior", from your Deck to your hand.','Valkyrion the Magna Warrior',''),
  # Bandit Keith's Metalmorph loadout (2026-11-08): like LEVEL UP, the Duel adds a copy to the Deck when it holds none.
  ('metal_coating','Metal Coating',90,'Add 1 "Metalmorph" to your starting hand.','Metalmorph',''),
+ # Bandit Keith's Fiendish Engine loadout (user, 2026-12-13, from DingoStarr's "Yu-Gi-Oh! R" thread): it replaces the
+ # Metalmorph loadout. A Machine that falls brings back a smaller one; the Level 7 cap and "except" keep Fiendish Engine
+ # from reviving itself every turn. Metal Coating stays in the shop and in Machine King's Coating.
+ ('assembly_line','Assembly Line',90,'Once per turn, if a face-up Machine monster you control is destroyed by battle or card effect: You can target 1 Level 7 or lower Machine monster in your GY, except a monster destroyed this way; Special Summon it in Defense Position.','Machine Conversion Factory','Machine'),
  # Rex Raptor's rework (user, 2026-12-08): a Dinosaur beatdown relic and two Reptile "adaptation" relics. Mimicry starts
  # his Reptile loadout. Scales and Claws + Stampede fuse into Pack of Tyrants, Mimicry + Cold Blood into Perfect Adaptation.
  ('stampede','Stampede',90,"Once per turn, if a Dinosaur monster you control destroys an opponent's monster by battle: It can make a second attack in a row.",'Black Tyranno','Dinosaur'),
@@ -208,6 +212,20 @@ e:SetOperation(function(e) e:Reset() local tc=Duel.CreateToken(0,PARACIDE) Duel.
  if key=='mimicry':return gy_copy_ignition(False)
  if key=='cold_blood':return cold_blood()
  if key=='armory_crest':return stat('EFFECT_UPDATE_ATTACK',300,'c:GetEquipCount()>0')
+ if key=='assembly_line':
+  # Master and Apprentice's pattern: EVENT_DESTROYED after the move, so the GY already holds what was destroyed (eg),
+  # which may not come back. Tokens count as the destroyed Machine (Fiendish Engine's Engine Tokens). The turn is spent
+  # only when the player says yes.
+  return '''do local used=-1
+local function lost(c) return c:IsPreviousControler(0) and c:IsPreviousLocation(LOCATION_MZONE) and c:IsPreviousPosition(POS_FACEUP) and (c:GetPreviousRaceOnField()&RACE_MACHINE)~=0 and c:IsReason(REASON_BATTLE|REASON_EFFECT) end
+local function can(c,e,tp,eg) return c:IsMonster() and c:IsRace(RACE_MACHINE) and c:HasLevel() and c:IsLevelBelow(7) and not eg:IsContains(c) and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP_DEFENSE) end
+local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_DESTROYED)
+e:SetCondition(function(e,tp,eg) return used~=Duel.GetTurnCount() and eg:IsExists(lost,1,nil) and Duel.GetLocationCount(0,LOCATION_MZONE)>0 and Duel.IsExistingMatchingCard(can,0,LOCATION_GRAVE,0,1,nil,e,0,eg) end)
+e:SetOperation(function(e,tp,eg) local g=Duel.GetMatchingGroup(can,0,LOCATION_GRAVE,0,nil,e,0,eg) if #g==0 or Duel.GetLocationCount(0,LOCATION_MZONE)<1 then return end
+ --[[relic-ask]] if not Duel.SelectYesNo(0,94) then return end
+ used=Duel.GetTurnCount() Duel.Hint(HINT_SELECTMSG,0,HINTMSG_SPSUMMON) local tc=g:Select(0,1,1,nil):GetFirst()
+ --[[relic-hint]] Duel.SpecialSummon(tc,0,0,0,false,false,POS_FACEUP_DEFENSE) end)
+Duel.RegisterEffect(e,0) end'''
  if key=='metal_coating':return f'''do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_STARTUP)
 e:SetOperation(function(e) e:Reset() if Duel.IsExistingMatchingCard(Card.IsCode,0,LOCATION_HAND,0,1,nil,{METALMORPH}) then return end local g=Duel.GetMatchingGroup(Card.IsCode,0,LOCATION_DECK,0,nil,{METALMORPH}) if #g>0 then Duel.SendtoHand(g:GetFirst(),0,REASON_RULE) end end) Duel.RegisterEffect(e,0) end'''
  return None
