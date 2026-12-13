@@ -112,7 +112,7 @@
     },
     "4": {
       "name": "Fiendish Engine",
-      "starting_relic": "assembly_line",
+      "starting_relic": "machine_duplication",
       "supporting_packs": [
         "CUSTOM-STONE-AND-STEEL",
         "JP-302"

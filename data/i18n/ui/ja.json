@@ -6712,7 +6712,5 @@
  "Quit this tournament? Its bracket will be lost.": "このトーナメントをやめますか？トーナメント表は失われます。",
  "The duels could not start.": "デュエルを開始できませんでした。",
  "When acquired, add each \"Destiny Board\" and \"Spirit Message\" card your card pool is missing to your card pool. At the start of each Duel, add 1 \"Destiny Board\" from your Deck to your hand. \"Destiny Board\" and \"Spirit Message\" cards you control cannot be targeted by card effects.": "入手時、自分のカードプールにない「ウィジャ盤」及び「死のメッセージ」カードを全て自分のカードプールに加える。各デュエルの開始時に、デッキから「ウィジャ盤」1枚を手札に加える。自分フィールドの「ウィジャ盤」及び「死のメッセージ」カードはカードの効果の対象にならない。",
- "Assembly Line": "組立ライン",
- "Once per turn, if a face-up Machine monster you control is destroyed by battle or card effect: You can target 1 Level 7 or lower Machine monster in your GY, except a monster destroyed this way; Special Summon it in Defense Position.": "1ターンに1度、自分フィールドの表側表示の機械族モンスターが戦闘・効果で破壊された場合、そのモンスター以外の自分の墓地のレベル７以下の機械族モンスター１体を対象として発動できる。そのモンスターを守備表示で特殊召喚する。",
  "Fiendish Engine": "デモニック・モーター"
 }

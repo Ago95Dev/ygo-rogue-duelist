@@ -13,11 +13,12 @@ pegasus=g.new_run(7,random.Random(1))
 assert [name(cid) for cid in pegasus['guaranteed']]==['Relinquished','Black Illusion Ritual','Dark-Eyes Illusionist'],pegasus['guaranteed']
 
 # Since 2026-12-13 (user) the second loadout is the Fiendish Engine build from DingoStarr's "Yu-Gi-Oh! R" thread, with
-# Assembly Line (android/test_assembly_line_dec13.mjs). The main loadout is unchanged. Metal Coating stays in the shop.
+# Machine Duplication (an existing relic: the user wanted no new starting relic). The main loadout is unchanged. Metal
+# Coating stays in the shop.
 keith=g.new_run(4,random.Random(2),variant=1)
 assert keith['variant_name']=='Fiendish Engine'
 assert [name(cid) for cid in keith['guaranteed']]==['Fiendish Engine Ω','The Wicked Eraser']
-assert keith['artifacts']==['assembly_line'],keith['artifacts']
+assert keith['artifacts']==['machine_duplication'],keith['artifacts']
 assert keith['pack_ids']==['DRAFT-BANDIT-KEITH','DRAFT-BANDIT-KEITH','CUSTOM-STONE-AND-STEEL','JP-302']
 main=g.new_run(4,random.Random(2))
 assert [name(cid) for cid in main['guaranteed']]==['Barrel Dragon','7 Completed','Slot Machine'] and main['artifacts']==['gear']
