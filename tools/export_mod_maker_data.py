@@ -506,8 +506,11 @@ def edopro_cards():
     (the 16-bit codes packed in EDOPro's 64-bit setcode, as a list: JavaScript numbers cannot hold all 64 bits), alias,
     ot, category, strings (the 16 str columns, trailing empty ones left out), script (1: the game ships the card's
     official script in android/web/scripts.json, itself or for the card it is an alternate art of; 0: it does not, so
-    the Maker fetches it from Project Ignis's CardScripts when the card has an effect)]. A mod adds such a card by its
-    own ID; with script 1 it needs no script of its own (a mod's card script would ask players to trust it)."""
+    the Maker fetches it from Project Ignis's CardScripts when the card has an effect), and, only for a card whose
+    script makes tokens, tokens (their IDs: edopro_token_ids)]. A mod adds such a card by its own ID; with script 1 it
+    needs no script of its own (a mod's card script would ask players to trust it).
+    The tokens those cards make follow as rows of their own (Token type bit 0x4000; the Maker keeps them out of its
+    search and adds them with their card), except the game's own tokens (data/tokens.json), which every duel knows."""
     import sqlite3
     have = {c['id'] for c in g.CARDS}
     scripts = json.loads((ROOT / 'android/web/scripts.json').read_text(encoding='utf8'))
@@ -534,7 +537,54 @@ def edopro_cards():
         setcodes = [(setcode >> (16 * i)) & 0xffff for i in range(4) if (setcode >> (16 * i)) & 0xffff]
         script = int(f'c{cid}.lua' in scripts or bool(alias) and f'c{alias}.lua' in scripts)
         rows.append([cid, t[1], t[2], typ, race, attr, level, atk, defense, setcodes, alias, ot, cat, strings, script])
+    # Tokens: an imported card brings the tokens its effect makes (user, Dec 13: "make sure that if a card were to summon
+    # tokens with its effect (when imported) the tokens are automatically imported as well").
+    all_tokens = {cid for cid, d in datas.items() if d[4] & 0x4000 and cid in texts}
+    game_tokens = {t['id'] for name in ('tokens.json', 'custom-tokens.json') for t in json.loads((ROOT / 'data' / name).read_text(encoding='utf8'))}
+    makes = edopro_token_ids(all_tokens)
+    wanted = set()
+    for row in rows:
+        made = sorted(set(makes.get(row[0], ())) | (set(makes.get(row[10], ())) if row[10] else set()))
+        made = [t for t in made if t not in game_tokens]
+        if made:
+            row.append(made)
+            wanted.update(made)
+    for cid in sorted(wanted):
+        d, t = datas[cid], texts[cid]
+        _, ot, alias, setcode, typ, atk, defense, level, race, attr, cat = d
+        strings = list(t[3:19])
+        while strings and not strings[-1]:
+            strings.pop()
+        setcodes = [(setcode >> (16 * i)) & 0xffff for i in range(4) if (setcode >> (16 * i)) & 0xffff]
+        rows.append([cid, t[1], t[2], typ, race, attr, level, atk, defense, setcodes, alias, ot, cat, strings, 0])
     return rows
+
+
+def edopro_token_ids(tokens):
+    """{card ID: [token IDs]} for EDOPro's card scripts (third_party/CardScripts) that call Duel.CreateToken: the token
+    IDs the script names, as numbers, as id+N (its own ID plus N: most tokens are numbered right after their card) or
+    as TOKEN_ constants (card_counter_constants.lua). A script that names a token without making one ("if you control
+    a Mecha Phantom Beast Token") is left out, as are tokens made as copies of other cards (no token ID of their own)."""
+    import re
+    base = ROOT / 'third_party/CardScripts'
+    constants = {m.group(1): int(m.group(2)) for m in re.finditer(r'^\s*(TOKEN_\w+)\s*=\s*(\d+)', (base / 'card_counter_constants.lua').read_text(encoding='utf8', errors='replace'), re.M)}
+    out = {}
+    for folder in ('official', 'pre-release', 'pre-errata', 'unofficial', 'goat'):
+        for path in (base / folder).glob('c*.lua'):
+            m = re.fullmatch(r'c(\d+)\.lua', path.name)
+            if not m:
+                continue
+            text = path.read_text(encoding='utf8', errors='replace')
+            if 'CreateToken' not in text:
+                continue
+            cid = int(m.group(1))
+            named = {int(x) for x in re.findall(r'(?<![\w.])(\d{4,10})(?![\w.])', text)}
+            named |= {cid + int(x) for x in re.findall(r'\bid\s*\+\s*(\d+)\b', text)}
+            named |= {constants[k] for k in re.findall(r'\b(TOKEN_\w+)\b', text) if k in constants}
+            made = named & tokens
+            if made and cid not in out:
+                out[cid] = sorted(made)
+    return out
 
 
 def archetype_names():

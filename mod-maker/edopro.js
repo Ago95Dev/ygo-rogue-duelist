@@ -38,13 +38,16 @@ const isOwn=id=>Number(id)>=OWN_FIRST&&Number(id)<=OWN_LAST;
 let edo=null;
 export async function edoproCards(){
  if(!edo)edo=fetch('data/edopro-cards.json').then(r=>{if(!r.ok)throw Error('EDOPro\'s card list could not be loaded.');return r.json()})
-  .then(rows=>new Map(rows.map(r=>[r[0],{id:r[0],name:r[1],desc:r[2],type:r[3],race:r[4],attribute:r[5],level:r[6],atk:r[7],def:r[8],setcodes:r[9],alias:r[10],ot:r[11],category:r[12],strings:r[13],script:r[14]!==0}])))
+  .then(rows=>new Map(rows.map(r=>[r[0],{id:r[0],name:r[1],desc:r[2],type:r[3],race:r[4],attribute:r[5],level:r[6],atk:r[7],def:r[8],setcodes:r[9],alias:r[10],ot:r[11],category:r[12],strings:r[13],script:r[14]!==0,
+   // Tokens: rows of their own (kept out of searches and name lookups), and the ones a card's script makes.
+   token:!!(r[3]&0x4000),tokens:r[15]||[]}])))
   .catch(e=>{edo=null;throw e});
  return edo;
 }
 // An EDOPro row as a mod card (cards/cards.json "add"): the readable fields the game shows, and the engine data exactly as
 // EDOPro has it.
 function typeName(t){
+ if(t&0x4000)return 'Token';
  if(t&0x2)return 'Spell Card';if(t&0x4)return 'Trap Card';
  if(t&0x40)return 'Fusion Monster';if(t&0x80)return t&0x20?'Ritual Effect Monster':'Ritual Monster';
  if(t&0x200)return 'Spirit Monster';if(t&0x400000)return 'Toon Monster';if(t&0x400)return 'Union Effect Monster';if(t&0x800)return 'Gemini Monster';
@@ -128,12 +131,30 @@ export async function fetchEdoproFiles(ids,edoMap,progress=()=>{}){
  return {pics,scripts,failed,total};
 }
 
+// The tokens the given EDOPro cards' effects make (edopro-cards.json; tools/export_mod_maker_data.py edopro_token_ids)
+// join the mod as Token cards with their official ID, so the duel shows them with their name, stats and picture (user,
+// Dec 13: "make sure that if a card were to summon tokens with its effect (when imported) the tokens are automatically
+// imported as well"). The game's own tokens are not in the list: every duel already has them. Returns the IDs added.
+export function addTokens(data,ids,edoMap){
+ const have=new Set((data.add||[]).map(c=>Number(c.id))),out=[];
+ for(const id of ids)for(const t of edoMap.get(Number(id))?.tokens||[]){
+  const row=edoMap.get(t);if(!row||have.has(t))continue;
+  data.add.push(edoproCard(row));have.add(t);out.push(t);
+ }
+ return out;
+}
+const tokensText=(ids=[],edoMap)=>{
+ if(!ids.length)return '';
+ const names=edoMap?[...new Set(ids.map(id=>edoMap.get(id)?.name).filter(Boolean))]:[];
+ return `Also added ${ids.length} token${ids.length===1?'':'s'} their effects make${names.length?` (${names.slice(0,4).join(', ')}${names.length>4?'…':''})`:''}.`;
+};
+
 // ---- Add cards ------------------------------------------------------------------------------------------------------------
 // One line per card: a name, an ID, "3x Name", "Name [id]" or a .ydk line. Returns what each line is.
 async function resolve(text){
  const edoMap=await edoproCards(),mods=new Map((file('cards/cards.json').add||[]).map(c=>[Number(c.id),c]));
  const gameById=new Map(game.cards.map(c=>[c[0],c])),lower=s=>String(s).trim().toLowerCase();
- const gameByName=new Map(game.cards.map(c=>[lower(c[1]),c[0]])),edoByName=new Map([...edoMap.values()].map(c=>[lower(c.name),c.id]));
+ const gameByName=new Map(game.cards.map(c=>[lower(c[1]),c[0]])),edoByName=new Map([...edoMap.values()].filter(c=>!c.token).map(c=>[lower(c.name),c.id]));
  const found=new Map(),missing=[];
  for(const raw of String(text||'').split(/\r?\n/)){
   const l=raw.trim();if(!l||/^[#!]/.test(l)||/^(main|extra|side)\b/i.test(l))continue;
@@ -165,10 +186,10 @@ function putInPack(packId,rarity,ids){
 export async function openAddCards(rerender,changed){
  let edoMap;try{edoMap=await edoproCards()}catch(e){toast(e.message,{level:'error'});return}
  const text=el('textarea',{rows:9,placeholder:'One card per line: a name, an ID, "3x Name", "Name [id]", or paste a .ydk / deck list.\n\nCards the game does not have yet come from EDOPro\'s database.','aria-label':'Cards to add',spellcheck:'false'});
- const search=el('input',{type:'search',placeholder:`Search EDOPro's ${[...edoMap.values()].filter(c=>!c.alias).length.toLocaleString('en')} cards the game does not have…`,'aria-label':'Search EDOPro cards'});
+ const search=el('input',{type:'search',placeholder:`Search EDOPro's ${[...edoMap.values()].filter(c=>!c.alias&&!c.token).length.toLocaleString('en')} cards the game does not have…`,'aria-label':'Search EDOPro cards'});
  const hits=el('div',{class:'edo-hits'});
  search.oninput=()=>{const q=search.value.trim().toLowerCase();hits.replaceChildren();if(q.length<2)return;
-  const list=[...edoMap.values()].filter(c=>!(c.alias&&edoMap.has(c.alias))&&(c.name.toLowerCase().includes(q)||String(c.id)===q)).slice(0,30);
+  const list=[...edoMap.values()].filter(c=>!c.token&&!(c.alias&&edoMap.has(c.alias))&&(c.name.toLowerCase().includes(q)||String(c.id)===q)).slice(0,30);
   hits.append(...list.map(c=>el('button',{type:'button',class:'chip',title:c.desc,onclick:()=>{text.value=(text.value.trim()?text.value.trim()+'\n':'')+`${c.name} [${c.id}]`}},el('span',{text:`${c.name} · ${typeName(c.type).replace(' Card','').replace(' Monster','')}`}))),
    list.length?'':el('small',{class:'muted',text:'Nothing found.'}))};
  const ydk=el('input',{type:'file',accept:'.ydk,.txt,text/plain',hidden:true,multiple:true,onchange:async()=>{
@@ -195,16 +216,18 @@ export async function openAddCards(rerender,changed){
  if(!found.size){toast(missing.length?`No cards found: ${missing.slice(0,5).join(', ')}.`:'No cards listed.',{level:'error'});return}
  const data=file('cards/cards.json');data.add??=[];let added=0;
  for(const [id,where] of found)if(where==='edopro'){data.add.push(edoproCard(edoMap.get(id)));added++}
+ // The tokens their effects make come too (cards added before this also get theirs when pasted again).
+ const tokens=addTokens(data,[...found.keys()],edoMap);
  // A pack picked twice takes the rarity of its last row.
  const packs=[...new Map(packList.filter(x=>x.pack.value).map(x=>[x.pack.value,x.rarity.value]))];
  for(const [pack,rarity] of packs)putInPack(pack,rarity,[...found.keys()]);
  changed();rerender();
  // Also EDOPro cards added before whose picture was drawn (or whose fetch failed): pasting them again fetches it.
- const edoIds=[...found.keys()].filter(id=>edoMap.has(id));
+ const edoIds=[...found.keys(),...tokens].filter(id=>edoMap.has(id));
  const got=await fetchEdoproFiles(edoIds,edoMap,(n,total)=>{if(n===0&&total>12)toast(`Fetching ${total} pictures and scripts from EDOPro…`,{seconds:Math.min(20,2+total/8)})});
  await storeAllCardImages();changed();rerender();
  const inGame=[...found.values()].filter(w=>w!=='edopro').length;
- toast([added?`Added ${added} card${added===1?'':'s'} from EDOPro.`:'',
+ toast([added?`Added ${added} card${added===1?'':'s'} from EDOPro.`:'',tokensText(tokens,edoMap),
   got.pics||got.scripts?`Fetched ${got.pics} picture${got.pics===1?'':'s'}${got.scripts?` and ${got.scripts} script${got.scripts===1?'':'s'}`:''}.`:'',
   got.failed.length?`${got.failed.length} could not be fetched (the Maker drew those cards; paste them again to retry).`:'',
   inGame?`${inGame} already in the game or this mod${packs.length?`, put in the pack${packs.length===1?'':'s'}`:''}.`:'',
@@ -240,15 +263,17 @@ export async function readDeckFiles(files){
  }
  const data=file('cards/cards.json');data.add??=[];let added=0;
  for(const id of toAdd)if(!have.has(id)){data.add.push(edoproCard(edoMap.get(id)));added++}
+ const tokens=addTokens(data,[...toAdd],edoMap);
  let got={pics:0,scripts:0,failed:[]};
- if(toAdd.size){got=await fetchEdoproFiles([...toAdd],edoMap,(n,total)=>{if(n===0&&total>12)toast(`Fetching ${total} pictures and scripts from EDOPro…`,{seconds:Math.min(20,2+total/8)})});
+ if(toAdd.size){got=await fetchEdoproFiles([...toAdd,...tokens],edoMap,(n,total)=>{if(n===0&&total>12)toast(`Fetching ${total} pictures and scripts from EDOPro…`,{seconds:Math.min(20,2+total/8)})});
   await storeAllCardImages()}
  saveSoon();
- return {decks,added,got,unknown:[...unknown],missing:[...new Set(decks.flatMap(d=>d.missing))]};
+ return {decks,added,tokens,got,unknown:[...unknown],missing:[...new Set(decks.flatMap(d=>d.missing))]};
 }
-export function deckImportText({decks,added,got,unknown,missing},what='deck'){
+export function deckImportText({decks,added,tokens=[],got,unknown,missing},what='deck'){
  return [`Imported ${decks.length} ${what}${decks.length===1?'':'s'}.`,
   added?`Added ${added} card${added===1?'':'s'} from EDOPro${got.pics?` (${got.pics} picture${got.pics===1?'':'s'} fetched${got.scripts?`, ${got.scripts} script${got.scripts===1?'':'s'}`:''})`:''}.`:'',
+  tokensText(tokens),
   got.failed.length?`${got.failed.length} could not be fetched (the Maker drew those cards).`:'',
   unknown.length?`Left out, not in the game or EDOPro: ${unknown.slice(0,5).join(', ')}${unknown.length>5?'…':''}.`:'',
   missing.length?`Not found: ${missing.slice(0,5).join(', ')}${missing.length>5?'…':''}.`:''].filter(Boolean).join(' ');
@@ -486,7 +511,7 @@ export async function importCustomCards(files){
  }
  const text=v=>typeof v==='string'?v:new TextDecoder().decode(v);
  const data=file('cards/cards.json');data.add??=[];
- const gameIds=new Set(game.cards.map(c=>c[0])),moved=new Map(),problems=[];let added=0,replaced=0,pics=0,scripts=0;
+ const gameIds=new Set(game.cards.map(c=>c[0])),moved=new Map(),problems=[],real=[];let added=0,replaced=0,pics=0,scripts=0;
  // A real card (a YGOPRODeck list gives words, no engine numbers) takes EDOPro's: its archetypes ("Elemental HERO"
  // searches found none, Discord Dec 11) and Type bits. The game runs it with its official script.
  const edoMap=await edoproCards().catch(()=>new Map());
@@ -498,8 +523,11 @@ export async function importCustomCards(files){
    // A game card's ID (or none) gets a free ID of this mod's own; its picture and script follow it.
    if(!(c.id>0)||gameIds.has(c.id)){const old=c.id;c.id=nextCardId();if(old>0)moved.set(old,c.id)}
    const i=data.add.findIndex(x=>Number(x.id)===c.id);if(i>=0){data.add[i]=c;replaced++}else{data.add.push(c);added++}
+   if(e)real.push(e.id);
   }
  }
+ // Real cards bring the tokens their effects make; card-studio.js fetchRealPictures gets those tokens' pictures.
+ const tokens=addTokens(data,real,edoMap);
  const ids=new Set(data.add.map(c=>Number(c.id))),target=id=>{id=Number(id);return moved.get(id)??(ids.has(id)?id:null)};
  for(const [name,v] of all){
   const base=name.split('/').pop();let m;
@@ -517,7 +545,7 @@ export async function importCustomCards(files){
  const art=id=>project.assets[`cards/art/${id}.jpg`]||project.assets[`cards/art/${id}.png`];
  await Promise.all([...moved].filter(([old,id])=>isRealCard(old)&&!art(id)).map(([old,id])=>fetchPicture(old,id).then(()=>pics++,()=>{})));
  await storeAllCardImages();saveSoon();
- return {added,replaced,pics,scripts,moved:moved.size,problems,jsonFiles:[...all.keys()].filter(k=>/\.json$/i.test(k)).length};
+ return {added,replaced,tokens,pics,scripts,moved:moved.size,problems,jsonFiles:[...all.keys()].filter(k=>/\.json$/i.test(k)).length};
 }
 async function openImportCustom(rerender,changed){
  const files=await pickFiles('.json,.zip,.jpg,.jpeg,.png,.lua,application/json,application/zip,image/*');if(!files.length)return;
@@ -526,7 +554,7 @@ async function openImportCustom(rerender,changed){
  if(!r.added&&!r.replaced){toast(r.jsonFiles?`No cards found in the JSON${r.problems.length?': '+r.problems.slice(0,3).join('; '):''}.`:'Pick a JSON list of cards (with their pictures and c<ID>.lua scripts, or a ZIP of them).',{level:'error',seconds:10});return}
  toast([`Imported ${r.added} card${r.added===1?'':'s'}${r.replaced?` and updated ${r.replaced}`:''}.`,
   r.pics?`${r.pics} picture${r.pics===1?'':'s'}.`:'No pictures in it: real cards get theirs from EDOPro, the Maker draws the rest.',r.scripts?`${r.scripts} script${r.scripts===1?'':'s'}.`:'',
-  r.moved?`${r.moved} had a game card's ID and got a new one.`:'',
+  tokensText(r.tokens),r.moved?`${r.moved} had a game card's ID and got a new one.`:'',
   r.problems.length?`Left out ${r.problems.length}: ${r.problems.slice(0,3).join('; ')}${r.problems.length>3?'…':''}.`:''].filter(Boolean).join(' '),
   {level:r.problems.length?'warning':'ok',seconds:r.problems.length?12:6});
 }
