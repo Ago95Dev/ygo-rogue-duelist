@@ -148,20 +148,31 @@ export async function openAddCards(rerender,changed){
    list.length?'':el('small',{class:'muted',text:'Nothing found.'}))};
  const ydk=el('input',{type:'file',accept:'.ydk,.txt,text/plain',hidden:true,multiple:true,onchange:async()=>{
   for(const f of ydk.files)text.value=(text.value.trim()?text.value.trim()+'\n':'')+(await f.text()).trim();ydk.value=''}});
- const pack=el('select',{'aria-label':'Pack'},...packChoices().map(([v,t])=>el('option',{value:v,text:t})));
- const rarity=el('select',{'aria-label':'Rarity'},...['Common','Rare','Super Rare','Ultra Rare','Secret Rare'].map(r=>el('option',{value:r,text:r})));
+ // Packs to put the cards in, one row each with its own rarity (user, 2026-12-13: "make it possible to add a card to
+ // multiple packs at once when importing it").
+ const packRows=el('div',{class:'stack pack-rows'}),packList=[];
+ const addPackRow=()=>{
+  const pack=el('select',{'aria-label':'Pack'},...packChoices().map(([v,t])=>el('option',{value:v,text:t})));
+  const rarity=el('select',{'aria-label':'Rarity'},...['Common','Rare','Super Rare','Ultra Rare','Secret Rare'].map(r=>el('option',{value:r,text:r})));
+  const entry={pack,rarity},row=el('div',{class:'row wrap pack-row'},el('label',{text:packList.length?'And in':'Also put them in'}),pack,rarity);
+  if(packList.length)row.append(el('button',{type:'button',class:'icon-button danger',title:'Remove this pack','aria-label':'Remove this pack',onclick:()=>{packList.splice(packList.indexOf(entry),1);row.remove()}},icon('trash')));
+  packList.push(entry);packRows.append(row);
+ };
+ addPackRow();
  const body=el('div',{class:'stack'},
   el('p',{class:'hint',text:'Paste card IDs, names or a .ydk. Cards the game does not have come from EDOPro with their official ID, picture and script (fetched from EDOPro\'s servers). Cards already in the game can go straight into a pack.'}),
   search,hits,text,
   el('div',{class:'row wrap'},el('button',{type:'button',onclick:()=>ydk.click()},icon('open'),el('span',{text:'Open a .ydk or deck list file…'})),ydk),
-  el('div',{class:'row wrap'},el('label',{text:'Also put them in'}),pack,rarity));
+  packRows,el('div',{class:'row wrap'},el('button',{type:'button',onclick:addPackRow},icon('plus'),el('span',{text:'Add another pack'}))));
  const go=await ask({title:'Add cards',icon:'card',text:body,buttons:[{label:'Add the cards',value:true,kind:'primary'},{label:'Cancel',value:null}]});
  if(!go)return;
  const {found,missing}=await resolve(text.value);
  if(!found.size){toast(missing.length?`No cards found: ${missing.slice(0,5).join(', ')}.`:'No cards listed.',{level:'error'});return}
  const data=file('cards/cards.json');data.add??=[];let added=0;
  for(const [id,where] of found)if(where==='edopro'){data.add.push(edoproCard(edoMap.get(id)));added++}
- if(pack.value)putInPack(pack.value,rarity.value,[...found.keys()]);
+ // A pack picked twice takes the rarity of its last row.
+ const packs=[...new Map(packList.filter(x=>x.pack.value).map(x=>[x.pack.value,x.rarity.value]))];
+ for(const [pack,rarity] of packs)putInPack(pack,rarity,[...found.keys()]);
  changed();rerender();
  // Also EDOPro cards added before whose picture was drawn (or whose fetch failed): pasting them again fetches it.
  const edoIds=[...found.keys()].filter(id=>edoMap.has(id));
@@ -171,7 +182,7 @@ export async function openAddCards(rerender,changed){
  toast([added?`Added ${added} card${added===1?'':'s'} from EDOPro.`:'',
   got.pics||got.scripts?`Fetched ${got.pics} picture${got.pics===1?'':'s'}${got.scripts?` and ${got.scripts} script${got.scripts===1?'':'s'}`:''}.`:'',
   got.failed.length?`${got.failed.length} could not be fetched (the Maker drew those cards; paste them again to retry).`:'',
-  inGame?`${inGame} already in the game or this mod${pack.value?', put in the pack':''}.`:'',
+  inGame?`${inGame} already in the game or this mod${packs.length?`, put in the pack${packs.length===1?'':'s'}`:''}.`:'',
   missing.length?`Not found: ${missing.slice(0,5).join(', ')}${missing.length>5?'…':''}.`:''].filter(Boolean).join(' '),
   {level:missing.length||got.failed.length?'warning':'ok',seconds:missing.length||got.failed.length?10:6});
  if(got.failed.length)console.warn('EDOPro fetch failures',got.failed);
