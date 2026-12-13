@@ -27,7 +27,7 @@ assert [name(cid) for cid in main['guaranteed']]==['Barrel Dragon','7 Completed'
 # Metalmorph loadout) and the weakest off-theme cards out. Zoa, Metalmorph, Metalzoa and Rare Metalmorph stay.
 pack=content.PACK_BY_ID['DRAFT-BANDIT-KEITH'];ids=pack['common']+pack['rare']
 for card in ('Zoa','Metalmorph','Metalzoa','Rare Metalmorph','Fiendish Engine Ω','The Wicked Eraser','The Wicked Avatar','Robolady','Super Roboyarou',
-             'Stray Lambs',"Fiend's Sanctuary",'Statue of the Wicked','Cloning','Scapegoat','Call of the Haunted',
+             'Stray Lambs',"Fiend's Sanctuary",'Statue of the Wicked','Cloning','Scapegoat','Waboku','Call of the Haunted',
              'Ring of Destruction','Mystical Space Typhoon','Roulette Barrel','X-Head Cannon'):
  assert g.BY_NAME[card]['id'] in ids,card
 for card in ('Red-Eyes Black Dragon','Red-Eyes Black Metal Dragon','Electromagnetic Bagworm','King of the Swamp','Ground Attacker Bugroth',
