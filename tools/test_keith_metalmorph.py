@@ -17,7 +17,7 @@ assert [name(cid) for cid in pegasus['guaranteed']]==['Relinquished','Black Illu
 # Coating stays in the shop.
 keith=g.new_run(4,random.Random(2),variant=1)
 assert keith['variant_name']=='Fiendish Engine'
-assert [name(cid) for cid in keith['guaranteed']]==['Fiendish Engine Ω','The Wicked Eraser']
+assert [name(cid) for cid in keith['guaranteed']]==['Perfect Machine King','Fiendish Engine Ω','Waboku']  # user, Dec 13
 assert keith['artifacts']==['machine_duplication'],keith['artifacts']
 assert keith['pack_ids']==['DRAFT-BANDIT-KEITH','DRAFT-BANDIT-KEITH','CUSTOM-STONE-AND-STEEL','JP-302']
 main=g.new_run(4,random.Random(2))
