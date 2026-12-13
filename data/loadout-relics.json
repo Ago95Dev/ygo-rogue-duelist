@@ -70,6 +70,6 @@
  "36:1": ["lets_go_gambling", "weighted_coins", "weighted_dice", "dice_jar", "stone", "resupply", "structured_approach", "absolute_random"],
  "37:0": ["magic_mirror", "mage", "light", "deck_spyglass", "eye"],
  "37:1": ["carbon_copy", "booster_shelf", "prospector_lens", "dna_rewrite", "dice_jar"],
- "38:0": ["satchel", "deck_spyglass", "urn", "interest", "bargain", "phoenix_debt", "overkill_bounty", "bounty_list"],
- "38:1": ["deck_thinning", "satchel", "razor", "deck_spyglass", "urn", "phoenix_debt", "overkill_bounty", "bounty_list"]
+ "38:0": ["satchel", "deck_spyglass", "urn", "bargain", "phoenix_debt", "overkill_bounty", "bounty_list"],
+ "38:1": ["deck_thinning", "satchel", "razor", "deck_spyglass", "urn", "interest", "phoenix_debt", "overkill_bounty", "bounty_list"]
 }
