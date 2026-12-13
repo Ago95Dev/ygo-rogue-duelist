@@ -2,6 +2,48 @@
  "_comment": "Shadow Betting update notes (user, 2026-11-29): newest first, one entry per update, the same lines in all 9 languages. The standalone app/site pops the newest entry up once; the full game shows them only under Shadow Betting's bell and adds them to the next release's patch notes as a Shadow Betting section (tools/shadow_betting_notes.py prints it). version: the public Shadow Betting version this entry ships in (1.0, 1.1...; tools/shadow_betting_version.py); tools/publish_shadow_betting.py refuses to publish a version without its entry.",
  "entries": [
   {
+   "version": "1.12",
+   "date": "2026-12-13",
+   "notes": {
+    "en": [
+     "No more endless \"Shuffling decks...\": duels wait until the game is ready, and a real failure shows a Retry button.",
+     "Updated to YGO Rogue Duelist 0.2.61: reworked packs and loadouts for Bandit Keith, Mokuba, Rebecca and more, the new fused relic Grandmaster's Scroll, Nori's relic cutouts and CPU fixes."
+    ],
+    "de": [
+     "Kein endloses „Decks werden gemischt ...“ mehr: Duelle warten, bis das Spiel bereit ist, und ein echter Fehler zeigt eine Schaltfläche zum Wiederholen.",
+     "Aktualisiert auf YGO Rogue Duelist 0.2.61: überarbeitete Packs und Loadouts für Bandit Keith, Mokuba, Rebecca und andere, das neue Fusionsrelikt Schriftrolle des Großmeisters, Noris Relikt-Bilder und CPU-Verbesserungen."
+    ],
+    "es": [
+     "Se acabó el «Barajando mazos...» infinito: los duelos esperan a que el juego esté listo, y un fallo real muestra un botón para reintentar.",
+     "Actualizado a YGO Rogue Duelist 0.2.61: sobres y loadouts renovados para Bandit Keith, Mokuba, Rebecca y más, la nueva reliquia fusionada Pergamino del Gran Maestro, recortes de reliquias de Nori y correcciones de la CPU."
+    ],
+    "fr": [
+     "Fini le « Mélange des decks... » sans fin : les duels attendent que le jeu soit prêt, et une vraie erreur affiche un bouton Réessayer.",
+     "Mis à jour vers YGO Rogue Duelist 0.2.61 : paquets et loadouts revus pour Bandit Keith, Mokuba, Rebecca et d'autres, la nouvelle relique fusionnée Parchemin du Grand Maître, les découpes de reliques de Nori et des corrections du CPU."
+    ],
+    "it": [
+     "Niente più «Mescolo i mazzi...» infinito: i duelli aspettano che il gioco sia pronto, e un vero errore mostra un pulsante Riprova.",
+     "Aggiornato a YGO Rogue Duelist 0.2.61: buste e loadout rivisti per Bandit Keith, Mokuba, Rebecca e altri, la nuova reliquia fusa Pergamena del Gran Maestro, i ritagli delle reliquie di Nori e correzioni della CPU."
+    ],
+    "ja": [
+     "「デッキをシャッフル中...」が終わらない問題を修正：ゲームの準備ができるまでデュエルが待ち、本当にエラーが起きたときは再試行ボタンが表示されます。",
+     "YGO Rogue Duelist 0.2.61 に更新：Bandit Keith、Mokuba、Rebecca などのパックとロードアウトを刷新、新しい融合レリック、Nori によるレリックの切り抜きアート、CPU の修正。"
+    ],
+    "ko": [
+     "\"덱 섞는 중...\"이 끝나지 않던 문제 수정: 게임이 준비될 때까지 듀얼이 기다리고, 실제 오류가 나면 다시 시도 버튼이 나옵니다.",
+     "YGO Rogue Duelist 0.2.61로 업데이트: Bandit Keith, Mokuba, Rebecca 등의 팩과 로드아웃 개편, 새 융합 유물, Nori의 유물 컷아웃 그림, CPU 수정."
+    ],
+    "pt": [
+     "Chega de \"Embaralhando decks...\" sem fim: os duelos esperam o jogo ficar pronto, e uma falha real mostra um botão Tentar de novo.",
+     "Atualizado para YGO Rogue Duelist 0.2.61: pacotes e loadouts renovados para Bandit Keith, Mokuba, Rebecca e outros, a nova relíquia fundida Pergaminho do Grão-Mestre, recortes de relíquias de Nori e correções da CPU."
+    ],
+    "zh": [
+     "不再无限显示“正在洗牌……”：对决会等待游戏准备就绪，真正出错时会显示重试按钮。",
+     "更新至 YGO Rogue Duelist 0.2.61：Bandit Keith、Mokuba、Rebecca 等角色的卡包和套组调整，新的融合遗物，Nori 绘制的遗物抠图，以及 CPU 修正。"
+    ]
+   }
+  },
+  {
    "version": "1.11",
    "date": "2026-12-13",
    "notes": {
