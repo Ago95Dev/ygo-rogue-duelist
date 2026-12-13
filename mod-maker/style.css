@@ -401,3 +401,16 @@ dialog.texts-preview h3{margin:0 0 10px;font-size:16px}dialog.texts-preview p{ma
 .timeline-chip.boss{background:#bcdff6;color:#0b1a2a;font-weight:600}
 .timeline-chip.timeline-event,.timeline-chip.timeline-menu{background:transparent;border:1px dashed #bcdff688;color:#bcdff6}
 .timeline-chip.timeline-choose,.timeline-chip.timeline-shop,.timeline-chip.timeline-packs{background:transparent;border:1px solid #bcdff655;color:#d8ecfa}
+/* "New folder" beside the card search, folders cards are dragged onto (folders.js), and the right-click card window
+   (card-peek.js), Dec 13. */
+.card-list-head .new-folder{margin-left:4px;padding:2px 8px;font-size:12px;white-space:nowrap}.card-list-head .new-folder .icon{width:15px;height:15px}
+.card-row[draggable=true]{cursor:grab}.card-row.dragging{opacity:.45}
+details.folder>summary.drop-here,.card-list-head.drop-here{background:#bcdff622;outline:1px dashed #bcdff6;border-radius:6px}
+details.folder:not(:has(.folder-rows>[data-find]))>summary{opacity:.75;font-style:italic}
+.card-peek{position:fixed;z-index:200;display:flex;gap:12px;width:min(460px,calc(100vw - 16px));max-height:min(380px,calc(100vh - 16px));padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px #000b;outline:none}
+.card-peek .peek-art{width:132px;height:192px;object-fit:cover;border-radius:6px;flex:none}
+.card-peek .peek-body{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.card-peek .peek-name{font-size:16px;color:var(--text)}.card-peek .peek-stats{color:var(--accent)}
+.card-peek .peek-text{margin:6px 0 0;white-space:pre-line;font-size:13px;line-height:1.45;overflow:auto;flex:1;min-height:0}
+.card-peek .peek-from{margin-top:4px;font-size:11px}
+[data-card-id]{-webkit-touch-callout:none}

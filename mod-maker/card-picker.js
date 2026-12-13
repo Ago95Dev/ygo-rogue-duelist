@@ -8,6 +8,7 @@ import {icon,cardIcon} from './icons.js';
 import {assetURL} from './assets.js';
 import {game} from './schemas.js';
 import {gameURL} from './test-in-game.js';
+import {peekable} from './card-peek.js';
 
 const PAGE=48;
 const TYPES=[[0,'All types'],[1,'Monsters'],[2,'Spells'],[4,'Traps']];
@@ -35,7 +36,8 @@ function tile(card,{onclick,title,badge,extra,lazy}){
  const pic=el('img',{alt:'',draggable:'false',decoding:'async'});pic.dataset.src=pictureOf(card.id);lazy.watch(pic);
  const face=el('button',{type:'button',class:'cp-face',title,onclick},pic,el('span',{class:'cp-fallback'},cardIcon(card),el('span',{text:card.name})));
  pic.onerror=()=>face.classList.add('no-pic');
- return el('article',{class:'cp-card'+(card.mod?' cp-mod':'')},face,badge?el('b',{class:'cp-badge',text:badge}):null,extra||null);
+ // Right-click reads the card (card-peek.js).
+ return peekable(el('article',{class:'cp-card'+(card.mod?' cp-mod':'')},face,badge?el('b',{class:'cp-badge',text:badge}):null,extra||null),card.id);
 }
 
 // A list with one more copy of a card: next to its other copies, so the card keeps its place in the deck file and its

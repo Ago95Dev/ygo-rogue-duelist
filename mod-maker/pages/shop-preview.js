@@ -9,6 +9,7 @@ import {icon} from '../icons.js';
 import {assetURL} from '../assets.js';
 import {game} from '../schemas.js';
 import {gameURL} from '../test-in-game.js';
+import {peekable} from '../card-peek.js';
 
 const fromGame=path=>{try{return new URL(path,gameURL()).href}catch{return ''}};
 const CARDS=[46986414,89631139,40640057,91152256,70781052,15025844,6368038,74677422,76812113,38033121];
@@ -60,7 +61,7 @@ function view(shop,rerender,changed,draw){
   return el('div',{class:'sp-part'+(off?' sp-off':'')+(cls?' '+cls:'')},node,eye);
  };
  const badge=n=>el('span',{class:'sp-price'},el('i'),String(n));
- const card=(id,n)=>el('div',{class:'sp-card'},el('img',{src:fromGame(`assets/cards/${id}.jpg`),alt:'',decoding:'async'}),badge(price(n,'single')));
+ const card=(id,n)=>peekable(el('div',{class:'sp-card'},el('img',{src:fromGame(`assets/cards/${id}.jpg`),alt:'',decoding:'async'}),badge(price(n,'single'))),id);
  const shelf=ids=>el('div',{class:'sp-shelf'},...ids.map((id,i)=>card(id,i===2?25:15)));
  const packs=n=>el('div',{class:'sp-packs'},...game.packs.filter(p=>!p.draft_only).slice(0,n).map(p=>el('div',{class:'sp-pack'},
   el('img',{src:fromGame(`assets/packs/${p.id}.jpg`),alt:'',decoding:'async'}),badge(price(35,'pack')))));

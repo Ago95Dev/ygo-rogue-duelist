@@ -11,7 +11,8 @@ import {gameURL} from './test-in-game.js';
 import {tokenText} from './tokens.js';
 import {cpuSection} from './cpu-hints-editor.js';
 import {chainAskBox} from './chain-ask.js';
-import {groupRows,folderOf,folderField,syncFolders} from './folders.js';
+import {groupRows,folderOf,folderField,syncFolders,dropOnto} from './folders.js';
+import {peekable} from './card-peek.js';
 import {allArchetypes} from './archetypes.js';
 import {edoproButtons,fetchCardPicture,isRealCard,edoproPictureURL,pictureURLs,smallPicture,officialScript,editableBlockScript} from './edopro.js';
 
@@ -247,18 +248,41 @@ export function addCard(rerender,from=null,folder=''){
  requestAnimationFrame(()=>document.querySelector('.studio-form input')?.focus());
 }
 
+// "New folder" (user, Dec 13: "add a \"New Folder\" button to the top of the card editor"): a named folder, empty until
+// cards are dragged onto it or given it in their Folder field.
+async function newFolder(data,rerender){
+ const taken=new Set([...(data.add||[]).map(folderOf),...(data._folders||[])].filter(Boolean).map(n=>n.toLowerCase()));
+ let n=1;while(taken.has(`new folder${n>1?' '+n:''}`))n++;
+ const input=el('input',{type:'text',value:`New folder${n>1?' '+n:''}`,maxlength:60,'aria-label':'Folder name'});
+ requestAnimationFrame(()=>{input.focus();input.select()});
+ input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();input.closest('.modal')?.querySelector('.modal-buttons .primary')?.click()}};
+ const go=await ask({title:'New folder',icon:'folder',text:el('div',{class:'stack'},input,el('small',{class:'hint',text:'Drag cards onto the folder in the list, or pick it in a card\'s Folder field.'})),
+  buttons:[{label:'Make the folder',value:true,kind:'primary'},{label:'Cancel',value:null}]});
+ const name=input.value.trim().slice(0,60);if(!go||!name)return;
+ if(taken.has(name.toLowerCase())){toast(`There is already a folder named ${name}.`,{level:'error'});return}
+ data._folders=[...(data._folders||[]),name];changed();rerender();
+}
+
 let listScroll=0;
 function cardList(data,rerender){
  const adds=data.add||[],changes=Object.entries(data.change||{});
  const search=el('input',{type:'search',placeholder:'Find a card…','aria-label':'Find a card'});search.value=query.text;
  const items=[];
  const row=(title,sub,art,sel,isOn,card)=>{const b=el('button',{type:'button',class:'card-row'+(isOn?' active':''),onclick:()=>{selected=sel;rerender()}},
-  el('span',{class:'card-row-icon'+(art?' has-art':'')},art?el('img',{class:'card-row-art',src:art,alt:''}):null,cardIcon(card)),el('span',{class:'card-row-text'},el('strong',{text:title}),el('small',{text:sub})));b.dataset.find=(title+' '+sub).toLowerCase();items.push(b);return b};
+  el('span',{class:'card-row-icon'+(art?' has-art':'')},art?el('img',{class:'card-row-art',src:art,alt:'',draggable:'false'}):null,cardIcon(card)),el('span',{class:'card-row-text'},el('strong',{text:title}),el('small',{text:sub})));b.dataset.find=(title+' '+sub).toLowerCase();items.push(b);return peekable(b,sel.kind==='add'?card?.id:sel.id)};
+ // Folders made with "New folder" that hold no card yet (cards/cards.json "_folders": the Maker's own list; the game
+ // ignores it). A card goes in one by its Folder field or by dragging its row onto the folder.
+ const emptyFolders=(data._folders||[]).filter(n=>typeof n==='string'&&n.trim());
+ const moveTo=(card,name)=>{if(name)card.folder=name;else delete card.folder;changed();rerender()};
  const list=el('div',{class:'card-list'},
-  el('div',{class:'card-list-head'},icon('card'),el('strong',{text:'New cards'}),el('span',{class:'count',text:String(adds.length||'')})),
+  dropOnto(el('div',{class:'card-list-head',title:'Drop a card here to take it out of its folder'},icon('card'),el('strong',{text:'New cards'}),el('span',{class:'count',text:String(adds.length||'')}),
+   el('button',{type:'button',class:'new-folder',title:'Make a folder for new cards',onclick:()=>newFolder(data,rerender)},icon('folder'),el('span',{text:'New folder'}))),'cards','',moveTo),
   // Folders (folders.js): new cards grouped by their "folder".
   ...groupRows(adds.map((c,i)=>[c,row(c.name||'New card',`${c.id||'no ID'} · ${c.type||''}`,cardArtURL(c.id),{kind:'add',index:i},selected?.kind==='add'&&selected.index===i,c)]),
-   {scope:'cards',addLabel:'New card here',onRename:(old,name)=>{for(const c of adds)if(folderOf(c)===old)c.folder=name;changed();rerender()},onAdd:name=>addCard(rerender,null,name)}),
+   {scope:'cards',addLabel:'New card here',extra:emptyFolders,onMove:moveTo,
+    onRename:(old,name)=>{for(const c of adds)if(folderOf(c)===old)c.folder=name;if(data._folders)data._folders=[...new Set(data._folders.map(n=>n===old?name:n))];changed();rerender()},
+    onDelete:name=>{data._folders=(data._folders||[]).filter(n=>n!==name);if(!data._folders.length)delete data._folders;changed();rerender()},
+    onAdd:name=>addCard(rerender,null,name)}),
   el('button',{type:'button',class:'add',onclick:()=>addCard(rerender)},icon('plus'),el('span',{text:'New card'})),
   edoproButtons(rerender,()=>changed()),
   el('div',{class:'card-list-head'},icon('rule'),el('strong',{text:'Changed game cards'}),el('span',{class:'count',text:String(changes.length||'')})),
@@ -267,7 +291,7 @@ function cardList(data,rerender){
  const change=()=>{const id=cardId(pick.value);if(!id||!gameCard(id)){toast('Pick one of the game\'s cards from the list.',{level:'error'});return}(data.change??={})[id]??={};selected={kind:'change',id:String(id)};changed();rerender()};
  pick.onkeydown=e=>{if(e.key==='Enter')change()};
  list.append(el('div',{class:'row'},pick,el('button',{type:'button',title:'Change this game card',onclick:change},icon('plus'))));
- search.oninput=()=>{query.text=search.value;const t=search.value.trim().toLowerCase();for(const r of items)r.hidden=!!t&&!r.dataset.find.includes(t);syncFolders(list)};queueMicrotask(()=>search.oninput());
+ search.oninput=()=>{query.text=search.value;const t=search.value.trim().toLowerCase();for(const r of items)r.hidden=!!t&&!r.dataset.find.includes(t);syncFolders(list,!!t)};queueMicrotask(()=>search.oninput());
  // The list scrolls on its own and every change draws the page again: keep its place (Discord Dec 12, Dragunfire: "any
  // modifications puts the list back at the top and i need to scroll down everytime").
  const aside=el('aside',{class:'studio-list'},search,list);
@@ -613,7 +637,7 @@ function editNew(card,rerender){
     // Where the removed card is still used (packs, decks, materials...): the check before export names each one.
     const uses=card.id?cardUses(card.id):0;
     toast(`Removed ${card.name||'the card'}.`+(uses?` It is still used in ${uses} place${uses>1?'s':''} (packs, decks, materials...); Test & export lists them.`:''),{action:{label:'Undo',icon:'undo',run:()=>{data.add.splice(i,0,card);selected={kind:'add',index:i};changed();rerender()}}})}},icon('trash'),el('span',{text:'Remove'}))),
-  form([folderField(()=>cards().add||[],{hint:'Groups it in the card list. Type a new name to make a folder.'})],card,rerender),
+  form([folderField(()=>[...(cards().add||[]),...(cards()._folders||[]).map(folder=>({folder}))],{hint:'Groups it in the card list. Type a new name to make a folder.'})],card,rerender),
   form(fields.basics,card,rerender),
   summonBox(card,rerender),
   effectBox(card,rerender),

@@ -8,6 +8,7 @@ import {setupBlocks,openBlockEditor,relicText} from './blocks-editor.js';
 import {testInGame,testState,onTestChange,gameURL,setGameURL} from './test-in-game.js';
 import {renderCards,addCard,setCardChanged,selectCard,cardArtURL,effectText,cardText,cardCanvas,storeAllCardImages,fetchRealPictures,fetchRealPicturesSoon} from './card-studio.js';
 import {icon} from './icons.js';
+import {installCardPeek,peekable} from './card-peek.js';
 import {ask,toast} from './ui.js';
 import {assetURL,addAsset,removeAsset,forgetURLs,isImage,isAudio,FOLDERS,squareImage} from './assets.js';
 import {renderDeckBuilder} from './deck-builder.js';
@@ -182,7 +183,7 @@ function renderHome(){
    el('button',{type:'button',onclick:()=>test()},icon('play'),el('span',{text:'Test in game'})),
    el('button',{type:'button',class:'primary',onclick:download},icon('export'),el('span',{text:'Export ZIP'}))));
  if(cards.length)main.append(el('section',{class:'shelf'},el('div',{class:'shelf-head'},icon('card'),el('strong',{text:'Your cards'})),
-  el('div',{class:'shelf-cards'},...cards.slice(0,8).map((c,i)=>el('button',{type:'button',class:'shelf-card',title:c.name||'',onclick:()=>{selectCard({kind:'add',index:i});go('cards')}},project.assets[`cards/art/${c.id}.jpg`]?el('img',{class:'card-canvas',src:assetURL(`cards/art/${c.id}.jpg`),alt:c.name||''}):cardCanvas(c,{text:c.desc||cardText(c)}))))));
+  el('div',{class:'shelf-cards'},...cards.slice(0,8).map((c,i)=>peekable(el('button',{type:'button',class:'shelf-card',title:c.name||'',onclick:()=>{selectCard({kind:'add',index:i});go('cards')}},project.assets[`cards/art/${c.id}.jpg`]?el('img',{class:'card-canvas',src:assetURL(`cards/art/${c.id}.jpg`),alt:c.name||''}):cardCanvas(c,{text:c.desc||cardText(c)})),c.id)))));
  // Parts the mod has get a tile; empty ones become one "Add more" row of buttons below (UX pass, Dec 10: most tiles
  // said "Nothing yet" and pushed the real ones apart).
  const empty=[];
@@ -313,7 +314,7 @@ function renderTexts(rerender){
   const cur=data.cards?.[id]||[],set=(i,v)=>{const c=data.cards??={},row=[...(c[id]||['',''])];row[i]=v;if(row.every(x=>!x))delete c[id];else c[id]=row;changed()};
   const n=el('input',{type:'text',value:cur[0]||'',placeholder:name||'','aria-label':`${name} name in ${lang}`}),t=el('textarea',{rows:2,placeholder:text||'','aria-label':`${name} text in ${lang}`});t.value=cur[1]||'';
   n.oninput=()=>set(0,n.value);t.oninput=()=>set(1,t.value);
-  box.append(el('div',{class:'tr-card'},el('img',{class:'thumb',src:cardArtURL(id)||'',alt:''}),el('div',{class:'grow'},el('small',{class:'muted',text:`${name||'Card'} · ${id}`}),n,t)));
+  box.append(el('div',{class:'tr-card'},peekable(el('img',{class:'thumb',src:cardArtURL(id)||'',alt:''}),id),el('div',{class:'grow'},el('small',{class:'muted',text:`${name||'Card'} · ${id}`}),n,t)));
  }
  main.append(box);
 }
@@ -422,6 +423,8 @@ async function loadExample(id,name){
 document.querySelector('#import-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  const v=await ask({title:`Open ${f.name}?`,icon:'open',text:'It replaces the mod you are making. Export that one first to keep a copy.',buttons:[{label:'Open it',value:true,kind:'primary'},{label:'Cancel',value:null}]});if(!v)return;
  try{await importZip(f);const moved=migrateStartingPacks();await storeAllCardImages();fetchRealPicturesSoon(render);if(moved)toast(`${moved} duelist starting pack${moved===1?'':'s'} moved from the Packs page to Playable duelists, where starting packs are now edited.`,{seconds:8});forgetURLs();selectCard(null);changed();go('home');toast(renumbered.length?`Opened ${f.name}. Card IDs moved to 201,000,000 and up: ${renumbered.map(([a,b])=>a+' → '+b).join(', ')}. Export it again for the game.`:`Opened ${f.name}.`,{level:'ok',seconds:renumbered.length?12:3.5})}catch(error){toast(error.message,{level:'error'})}};
+// Right-click any card to read it (card-peek.js).
+installCardPeek();
 addEventListener('keydown',e=>{
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save();toast('Saved on this device.',{level:'ok'})}
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.querySelector('#nav-search')?.focus()}

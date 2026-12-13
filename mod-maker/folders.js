@@ -13,8 +13,16 @@ export const folderNames=items=>[...new Set(items.map(folderOf).filter(Boolean))
 
 // Rows grouped by folder: the rows with no folder first, then one folder head per name. rows: [[item, element]].
 // scope keeps open/shut per list; onRename(old, name) renames a folder; onAdd(name) adds an item into it.
-export function groupRows(rows,{scope,onRename,onAdd,addLabel='Add here'}){
- const names=folderNames(rows.map(r=>r[0]));
+// extra: folder names with no item yet (the Cards page's "New folder" button, user Dec 13), shown empty; onDelete(name)
+// removes such an empty folder. onMove(item, name): rows can be dragged onto a folder head to go in it (see dropOnto for
+// a target that takes them out of their folder).
+export function groupRows(rows,{scope,onRename,onAdd,addLabel='Add here',extra=[],onDelete,onMove}){
+ const names=[...new Set([...folderNames(rows.map(r=>r[0])),...extra.map(n=>String(n||'').trim()).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
+ if(onMove)for(const [item,row] of rows){
+  row.draggable=true;
+  row.addEventListener('dragstart',e=>{dragging={scope,item};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',folderOf(item)||'-');row.classList.add('dragging')});
+  row.addEventListener('dragend',()=>{dragging=null;row.classList.remove('dragging')});
+ }
  if(!names.length)return rows.map(r=>r[1]);
  const loose=rows.filter(r=>!folderOf(r[0])).map(r=>r[1]);
  return [...loose,...names.map(name=>{
@@ -28,13 +36,26 @@ export function groupRows(rows,{scope,onRename,onAdd,addLabel='Add here'}){
    input.onkeydown=k=>{if(k.key==='Enter'){k.preventDefault();done()}if(k.key==='Escape')title.replaceChildren(text)};input.onblur=done;
    input.onclick=k=>k.preventDefault();title.replaceChildren(input);input.focus();input.select()}});
   const text=el('span',{text:name}),title=el('span',{class:'folder-name'},text);
-  box.append(el('summary',{},icon('folder'),title,el('span',{class:'count',text:String(inside.length)}),rename),
+  const remove=!inside.length&&onDelete?el('button',{type:'button',class:'icon-button danger',title:'Delete this empty folder','aria-label':'Delete this empty folder',onclick:e=>{e.preventDefault();e.stopPropagation();onDelete(name)}},icon('trash')):null;
+  const head=el('summary',{},icon('folder'),title,el('span',{class:'count',text:String(inside.length)}),rename,remove);
+  if(onMove)dropOnto(head,scope,name,onMove);
+  box.append(head,
    el('div',{class:'folder-rows'},...inside,onAdd?el('button',{type:'button',class:'add folder-add',onclick:()=>onAdd(name)},icon('plus'),el('span',{text:addLabel})):null));
   return box;
  })];
 }
-// Hides folder heads whose rows a search hid all of.
-export function syncFolders(root){for(const f of root.querySelectorAll('details.folder'))f.hidden=![...f.querySelectorAll('.folder-rows>[data-find]')].some(r=>!r.hidden)}
+// The row being dragged (groupRows onMove): {scope, item}.
+let dragging=null;
+// Lets rows of this scope be dropped on target, which puts them in folder `name` ('' takes them out of their folder).
+export function dropOnto(target,scope,name,onMove){
+ const mine=()=>dragging?.scope===scope&&folderOf(dragging.item)!==name;
+ target.addEventListener('dragover',e=>{if(!mine())return;e.preventDefault();e.dataTransfer.dropEffect='move';target.classList.add('drop-here')});
+ target.addEventListener('dragleave',()=>target.classList.remove('drop-here'));
+ target.addEventListener('drop',e=>{target.classList.remove('drop-here');if(!mine())return;e.preventDefault();const {item}=dragging;dragging=null;onMove(item,name)});
+ return target;
+}
+// Hides folder heads whose rows a search hid all of (an empty folder stays when nothing is searched).
+export function syncFolders(root,searching=true){for(const f of root.querySelectorAll('details.folder')){const rows=[...f.querySelectorAll('.folder-rows>[data-find]')];f.hidden=rows.length?!rows.some(r=>!r.hidden):searching}}
 
 // The "Folder" field: type a name (a new one makes the folder) or pick one of the list's folders.
 export function folderField(siblings,{label='Folder',hint='Groups it in the list. Type a new name to make a folder.'}={}){
