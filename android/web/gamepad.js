@@ -58,7 +58,7 @@ if(typeof HTMLDialogElement!=='undefined')for(const name of ['showModal','show']
 function layer(){let top=null,best=-1;for(const d of document.querySelectorAll('dialog[open]')){const n=opened.get(d)||0;if(n>=best){best=n;top=d}}return top}
 const inLayer=el=>{const top=layer();return top?top.contains(el):!el.closest('dialog')};
 // A held control (the duel's "Press to start" coin/dice overlay) is the only target until it goes away.
-function candidates(held=null){
+export function candidates(held=null){
  if(held)return visible(held)?[held]:[];
  const top=layer(),scope=top||document.body;
  let found;try{found=scope.querySelectorAll(TARGETS+','+LABELS)}catch{found=scope.querySelectorAll(TARGETS)}
@@ -128,7 +128,9 @@ export function installGamepad({screen=()=>'',phaseButton=()=>null,options=()=>f
  const rest=new Map();
  // hold(): a control that covers the page and takes every input until it goes away; an open dialog over it wins.
  // A coin toss waiting for its tap had the selection on the hand card under it, so A never started it (2026-12-07).
- const held=()=>{const el=hold(),top=layer();return el?.isConnected&&(!top||top.contains(el))?el:null};
+ // [data-pad-hold] marks such a control outside mobile.js: the relic fusion reveal (relic-fusion-fx.js), whose "Tap to
+ // continue" A could not press (GitHub #10, 2026-12-14).
+ const held=()=>{const el=hold()||document.querySelector('[data-pad-hold]'),top=layer();return el?.isConnected&&(!top||top.contains(el))?el:null};
  const inScope=el=>{const h=held();return h?h===el||h.contains(el):inLayer(el)};
  const pads=()=>[...navigator.getGamepads()].filter(p=>p?.connected);
  function ensureCursor(){
