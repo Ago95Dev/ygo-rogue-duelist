@@ -85,7 +85,8 @@ end
   under the script (Effect names). A card with several effects needs one per effect, or every Activate button and the
   window that asks which effect to use can only say "Activate effect".
 - **Archetypes:** `c:IsSetCard(code)`. EDOPro's codes are the `!setname` lines of its `strings.conf`; the codes of
-  a mod's own archetypes are listed in the README of the Mod Maker's "Export the cards for EDOPro".
+  a mod's own archetypes are listed in the README of the Mod Maker's "Export the cards for EDOPro". A script that
+  checks a mod's own archetype should use a code the mod gives it (see **An archetype's set code** under Cards).
 - **Duel rules that belong to no card** (`relics/<key>.lua`, `curses/<key>.lua`, `code/lua/*.lua`) use
   `Effect.GlobalEffect()` and `Duel.RegisterEffect(e, player)`; the player is 0 and the opponent 1.
 - **Testing:** "Test in a duel…" on the card in the Mod Maker plays it at once. "Test in game" sends script errors
@@ -157,8 +158,8 @@ range, target function, condition), so nothing else needs writing. Effects made 
 `Effect.CreateEffect(c)` and `e:Clone()` all count, also those a relic puts on a monster later (`tc:RegisterEffect(x)`
 when it is Summoned); several relics each get their own icon. Curses from mods (`curses/<key>.lua`, blocks) show under
 the curse's icon the same way. `EFFECT_SET_ATTACK` and the other "becomes" effects are not listed. A relic whose "Crew
-Member" monsters gain 400 ATK (`0x1c01` stands for the archetype's set code; a mod archetype's code is in the README of
-the Mod Maker's "Export the cards for EDOPro"):
+Member" monsters gain 400 ATK (`0xa42` is the set code the mod gives "Crew Member", see **An archetype's set code**
+under Cards; a made code is in the README of the Mod Maker's "Export the cards for EDOPro"):
 
 ```lua
 -- "Crew Member" monsters you control gain 400 ATK. The window of each shows this relic's icon with +400 ATK.
@@ -166,13 +167,14 @@ local e=Effect.GlobalEffect()
 e:SetType(EFFECT_TYPE_FIELD)
 e:SetCode(EFFECT_UPDATE_ATTACK)
 e:SetTargetRange(LOCATION_MZONE,0)
-e:SetTarget(function(e,c) return c:IsSetCard(0x1c01) end)
+e:SetTarget(function(e,c) return c:IsSetCard(0xa42) end)
 e:SetValue(400)
 Duel.RegisterEffect(e,0)
 ```
 
 The block `{"when": {"k": "always"}, "do": [{"k": "boost_atk", "monster": "set:Crew Member", "n": 400}]}` does the
-same with no code. The game's effect kind `archetype_atk` is something else: 400 ATK for each face-up monster of the
+same with no code (in the Mod Maker: "Build the effect from blocks…" on the relic, "always", then the ATK block with the
+archetype picked by name), and shows in the window the same way. The game's effect kind `archetype_atk` is something else: 400 ATK for each face-up monster of the
 archetype on the field (Ojama Gang, the archetype relics), so 3 of them gain 1,200 each.
 
 Once per duel, during your Standby Phase, choose a card from your Deck:

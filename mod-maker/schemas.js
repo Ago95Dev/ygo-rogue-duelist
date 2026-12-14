@@ -1,6 +1,6 @@
 // What each mod file holds, as forms (form.js), and how the pages are grouped. The names and rules follow
 // docs/modding/MODDING.md in the game. Pictures, sounds and code sit on the thing they belong to.
-import {project,followKey,renameDeck,deckUsers} from './store.js';
+import {project,followKey,renameDeck,deckUsers,saveSoon} from './store.js';
 import {el} from './form.js';
 import {peekable} from './card-peek.js';
 import {folderField} from './folders.js';
@@ -12,7 +12,7 @@ import {SHOP_PAGE,setShopChange} from './pages/shop.js';
 import {icon} from './icons.js';
 import {relicChips,duelistOptions,loadoutOptions,namePicker,relicList,relicOptions,relicKind} from './pickers.js';
 import {ask,toast as say} from './ui.js';
-import {allArchetypes,archetypeCode,cardArchetypes,knownArchetype} from './archetypes.js';
+import {allArchetypes,archetypeCode,cardArchetypes,knownArchetype,ownArchetypes,parseArchetypeCode,archetypeCodeProblem} from './archetypes.js';
 import {weightsSections,setWeightsChange,categoryOptions} from './weights-editor.js';
 import {cosmeticEditors,COSMETIC_PAGES} from './pages/cosmetics.js';
 import {RANDOMIZER_PAGES,setRandomizerChange} from './randomizer-editor.js';
@@ -102,16 +102,42 @@ function archetypeNote(c){
  return [named.length?`By its name, also in ${q(named)}.`:'',dropped.length?`Left out (4 at most): ${q(dropped)}.`:''].filter(Boolean).join(' ');
 }
 // "New archetype…": a name EDOPro does not have becomes the mod's own archetype, saved by name. Every card of the mod
-// whose name holds it joins it, and relics and card effects can name it.
+// whose name holds it joins it, and relics and card effects can name it. Its set code is made from its name unless the
+// box below gives one (user, Dec 14: made codes "could become an issue with multiple mods loaded"): saved in
+// cards/cards.json "archetypes" as {name, code}. The same dialog with an archetype the mod already has changes its code.
 async function newArchetype(){
  const input=el('input',{type:'text',placeholder:'Shadow Knight','aria-label':'Archetype name',spellcheck:'false'});
+ const codeInput=el('input',{type:'text',placeholder:'0xa42','aria-label':'Set code (optional)',spellcheck:'false'});
+ const made=el('p',{class:'hint'});
+ const own=()=>ownArchetypes().find(([,n])=>n.toLowerCase()===input.value.trim().replace(/^"|"$/g,'').toLowerCase());
+ const describe=()=>{const name=input.value.trim().replace(/^"|"$/g,'');made.textContent=!name?'':knownArchetype(name)?`EDOPro's archetype, set code 0x${archetypeCode(name).toString(16)}.`:own()?`This mod's archetype, set code 0x${own()[0].toString(16)} now.`:`Made from its name: 0x${archetypeCode(name).toString(16)}.`};
+ input.oninput=describe;
  queueMicrotask(()=>input.focus());
- input.onkeydown=e=>{if(e.key==='Enter')input.closest('.modal')?.querySelector('.primary')?.click()};
- const ok=await ask({title:'New archetype',text:['Its name, as cards write it in quotes: cards whose name holds it are in it (Shadow Knight: "Shadow Knight Captain").',input],
+ for(const box of [input,codeInput])box.onkeydown=e=>{if(e.key==='Enter')box.closest('.modal')?.querySelector('.primary')?.click()};
+ const ok=await ask({title:'New archetype',text:['Its name, as cards write it in quotes: cards whose name holds it are in it (Shadow Knight: "Shadow Knight Captain").',input,
+  'Set code (optional): leave it empty and the game makes one from the name, the same in every mod. Give your own (0xa00 to 0xfff is free of EDOPro\'s) when your Lua scripts use it, or when the Mod Manager says two archetypes share one.',codeInput,made],
   buttons:[{label:'Cancel',value:false},{label:'Make it',value:true,kind:'primary'}]});
  const name=input.value.trim().replace(/^"|"$/g,'');if(!ok||!name)return null;
- if(knownArchetype(name))return archetypeCode(name);   // EDOPro has it already: that one
- return name;
+ if(knownArchetype(name)){if(codeInput.value.trim())say(`"${name}" is an EDOPro archetype: its set code stays 0x${archetypeCode(name).toString(16)}.`);return archetypeCode(name)}   // EDOPro has it already: that one
+ if(codeInput.value.trim()){
+  const code=parseArchetypeCode(codeInput.value),why=code===null?'is not a set code from 0x1 to 0xffff':archetypeCodeProblem(code);
+  if(why){say(`"${codeInput.value.trim()}" ${why}: the archetype was not made.`);return null}
+  const other=ownArchetypes().find(([c,n])=>c===code&&n.toLowerCase()!==name.toLowerCase());
+  if(other)say(`"${other[1]}" has the set code 0x${code.toString(16)} too: the duel would count them as one archetype.`);
+  const cards=project.files['cards/cards.json']??={},list=Array.isArray(cards.archetypes)?cards.archetypes:(cards.archetypes=[]);
+  const at=list.findIndex(x=>String(typeof x==='string'?x:x?.name??'').trim().toLowerCase()===name.toLowerCase());
+  const before=own()?.[0];
+  const entry={name,code:`0x${code.toString(16)}`};if(at>=0)list[at]=entry;else list.push(entry);
+  // Card effect blocks save an archetype as its set code ("setcode"): move this mod's to the new one. Relic blocks
+  // ("set:<name>") and Fusion materials keep the name, so they follow by themselves; Lua scripts are the writer's.
+  if(before!==undefined&&before!==code){
+   let moved=0;const walk=v=>{if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object')for(const k of Object.keys(v)){if(k==='setcode'&&Number(v[k])===before){v[k]=code;moved++}else walk(v[k])}};
+   for(const [path,value] of Object.entries(project.files))if(path.endsWith('.json'))walk(value);
+   say(`"${name}" is 0x${code.toString(16)} now${moved?`; ${moved} card effect setting${moved>1?'s':''} moved with it`:''}. Lua scripts that check 0x${before.toString(16)} need 0x${code.toString(16)}.`);
+  }
+  saveSoon();
+ }
+ return own()?.[1]??name;
 }
 // After a rename followed into other settings, say so once.
 const followed=n=>{if(n)say(`Also changed it in ${n} other place${n>1?'s':''}.`)};

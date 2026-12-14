@@ -36,7 +36,8 @@ export function typeBits(card){
 // tools/archetype_names.py: the EDOPro names real cards follow, like "Red-Eyes" or "Harpie"), every one it lists in
 // "archetypes" (set codes or names; "archetypes_by_name": false keeps it to those) and the mods' own archetypes:
 // cards/cards.json "archetypes" names, and names in a card's list that EDOPro does not have. A new name gets a set code
-// of its own (archetypeCode), the same in every mod, so relics, card effects and Lua scripts can name it.
+// of its own (archetypeCode), the same in every mod, so relics, card effects and Lua scripts can name it; a mod may give
+// the code itself instead (modArchetypes).
 const isWord=ch=>!!ch&&/[\p{L}\p{N}]/u.test(ch);
 // The name as whole words: "Red-Eyes" is in "Red-Eyes Black Dragon", "Harpie" in "Harpie's Brother", "Cat" not in
 // "Catapult Turtle" (tools/archetype_names.py name_has, the same rule).
@@ -56,15 +57,55 @@ export function archetypeCode(name){
  return code;
 }
 const isCode=a=>typeof a==='number'||/^\s*(0x[\da-f]+|\d+)\s*$/i.test(String(a));
-// The mods' own archetypes, [[set code, name]]: a card joins them by its name too.
-export function modArchetypes(mods){
- const out=new Map(),add=name=>{const n=String(name??'').trim();if(n&&!out.has(n.toLowerCase()))out.set(n.toLowerCase(),[archetypeCode(n),n])};
- for(const mod of mods){
-  const file=readJSON(mod.files,'cards/cards.json');if(!file)continue;
-  for(const name of Array.isArray(file.archetypes)?file.archetypes:[])add(name);
-  for(const card of file.add||[])for(const a of Array.isArray(card?.archetypes)?card.archetypes:[])if(!isCode(a)&&!ARCHETYPE_CODES.has(String(a).trim().toLowerCase()))add(a);
+// A set code a mod gives an archetype of its own (user, Dec 14: name-made codes "could become an issue with multiple mods
+// loaded"): cards/cards.json "archetypes": [{"name": "Crew Member", "code": "0xa42"}], a number or "0x..." from 1 to 0xffff.
+// It may not be an EDOPro archetype's code, nor a bare EDOPro base (0x3b is "Red-Eyes"); 0x103b, a new sub-archetype of
+// "Red-Eyes", is fine. A plain name keeps its name-made code (archetypeCode).
+export function parseArchetypeCode(value){
+ const text=String(value??'').trim(),n=typeof value==='number'?value:/^0x[\da-f]+$/i.test(text)?parseInt(text,16):/^\d+$/.test(text)?Number(text):NaN;
+ return Number.isInteger(n)&&n>0&&n<=0xffff?n:null;
+}
+const EDOPRO_NAMES=new Map(ARCHETYPES.map(([code,name])=>[code,name]));
+export function archetypeCodeProblem(code){
+ if(EDOPRO_NAMES.has(code))return `is EDOPro's "${EDOPRO_NAMES.get(code)}"`;
+ if(!(code&0xf000)&&EDOPRO_BASES.has(code))return `is an EDOPro archetype's code`;
+ return '';
+}
+const hex=code=>'0x'+code.toString(16);
+// The mods' own archetypes, [[set code, name]]: a card joins them by its name too. Codes a mod gives come first (the
+// first mod to give one for a name wins); every other name gets its name-made code. Two different names on one code
+// would be one archetype in the duel, so each clash is listed in problems (the Mod Manager shows them).
+export function modArchetypes(mods,problems=[]){
+ const out=new Map(),from=new Map(),note=text=>{if(!problems.includes(text))problems.push(text)},modName=mod=>mod.manifest?.name||mod.id||'A mod';
+ const files=mods.map(mod=>[mod,readJSON(mod.files,'cards/cards.json')]).filter(([,file])=>file);
+ for(const [mod,file] of files)for(const entry of Array.isArray(file.archetypes)?file.archetypes:[]){
+  if(!entry||typeof entry!=='object')continue;
+  const name=String(entry.name??'').trim(),key=name.toLowerCase();if(!name)continue;
+  if(ARCHETYPE_CODES.has(key)){note(`${modName(mod)}: "${name}" is an EDOPro archetype (${hex(ARCHETYPE_CODES.get(key))}); its set code cannot change.`);continue}
+  const code=parseArchetypeCode(entry.code);
+  if(code===null){note(`${modName(mod)}: the archetype "${name}" needs a set code from 0x1 to 0xffff (got ${JSON.stringify(entry.code??null)}).`);continue}
+  const why=archetypeCodeProblem(code);if(why){note(`${modName(mod)}: the set code ${hex(code)} of "${name}" ${why}; pick another.`);continue}
+  if(out.has(key)){if(out.get(key)[0]!==code)note(`${modName(mod)}: "${name}" already has the set code ${hex(out.get(key)[0])} from ${from.get(key)}; ${hex(code)} is not used.`);continue}
+  out.set(key,[code,name]);from.set(key,modName(mod));
+ }
+ const add=(name,mod)=>{const n=String(name??'').trim();if(n&&!out.has(n.toLowerCase())){out.set(n.toLowerCase(),[archetypeCode(n),n]);from.set(n.toLowerCase(),modName(mod))}};
+ for(const [mod,file] of files){
+  // A code that was refused above leaves the name its name-made code, so its cards still share an archetype.
+  for(const entry of Array.isArray(file.archetypes)?file.archetypes:[])if(typeof entry==='string')add(entry,mod);else if(entry&&typeof entry==='object'&&!ARCHETYPE_CODES.has(String(entry.name??'').trim().toLowerCase()))add(entry.name,mod);
+  for(const card of file.add||[])for(const a of Array.isArray(card?.archetypes)?card.archetypes:[])if(!isCode(a)&&!ARCHETYPE_CODES.has(String(a).trim().toLowerCase()))add(a,mod);
+ }
+ const byCode=new Map();
+ for(const [key,[code,name]] of out){
+  const other=byCode.get(code);
+  if(other)note(`The archetypes "${other[1]}" (${from.get(other[0])}) and "${name}" (${from.get(key)}) get the same set code ${hex(code)}, so the duel counts them as one: give one of them its own code in cards/cards.json ("archetypes": [{"name": "${name}", "code": "0x..."}]).`);
+  else byCode.set(code,[key,name]);
  }
  return [...out.values()];
+}
+// The set code of an archetype written by name: the mods' own (with the codes they give) first, then EDOPro's or name-made.
+export function ownArchetypeCode(name,own=[]){
+ const key=String(name??'').trim().toLowerCase();
+ return own.find(([,n])=>n.toLowerCase()===key)?.[0]??archetypeCode(name);
 }
 const inSet=(base,code)=>(code&0xfff)===(base&0xfff)&&(code&base)===base;
 const BY_NAME=ARCHETYPES.filter(r=>r[2]).map(([code,name])=>[code,name]);
@@ -72,7 +113,7 @@ const BY_NAME=ARCHETYPES.filter(r=>r[2]).map(([code,name])=>[code,name]);
 // archetype goes when one of its sub-archetypes is there ("Elemental HERO" is a "HERO"). At most 4, as EDOPro keeps.
 export function cardSetcodes(card,own=[]){
  const codes=(card.data?.setcodes||[]).map(Number);
- for(const a of Array.isArray(card.archetypes)?card.archetypes:[])codes.push(isCode(a)?Number(a):archetypeCode(a));
+ for(const a of Array.isArray(card.archetypes)?card.archetypes:[])codes.push(isCode(a)?Number(a):ownArchetypeCode(a,own));
  if(card.archetypes_by_name!==false)codes.push(...[...BY_NAME,...own].filter(([,name])=>nameHas(card.name,name)).sort((a,b)=>b[1].length-a[1].length).map(r=>r[0]));
  const valid=[...new Set(codes.filter(n=>Number.isInteger(n)&&n>0&&n<=0xffff))];
  return valid.filter(c=>!valid.some(o=>o!==c&&inSet(c,o))).slice(0,4);
@@ -100,13 +141,13 @@ export function normalizeCard(input,own=[]){
  // Its archetypes: listed ones and those its name says (cardSetcodes above).
  card.data.setcodes=cardSetcodes(card,own);
  // An archetype Fusion Material ("1 'Elemental HERO' monster") carries its set code for the Fusion procedure.
- if(Array.isArray(card.materials))card.materials=card.materials.map(m=>m?.k==='arch'&&String(m.v??'').trim()?{...m,set:archetypeCode(m.v)}:m);
+ if(Array.isArray(card.materials))card.materials=card.materials.map(m=>m?.k==='arch'&&String(m.v??'').trim()?{...m,set:ownArchetypeCode(m.v,own)}:m);
  return {card,placement};
 }
 
 // Every card a mod adds or changes, in load order: {mod, card, placement} and {mod, id, change}.
 export function modCards(mods,problems=[]){
- const added=[],changed=[],own=modArchetypes(mods);
+ const added=[],changed=[],own=modArchetypes(mods,problems);
  for(const mod of mods){
   const file=readJSON(mod.files,'cards/cards.json');if(!file)continue;
   for(const raw of file.add||[]){try{added.push({mod,raw,...normalizeCard(raw,own)})}catch(error){problems.push(`${mod.manifest.name}: ${error.message}`)}}

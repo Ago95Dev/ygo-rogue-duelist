@@ -3,7 +3,7 @@
 import {readZip,writeZip} from './lib/mod-zip.js';
 import {inspectMod,describeMod,checkManifest,CODE_FILE} from './lib/mod-format.js';
 import {refreshTokens} from './tokens.js';
-import {cardArchetypes,ownArchetypes,nearArchetypes} from './archetypes.js';
+import {cardArchetypes,ownArchetypes,nearArchetypes,parseArchetypeCode,archetypeCodeProblem,knownArchetype} from './archetypes.js';
 
 export const JSON_FILES=['mod.json','cards/cards.json','packs.json','characters.json','relics.json','curses.json','weights.json','run.json','bosses.json','challenges.json','achievements.json','events.json','menus.json','ui/layout.json','cpu.json'];
 JSON_FILES.push('randomizer.json');   // the card randomizer (randomizer-editor.js), 2026-12-09
@@ -216,7 +216,14 @@ export function check(game){
  }
  // Two of the mod's own archetypes with one set code would be one archetype in the game.
  {const own=ownArchetypes(),twice=own.filter((x,i)=>own.findIndex(y=>y[0]===x[0])!==i);
-  for(const [code,name] of twice)err(`The archetypes "${own.find(y=>y[0]===code)[1]}" and "${name}" get the same set code (0x${code.toString(16)}): rename one of them.`)}
+  for(const [code,name] of twice)err(`The archetypes "${own.find(y=>y[0]===code)[1]}" and "${name}" get the same set code (0x${code.toString(16)}): give one of them a set code of its own (Archetypes → New archetype… with its name), or rename it.`)
+  // Set codes the mod gives its archetypes (user, Dec 14): the game refuses these and uses the name-made code instead.
+  for(const entry of Array.isArray(project.files['cards/cards.json']?.archetypes)?project.files['cards/cards.json'].archetypes:[]){
+   if(!entry||typeof entry!=='object')continue;const name=String(entry.name??'').trim(),code=parseArchetypeCode(entry.code);if(!name)continue;
+   if(knownArchetype(name))err(`"${name}" is an EDOPro archetype: its set code cannot change.`);
+   else if(code===null)err(`The archetype "${name}" needs a set code from 0x1 to 0xffff (got ${JSON.stringify(entry.code??null)}).`);
+   else if(archetypeCodeProblem(code))err(`The set code 0x${code.toString(16)} of "${name}" ${archetypeCodeProblem(code)}: pick another.`);
+  }}
  const packs=project.files['packs.json']||{},packIds=new Set(game.packs.map(p=>p.id));
  for(const p of packs.add||[]){
   if(!p.id||!p.name)err('A new pack needs an ID and a name.');
