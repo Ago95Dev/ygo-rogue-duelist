@@ -297,8 +297,13 @@ export class MatchHub extends Hub {
   if(m.phase==='duel'&&m.actor!==null&&!waiting&&now>m.clockAt)m.turnLeft[m.actor]-=now-m.clockAt;
   m.clockAt=Math.max(m.clockAt,now);
  }
+ // A sent report waits for the registry only while the room is still where it was sent from. A duel result leaves
+ // the room in siding (or a Draft loop's next draft), where a player may still drop: before 2026-12-14 the old flag
+ // stayed set until the next duel, so nobody was ever charged out and the other player watched "Reconnect time
+ // remaining 0:00" for good (Discord, Dec 6). Rooms stored with the old `true` keep it only during a duel.
+ sent(){const m=this.meta,r=m?.reported;if(!r)return false;return r===true?m.phase==='duel':r.phase===m.phase&&r.game===m.game}
  async enforce(){
-  const m=this.meta;if(!m||m.players<this.size()||m.reported)return;
+  const m=this.meta;if(!m||m.players<this.size()||this.sent())return;
   const out=m.disconnectLeft.map(t=>t<=0);let report=null;
   if(out.every(Boolean))report={type:'both'};
   else if(out.some(Boolean))report={type:'forfeit',seat:out.indexOf(true),reason:'Disconnect allowance exhausted'};
@@ -307,14 +312,14 @@ export class MatchHub extends Hub {
   if(report)await this.report(report);
  }
  async report(data){
-  const m=this.meta;m.reported=true;await this.save();const kind=m.kind,name=kind==='draft'?'draft-v1':'collectors-v1',binding=kind==='draft'?this.env.DRAFT:this.env.COLLECTOR;
+  const m=this.meta;m.reported={phase:m.phase,game:m.game};await this.save();const kind=m.kind,name=kind==='draft'?'draft-v1':'collectors-v1',binding=kind==='draft'?this.env.DRAFT:this.env.COLLECTOR;
   try{const response=await binding.get(binding.idFromName(name)).fetch('https://internal/hub-report',{method:'POST',headers:{'X-Hub-Report':'1'},body:JSON.stringify({...data,code:m.code,game:m.game,turns:m.turn})});if(!response.ok)throw Error('Report refused.')}
   catch{if(this.meta){this.meta.reported=false;await this.save();await this.ctx.storage.setAlarm(Date.now()+5000);this.meta.alarmAt=Date.now()+5000}}
  }
  // Alarms write to storage, so one is set only when it would fire earlier than the one already waiting. A deadline
  // that moved later is re-armed when the older alarm fires.
  deadline(now=Date.now()){
-  const m=this.meta;if(!m||m.players<this.size()||m.reported)return null;const times=[];
+  const m=this.meta;if(!m||m.players<this.size()||this.sent())return null;const times=[];
   for(let seat=0;seat<this.size();seat++)if(m.offlineAt[seat]!==null)times.push(Math.max(now,m.offlineAt[seat]+DROP_GRACE,m.pause?.until||0)+Math.max(0,m.disconnectLeft[seat]));
   if(m.phase==='duel'&&m.actor!==null&&m.offlineAt.every(t=>t===null))times.push(m.clockAt+Math.max(0,m.turnLeft[m.actor]));
   return times.length?Math.min(...times)+50:null;
