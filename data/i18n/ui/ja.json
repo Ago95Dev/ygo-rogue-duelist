@@ -6732,5 +6732,10 @@
  "Teams of two share their LP. A CPU partner duels beside you.": "2人1組のチームはLPを共有します。CPUパートナーがあなたと一緒にデュエルします。",
  "Tap your own slot to change your deck or your partner.": "自分の枠をタップすると、デッキやパートナーを変更できます。",
  "Duelist 1": "デュエリスト1",
- "Duelist 2": "デュエリスト2"
+ "Duelist 2": "デュエリスト2",
+ "Add to saved decks": "保存したデッキに追加",
+ "It joins My decks in Free Duels and Watch CPU duel.": "フリーデュエルとCPUデュエルを観戦のマイデッキに追加されます。",
+ "1 randomized card is left out.": "ランダム化カード1枚は含まれません。",
+ "{0} randomized cards are left out.": "ランダム化カード{0}枚は含まれません。",
+ "Saved to My decks.": "マイデッキに保存しました。"
 }

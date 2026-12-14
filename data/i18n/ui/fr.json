@@ -6679,5 +6679,10 @@
  "Teams of two share their LP. A CPU partner duels beside you.": "Les équipes de deux partagent leurs LP. Un partenaire CPU se bat à tes côtés.",
  "Tap your own slot to change your deck or your partner.": "Touche ton emplacement pour changer ton deck ou ton partenaire.",
  "Duelist 1": "Duelliste 1",
- "Duelist 2": "Duelliste 2"
+ "Duelist 2": "Duelliste 2",
+ "Add to saved decks": "Ajouter aux decks enregistrés",
+ "It joins My decks in Free Duels and Watch CPU duel.": "Il rejoint Mes Decks dans Duels libres et Regarder un duel CPU.",
+ "1 randomized card is left out.": "1 carte aléatoire est laissée de côté.",
+ "{0} randomized cards are left out.": "{0} cartes aléatoires sont laissées de côté.",
+ "Saved to My decks.": "Enregistré dans Mes Decks."
 }

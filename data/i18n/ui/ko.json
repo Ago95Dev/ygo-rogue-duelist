@@ -6734,5 +6734,10 @@
  "Teams of two share their LP. A CPU partner duels beside you.": "2인 팀은 LP를 공유합니다. CPU 파트너가 함께 듀얼합니다.",
  "Tap your own slot to change your deck or your partner.": "내 자리를 탭해 덱이나 파트너를 바꾸세요.",
  "Duelist 1": "듀얼리스트 1",
- "Duelist 2": "듀얼리스트 2"
+ "Duelist 2": "듀얼리스트 2",
+ "Add to saved decks": "저장한 덱에 추가",
+ "It joins My decks in Free Duels and Watch CPU duel.": "프리 듀얼과 CPU 듀얼 관전의 내 덱에 추가됩니다.",
+ "1 randomized card is left out.": "무작위 카드 1장은 제외됩니다.",
+ "{0} randomized cards are left out.": "무작위 카드 {0}장은 제외됩니다.",
+ "Saved to My decks.": "내 덱에 저장했습니다."
 }

@@ -34876,5 +34876,41 @@
   "en": "Your partner",
   "kind": "exact",
   "ctx": "Dec 14 (Tag tournaments): Watch CPU duel and Free Duels tournaments of two-duelist teams"
+ },
+ {
+  "group": "ui",
+  "en": "Add to saved decks",
+  "kind": "exact",
+  "ctx": "Dec 14 (run deck save): run end screen \"Add to saved decks\" and its name window"
+ },
+ {
+  "group": "ui",
+  "en": "It joins My decks in Free Duels and Watch CPU duel.",
+  "kind": "exact",
+  "ctx": "Dec 14 (run deck save): run end screen \"Add to saved decks\" and its name window"
+ },
+ {
+  "group": "ui",
+  "en": "1 randomized card is left out.",
+  "kind": "exact",
+  "ctx": "Dec 14 (run deck save): run end screen \"Add to saved decks\" and its name window"
+ },
+ {
+  "group": "ui",
+  "en": "{0} randomized cards are left out.",
+  "kind": "pattern",
+  "ctx": "Dec 14 (run deck save): run end screen \"Add to saved decks\" and its name window"
+ },
+ {
+  "group": "ui",
+  "en": "Saved to My decks.",
+  "kind": "exact",
+  "ctx": "Dec 14 (run deck save): run end screen \"Add to saved decks\" and its name window"
+ },
+ {
+  "group": "ui",
+  "en": "Deck name",
+  "kind": "exact",
+  "ctx": "Dec 14 (run deck save): run end screen \"Add to saved decks\" and its name window"
  }
 ]

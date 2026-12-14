@@ -2369,6 +2369,8 @@ body.toss-animating :is(.selection-dialog,.field-selection,.return-prompt,.react
 .run-card-status{min-height:18px;margin:0;text-align:center;color:#b9d7c4}
 /* Discord Dec 11 (Iceberg): a lost run's Decklist button (run-card.js) gets a row of its own under Copy and Download. */
 .run-card-share .run-card-deck[hidden]{display:none}.run-card-share .run-card-copy.run-card-deck{flex:1 1 100%}
+/* Run end screen "Add to saved decks" (Dec 14): its own row; its name window uses the deck editor's (.cde-name). */
+.run-card-share .run-card-copy.run-save-deck{flex:1 1 100%}.run-deck-name p{margin:0;max-width:340px;font-size:14px;color:#bcdff6}
 
 /* Menu feel: shared press, hover and focus states, then dialog, overlay and toast transitions.
    Compositor-only properties. :where() keeps these below any button's own filter or scale,

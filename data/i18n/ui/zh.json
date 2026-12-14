@@ -6734,5 +6734,10 @@
  "Teams of two share their LP. A CPU partner duels beside you.": "两人一队，共享 LP。电脑搭档与你并肩决斗。",
  "Tap your own slot to change your deck or your partner.": "点击你的位置以更换卡组或搭档。",
  "Duelist 1": "决斗者 1",
- "Duelist 2": "决斗者 2"
+ "Duelist 2": "决斗者 2",
+ "Add to saved decks": "添加到已保存的卡组",
+ "It joins My decks in Free Duels and Watch CPU duel.": "它会出现在自由决斗和观看CPU决斗的我的卡组中。",
+ "1 randomized card is left out.": "1张随机卡不会包含在内。",
+ "{0} randomized cards are left out.": "{0}张随机卡不会包含在内。",
+ "Saved to My decks.": "已保存到我的卡组。"
 }

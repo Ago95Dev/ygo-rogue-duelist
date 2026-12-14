@@ -6149,5 +6149,11 @@
  "Tap your own slot to change your deck or your partner.": "اضغط على خانتك لتغيير مجموعتك أو شريكك.",
  "Duelist 1": "المبارز 1",
  "Duelist 2": "المبارز 2",
- "Your partner": "شريكك"
+ "Your partner": "شريكك",
+ "Add to saved decks": "أضف إلى المجموعات المحفوظة",
+ "It joins My decks in Free Duels and Watch CPU duel.": "ستظهر في مجموعاتي في المبارزات الحرة وشاهد مبارزة وحدة المعالجة المركزية.",
+ "1 randomized card is left out.": "تُستبعد بطاقة عشوائية واحدة.",
+ "{0} randomized cards are left out.": "تُستبعد {0} بطاقات عشوائية.",
+ "Saved to My decks.": "حُفظت في مجموعاتي.",
+ "Deck name": "اسم المجموعة"
 }
