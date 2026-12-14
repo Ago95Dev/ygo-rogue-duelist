@@ -16,7 +16,7 @@ import {pageRect,pageWidth,pageHeight,unzoom} from './ui-zoom.js';
 import {typeChoicePending,closeStaleTypeChoice} from './type-choice.js';
 import {CARD_BACK,allSleeves,sleevePayload,chosenSleeve,chosenSleeveImage,sleeveCondition,sleeveImage,sleeveName,sleeveTier,sleeveUnlocked} from './sleeves.js';
 import {SLEEVE_SORTS,sortSleeves,savedSleeveSort,saveSleeveSort} from './sleeve-sort.js';
-import {activeEffectsMarkup,changesStats} from './active-effects.js';
+import {activeEffectsMarkup,changesStats,mergeStatSources} from './active-effects.js';
 import {loadingTip} from './loading-tips.js';
 import {relicEyeIcon} from './relic-eye-icon.js';
 import {CREDITS_HTML} from './credits.js';
@@ -1003,7 +1003,11 @@ if(!c)return '<p>Tap a card to inspect it. Tap it again or choose an action to p
 function activeEffects(live,p,loc){
  if(typeof engine?.query!=='function'||!(live?.code)||!(card(live.code)?.data?.type&1)||![L.MZONE,L.HAND].includes(loc)||loc===L.HAND&&p!==0)return '';
  try{
-  const smart=smartContext(engine,p,L),c={...live,controller:p,location:loc},negated=p===0&&relicNegated(),{relics,curses}=negated?{relics:[],curses:[]}:smart.statSources(c,p),base=card(live.code);
+  const smart=smartContext(engine,p,L),c={...live,controller:p,location:loc},negated=p===0&&relicNegated(),computed=negated?{relics:[],curses:[]}:smart.statSources(c,p),base=card(live.code);
+  // Mod relics' and curses' Lua stat effects on a field monster, as the core applies them (engine.js relicStats; a modder's
+  // request, 2026-12-14: a Lua relic's +400 ATK showed no icon). Asked only here, when the window is drawn.
+  const fromLua=loc===L.MZONE&&typeof engine.relicStats==='function'?engine.relicStats(p,live.sequence):[],cursed=x=>x.key.startsWith('curse:');
+  const relics=mergeStatSources(computed.relics,negated?[]:fromLua.filter(x=>!cursed(x))),curses=mergeStatSources(computed.curses,fromLua.filter(cursed).map(x=>({...x,key:x.key.slice(6)})));
   const rows=[...relics.filter(x=>content.artifactInfo[x.key]).map(x=>({kind:'relic',src:relicImage(content.artifactInfo[x.key].art),name:content.artifacts[x.key]?.[0]||'',atk:x.atk,def:x.def})),...curses.filter(x=>x.atk||x.def).map(x=>({kind:'curse',src:curseIconFile(x.key),name:content.curses?.[x.key]?.[0]||'',atk:x.atk,def:x.def}))];
   if(loc===L.MZONE){
    const here=(x,side)=>x?.position&5&&x.equipCard?.controller===p&&x.equipCard?.sequence===live.sequence&&x.equipCard?.location===L.MZONE;

@@ -787,7 +787,8 @@ Example: `examples/relic-sample`.
 - **Effects with code:** `relics/<key>.lua` runs in every duel while the player owns the relic (the player is
   player 0). Lua is code: players are asked to trust the mod. Give a `description`. `Relic.Show()` (its picture over
   the field) and `Relic.Flash()` (its icon flashes) show the player when it acts; examples and the moments that work
-  are in "Writing Lua relic scripts" in this guide.
+  are in "Writing Lua relic scripts" in this guide. Its ATK/DEF changes show in a monster's window under the relic's
+  icon with no extra code (see that section).
 - **Outside duels with code:** `relics/<key>.py` (Python, so players are asked to trust the mod). Every function is
   optional:
 
@@ -1806,6 +1807,32 @@ e:SetOperation(function(e)
 end)
 Duel.RegisterEffect(e,0)
 ```
+
+ATK and DEF changes show in the monster's window by themselves. When the player taps a monster on the field, the
+window under its ATK/DEF lists what changes them, each with its picture and amount. Every `EFFECT_UPDATE_ATTACK` and
+`EFFECT_UPDATE_DEFENSE` your relic's script (or its blocks) makes is listed there under the relic's icon, with the amount
+the duel gives that monster right now: the game asks the duel engine which of the relic's effects apply to it (target
+range, target function, condition), so nothing else needs writing. Effects made with `Effect.GlobalEffect()`,
+`Effect.CreateEffect(c)` and `e:Clone()` all count, also those a relic puts on a monster later (`tc:RegisterEffect(x)`
+when it is Summoned); several relics each get their own icon. Curses from mods (`curses/<key>.lua`, blocks) show under
+the curse's icon the same way. `EFFECT_SET_ATTACK` and the other "becomes" effects are not listed. A relic whose "Crew
+Member" monsters gain 400 ATK (`0x1c01` stands for the archetype's set code; a mod archetype's code is in the README of
+the Mod Maker's "Export the cards for EDOPro"):
+
+```lua
+-- "Crew Member" monsters you control gain 400 ATK. The window of each shows this relic's icon with +400 ATK.
+local e=Effect.GlobalEffect()
+e:SetType(EFFECT_TYPE_FIELD)
+e:SetCode(EFFECT_UPDATE_ATTACK)
+e:SetTargetRange(LOCATION_MZONE,0)
+e:SetTarget(function(e,c) return c:IsSetCard(0x1c01) end)
+e:SetValue(400)
+Duel.RegisterEffect(e,0)
+```
+
+The block `{"when": {"k": "always"}, "do": [{"k": "boost_atk", "monster": "set:Crew Member", "n": 400}]}` does the
+same with no code. The game's effect kind `archetype_atk` is something else: 400 ATK for each face-up monster of the
+archetype on the field (Ojama Gang, the archetype relics), so 3 of them gain 1,200 each.
 
 Once per duel, during your Standby Phase, choose a card from your Deck:
 

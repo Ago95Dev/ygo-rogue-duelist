@@ -12,6 +12,14 @@ export function changesStats(desc,{race='',attribute=''}={}){
  return new RegExp(`\\b(all|each|every|your|their|opponent's)\\b[^.]*monsters?\\b|monsters? (you|your opponent) controls?${words.length?'|'+words.join('|'):''}`,'i').test(text);
 }
 
+// Adds the stat sources the core reports for mod relics' and curses' Lua (engine.js relicStats) to the ones worked out
+// from relic data (smart_policy.statSources): one row per key, amounts summed, rows that add nothing dropped.
+export function mergeStatSources(rows,extra=[]){
+ const out=rows.map(r=>({...r}));
+ for(const x of extra){const row=out.find(r=>r.key===x.key);if(row){row.atk=(row.atk||0)+(x.atk||0);row.def=(row.def||0)+(x.def||0)}else out.push({...x})}
+ return out.filter(r=>r.atk||r.def);
+}
+
 // sources: [{kind:'relic'|'curse'|'card',src,name,atk,def}]; amounts are left out where a card doesn't state one.
 export function activeEffectsMarkup(sources,esc){
  if(!sources.length)return '';

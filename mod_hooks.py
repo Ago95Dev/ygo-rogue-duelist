@@ -659,8 +659,25 @@ def relic_block(owner, code):
         return ''
     import content
     i = list(content.ART_INFO).index(owner)
-    return (f'do local Relic={{key="{owner}",Flash=function() Duel.Hint(HINT_MESSAGE,0,{1800000000 + i}) end,'
+    return (f'{STAT_TAGS}do local Effect=ShadowRelicEffect("{owner}") '
+            f'local Relic={{key="{owner}",Flash=function() Duel.Hint(HINT_MESSAGE,0,{1800000000 + i}) end,'
             f'Show=function() Duel.Hint(HINT_MESSAGE,0,{1850000000 + i}) end}}\n{code}\nend')
+
+
+# Stat sources of mod relics and curses (a modder's request, 2026-12-14: Atium, "Crew Member monsters gain 400 ATK", a
+# Lua field effect, changed the stats but the monster's inspection window did not credit it). Every effect a mod relic's
+# or curse's Lua (or blocks) creates is tagged with its key: the block's own `Effect` is this tagging copy, and Clone keeps
+# the tag. When the player inspects a monster, engine.js relicStats asks the core which tagged EFFECT_UPDATE_ATTACK /
+# EFFECT_UPDATE_DEFENSE effects apply to it (Card.IsHasEffect: target range, target function, condition, immunity) and
+# what each value is, so the window shows the relic's icon and its exact amount with no code from the mod. Nothing runs
+# per frame or in a duel without mod Lua; the tags are a weak table, so a reset effect is forgotten. One line, so script
+# error line numbers in the relic's code stay as they were.
+STAT_TAGS = ('if not ShadowRelicFx then ShadowRelicFx=setmetatable({},{__mode="k"}) local E,clone=Effect,Effect.Clone '
+             'function ShadowRelicEffect(key) local function tag(e) if e then ShadowRelicFx[e]=key end return e end '
+             'return setmetatable({GlobalEffect=function(...) return tag(E.GlobalEffect(...)) end,'
+             'CreateEffect=function(...) return tag(E.CreateEffect(...)) end},{__index=E}) end '
+             'E.Clone=function(e,...) local n=clone(e,...) if n and ShadowRelicFx[e] then ShadowRelicFx[n]=ShadowRelicFx[e] end '
+             'return n end end ')
 
 
 # ---- Curses (curses.json in a mod, user 2026-12-07) -----------------------------------------------------------------
@@ -754,8 +771,10 @@ def curses_loaded(content):
 
 
 def curse_lua(run):
-    """Lua of the run's curses from mods (passives.script)."""
-    return [CURSE_LUA[c] for c in run.get('curses', []) if c in CURSE_LUA] if CURSE_LUA else []
+    """Lua of the run's curses from mods (passives.script). Each in its own block whose effects carry "curse:<key>", so
+    the inspection window credits the curse's ATK/DEF changes too (STAT_TAGS)."""
+    return [f'{STAT_TAGS}do local Effect=ShadowRelicEffect("curse:{c}")\n{CURSE_LUA[c]}\nend'
+            for c in run.get('curses', []) if c in CURSE_LUA] if CURSE_LUA else []
 
 
 def _keep_blocks(key, blocks):
