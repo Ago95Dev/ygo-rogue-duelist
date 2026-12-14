@@ -174,6 +174,12 @@ e:SetOperation(function(e,tp,eg,ep,ev,re) Duel.NegateEffect(ev) end)
 Duel.RegisterEffect(e,0) end''')
   # A mod relic's own Lua (relics/<key>.lua in a trusted mod, mod_hooks.py), written for the owner as player 0, with
   # Relic.Flash() / Relic.Show() for its activation (mod_hooks.relic_block). Magic Mirror runs the copied relic's code.
+  # Pure Chaos (pure_chaos.py): this run's rolled effect, written from relic blocks; relic_block credits its ATK/DEF.
+  # No effect yet (Draft and other runs with no rolled one): nothing at all, so it is no duel relic there.
+  elif kind=='pure_chaos':
+   import pure_chaos
+   code=pure_chaos.lua(run)
+   if code:lines.append(mod_hooks.relic_block(key,code))
   elif kind=='mod_lua':
    import mod_hooks
    lines.append(mod_hooks.relic_block(key,mod_hooks.relic_lua(copy if info is not ART_INFO[key] else key)))

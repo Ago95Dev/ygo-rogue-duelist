@@ -288,6 +288,8 @@ def install(g):
   if '_save_slot' not in run:run['_save_slot']=storage.active_slot()
   run['gold']=min(run['gold'],MAX_COINS)
   run['last_played_at']=time.time()
+  # Pure Chaos shows its effect as soon as it is owned (bought, chosen or given), not only from the next duel.
+  if 'pure_chaos' in run.get('artifacts',()):__import__('pure_chaos').ensure(run)
   storage.archive_run(run)
   if run.get('stage')=='gameover':storage.clear_run(run['_save_slot'])
   else:storage.write(storage.run_path(run['_save_slot']),run)
@@ -629,6 +631,8 @@ def install(g):
   else:run['mirror_copy']=None
   # Copycat Mirror (relics_dec10_b, user Dec 11): the relic the player chose becomes this Duel's copy.
   import relics_dec10_b;relics_dec10_b.before_duel(run,rng)
+  # Pure Chaos: a first effect, or a new one if the Deck no longer has a card the kept one works with (pure_chaos.py).
+  import pure_chaos;pure_chaos.before_duel(run,rng)
   duel_run=ar.duel_run(run)
   run['mirrored_relics']=passives.mirror_relics(run);mirror=ar.mirror_view(run)
   if duel_run.get('mirror_copy')=='ankh' and ar.can_heal(duel_run,between=True):heal=2000
@@ -1015,6 +1019,8 @@ def install(g):
   run['mirror_copy']=None
   # Copycat Mirror asks again before the next Duel (relics_dec10_b).
   run.pop('copycat_choice',None)
+  # Pure Chaos rolls a new effect after every duel (user, 2026-12-14).
+  import pure_chaos;pure_chaos.after_duel(run,rng)
   run.setdefault('timeline',[]).append(dict(duel=duel_number,loop=run.get('loop',0)+1,opponent=duel_opponent,won=won,lp_before_healing=int(result.get('lp',0)),lp_after_healing=run['lp'],curses=list(run.get('duel_curses') or []),coins=run.get('last_gold',0),turns=next((e.get('turns',0) for e in result.get('events',[]) if e.get('kind')=='duel_metrics'),0)))
   run['last_healing']={'before':int(result.get('lp',0)),'after':run['lp']}
   run['history'].append(result)

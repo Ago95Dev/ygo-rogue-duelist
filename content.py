@@ -118,7 +118,9 @@ CHARACTERS.append(dict(name='Dueling Engine',pack='ENGINE',sprite='dueling-engin
 
 # Retain definitions for existing saves; exclude these from new offers and the collection.
 # Fusion Weapon (fusion_insignia) removed from the game by the user, 2026-12-13 (and from Fusion Gate's recipe).
-RETIRED_ARTIFACTS=frozenset({'feather','fusion_insignia'})
+# Pure Chaos (pure_chaos.py) waits here until the user has reviewed its sample effects (user, 2026-12-14: not in the drop
+# pool before then); debug code relic:pure_chaos still gives it.
+RETIRED_ARTIFACTS=frozenset({'feather','fusion_insignia','pure_chaos'})
 ARTIFACTS={}
 ART_INFO={}
 def artifact(key,name,price,desc,art,effect='',amount=0,tag='economy',filter=''):
@@ -316,6 +318,9 @@ install_dec9_relics(artifact)
 # The user's second batch of 2026-12-09 picks (relics_dec9b.py).
 from relics_dec9b import install as install_dec9b_relics
 install_dec9b_relics(artifact)
+# Pure Chaos (user, 2026-12-14): a new effect for the run's Deck after every duel, made of relic blocks (pure_chaos.py).
+import pure_chaos as _pure_chaos
+artifact(_pure_chaos.KEY,_pure_chaos.NAME,_pure_chaos.PRICE,_pure_chaos.TEXT,_pure_chaos.ART,'pure_chaos',0,'other')
 # After every piece, so a fused relic's price can add up its pieces.
 from relic_fusions import install as install_relic_fusions
 install_relic_fusions(artifact)
