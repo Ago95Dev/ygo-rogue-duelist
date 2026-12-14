@@ -6688,5 +6688,12 @@
  "Choose your deck": "Elige tu baraja",
  "Build any deck and duel any opponent. Free Duels don't unlock achievements, except in Tournament mode.": "Crea cualquier baraja y enfréntate a cualquier rival. Los Duelos libres no desbloquean logros, salvo en el modo Torneo.",
  "You and a CPU partner against two CPU opponents. Free Duels don't unlock achievements, except in Tournament mode.": "Tú y un compañero CPU contra dos rivales CPU. Los Duelos libres no desbloquean logros, salvo en el modo Torneo.",
- "The duels you play here count toward achievements.": "Los duelos que juegas aquí cuentan para los logros."
+ "The duels you play here count toward achievements.": "Los duelos que juegas aquí cuentan para los logros.",
+ "{0} teams": "{0} equipos",
+ "Tournament · {0} teams": "Torneo · {0} equipos",
+ "Teams of two share their LP.": "Los equipos de dos comparten sus LP.",
+ "Teams of two share their LP. A CPU partner duels beside you.": "Los equipos de dos comparten sus LP. Un compañero CPU se bate a tu lado.",
+ "Tap your own slot to change your deck or your partner.": "Toca tu casilla para cambiar tu baraja o tu compañero.",
+ "Duelist 1": "Duelista 1",
+ "Duelist 2": "Duelista 2"
 }

@@ -5247,6 +5247,12 @@ button.t-face:hover{border-color:#bcdff6;transform:scale(1.06)}
 .t-uc-tag{position:absolute;top:2px;right:2px;padding:1px 3px;border-radius:4px;background:#352250;color:#fff;font:700 calc(var(--face)*.17)/1.1 Arial,sans-serif;font-style:normal;letter-spacing:.3px;pointer-events:none;text-shadow:0 1px 2px #000}
 .t-crown .t-you-tag,.t-final .t-you-tag{font-size:calc(var(--face)*.24)}.t-face.lost .t-you-tag{opacity:.6}
 .t-sizes .t-player-note{max-width:260px;font-size:13px;text-align:center;color:#bcdff6;opacity:.9}.t-status .t-out{font-weight:700;color:#fff}
+/* Tag tournaments (Dec 14): the size screen's Tag Duel switch, a team's two portraits side by side, the picker's seat switch. */
+.t-sizes .t-tag-toggle{display:inline-flex;align-items:center;gap:9px;min-width:0;font-size:16px;padding:8px 16px}
+.t-team{display:flex;width:100%;height:100%}.t-team>span{position:relative;flex:1;min-width:0;overflow:hidden}.t-team>span+span{border-left:1px solid #bcdff655}.t-team img{width:100%;height:100%;object-fit:cover;object-position:top}
+.t-intro-team .t-team{gap:8px;width:auto;height:auto}.t-intro-team .t-team>span{overflow:visible}.t-intro-team .t-team>span+span{border:0}.t-intro-side.t-intro-team img{width:min(17vw,22vh)}
+.t-champ-portrait.t-champ-team{width:min(60vw,46vh);aspect-ratio:2/1}
+.t-seat-switch{display:inline-flex;gap:4px;margin:0 auto 0 10px}.t-seat-switch button{padding:4px 10px;font-size:13px}.t-seat-switch button.active{background:#bcdff6;color:#08121b;border-color:#bcdff6}
 .t-match{position:relative}
 .t-score{position:absolute;top:-7px;right:-7px;z-index:2;padding:0 5px;border:1px solid #bcdff6;border-radius:8px;background:#0c1c2a;color:#fff;font:700 10px/16px sans-serif;font-style:normal;pointer-events:none}
 .t-intro-round b{font-weight:inherit}

@@ -229,7 +229,7 @@ import {installDesktopStorage} from './desktop-storage.js';
 
 import {CPUViewer} from './cpu-viewer.js';
 import {SandboxSetup,loadSandboxSetup,recordFreeTournamentDuel} from './sandbox-setup.js';
-import {turnLimitResult} from './cpu-tournament.js';
+import {turnLimitResult,entryName as tournamentEntryName} from './cpu-tournament.js';
 import {shuffleCPUMainDecks} from './cpu-deck-model.js';
 
 import {relicImage,relicArtwork,activeTagCharacters} from './ui-art.js';
@@ -2063,7 +2063,7 @@ async function finishSandbox(winner){
  if(sandbox.setup.modDuel){const md=sandbox.setup.modDuel,turns=snapshot?.turn||0;await leaveSandbox('mod');returnFromModDuel(md,duelResult(winner,turns));return}
  if(winner!==0)track('defeat');
  // A Free Duels tournament duel: the result goes on the saved bracket, and the window leads back to it.
- if(sandbox.setup.tournament){const name=e=>(content.characters[e?.id]||content.cpuWatchOpponents?.[e?.id])?.name||'CPU',lines=recordFreeTournamentDuel(sandbox.setup.tournament,winner,snapshot?.finished,name);await creditFreeTournamentDuel(winner);if(!sandbox)return;
+ if(sandbox.setup.tournament){const name=e=>tournamentEntryName({...content,characters:{...content.characters,...content.cpuWatchOpponents}},e),lines=recordFreeTournamentDuel(sandbox.setup.tournament,winner,snapshot?.finished,name);await creditFreeTournamentDuel(winner);if(!sandbox)return;
   dialog(winner===0?'Victory':winner===1?'Defeat':'Draw',`<div class="lesson-done sandbox-done">${lines.map(l=>`<p>${esc(l)}</p>`).join('')}${btn('Back to the bracket','sandbox-bracket','','primary')}${btn('Main menu','sandbox-leave')}</div>`,false);return}
  dialog(winner===0?'Victory':winner===1?'Defeat':'Draw',`<div class="lesson-done sandbox-done"><p>Free Duel · Nothing was saved.</p>${btn('Rematch','sandbox-rematch','','primary')}${btn('Change setup','sandbox-setup')}${btn('Main menu','sandbox-leave')}</div>`,false);
 }
@@ -4222,13 +4222,16 @@ function tagConnectionBanner(){if(screen==='duel'&&tagUI?.netStatus)showNetStatu
 const watchPresenter=(()=>{
  let owner=null,added=[],savedRun=null,bar=null;
  const names=ids=>ids.map(id=>content.characters[id]?.name||'CPU');
+ // A watched Tag tournament duel (cpu-viewer.js tagIds, Dec 14): each team's active duelist is the one on screen.
+ const shownIds=viewer=>viewer.tagIds&&viewer.engine?.activeSeats?[0,1].map(p=>viewer.actorId(p)):viewer.characters;
  function enter(viewer){
   const ids=[...viewer.characters];
+  for(const id of viewer.tagIds?.flat()||[])if(!ids.includes(id))ids.push(id);
   // Watch CPU duel opponents (cpuWatchOpponents) may be missing from the roster; the duel screen looks duelists up there.
   for(const id of ids)if(!content.characters[id]&&viewer.content.characters[id]){content.characters[id]=viewer.content.characters[id];added.push(id)}
   if(ids.some(id=>!content.characters[id]))return false;
   clearTimeout(aiTimer);if(modal.open)modal.close();savedRun=state.run;
-  const run={character:ids[0],opponent:ids[1],pool:[],selected:[],artifacts:[],opponent_relics:[],curses:[],challenge_level:0,lp:8000,gold:0,round:1,stats:{},duel:{id:'watch'}};
+  const run={character:viewer.characters[0],opponent:viewer.characters[1],pool:[],selected:[],artifacts:[],opponent_relics:[],curses:[],challenge_level:0,lp:8000,gold:0,round:1,stats:{},duel:{id:'watch'}};
   owner={viewer,watching:true,spectating:true,isCollector:true,alive:true,key:'watch-'+Date.now(),view:{phase:'duel',spectating:true,characters:ids,modifiers:[],run},
    session:{connected:false,code:'',seat:-1,request:async()=>{throw Error('You are watching this duel.')},get duelReady(){return false}},
    action:name=>name==='exit'||name==='back'?viewer.leavePlayback():undefined,render(){},destroy(){},
@@ -4237,7 +4240,7 @@ const watchPresenter=(()=>{
   return true;
  }
  function status(viewer){
-  const s=viewer.state,who=names(viewer.characters);
+  const s=viewer.state,who=viewer.tagIds?viewer.tagNames().map(team=>team.join(' & ')):names(viewer.characters);
   if(viewer.error)return viewer.error;
   // A tournament's turn limit (cpu-tournament.js turnLimitResult, user Dec 12) says why the duel stopped.
   if(s.finished?.turnLimit)return s.finished.player<2?`${who[s.finished.player]} wins on LP at the turn limit.`:'Equal LP at the turn limit: a draw.';
@@ -4267,7 +4270,8 @@ const watchPresenter=(()=>{
   show(viewer,cues){
    if(!viewer.state||!viewer.engine)return Promise.resolve();
    if(!(owner&&owner.viewer===viewer&&tagUI===owner)&&!enter(viewer))return Promise.resolve();
-   const o=owner,s=watchSnapshot(viewer.engine,viewer.state,{reveal:!!viewer.reveal,key:o.key,responseNumber:viewer.decisions?.length||0,names:names(viewer.characters)});
+   const o=owner,ids=shownIds(viewer);if(viewer.tagIds&&state.run){state.run.character=ids[0];state.run.opponent=ids[1]}
+   const s=watchSnapshot(viewer.engine,viewer.state,{reveal:!!viewer.reveal,key:o.key,responseNumber:viewer.decisions?.length||0,names:names(ids),tag:viewer.tagIds?{names:viewer.tagNames(),activeSeats:viewer.engine.activeSeats||[0,0]}:null});
    // 10x skims: the board jumps to each step without its animations.
    const shown=watchFast(viewer.speed)?[]:watchCues(cues,!!viewer.reveal);
    tagDuelQueue=tagDuelQueue.catch(()=>{}).then(()=>{if(tagUI===o&&o.alive)return showTagDuel(s,shown,o)}).catch(error=>console.warn('Watched duel:',error.message)).then(()=>{if(tagUI===o)drawBar(viewer)});

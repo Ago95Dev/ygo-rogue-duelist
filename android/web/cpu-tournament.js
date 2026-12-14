@@ -9,6 +9,11 @@
 // Since Dec 13 Free Duels (sandbox-setup.js) use the same bracket for a tournament the player is in (player mode): one
 // slot is the player ({id, tier, you:true, title, deck}), the player plays their own matches, and the bracket is saved
 // on the device (saveTournament / loadTournament).
+// Since Dec 14 a tournament can be a Tag tournament (user: "allow for tag duel tournament in both free duel and watch cpu
+// duel. The tag tournaments will have one AI companion and one player controlled deck"; "make tag a toggle when selecting
+// how many duelists the tournament will have"): the Tag Duel switch on the size screen (settings.tag) makes every slot a
+// team of two decks, {id, tier, mate:{id, tier}}, that share their LP in a Tag Duel (tag-duel.js). In Free Duels the
+// player's team is the player's deck and a CPU partner; in Watch CPU duel both are CPUs.
 export const TOURNAMENT_SIZES=[4,8,16,32];
 const DEFAULT_TIERS=['Tier 1','Tier 2','Tier 3','Endless'];
 const UC_TAB='Ultimate Collector';
@@ -20,7 +25,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 // without them (made before this) plays with the old rules: single elimination, best of 1, 8000 LP, no turn limit.
 // The extras are ones the engine already takes: the opening hand size (engine.start's draw counts), the duel speed the
 // tournament's duels start at, shuffling the bracket at the start, and whether the next duel starts by itself.
-export const TOURNAMENT_DEFAULTS=Object.freeze({format:'single',bestOf:1,lp:8000,turnLimit:0,hand:5,speed:0,shuffle:false,autoNext:true});
+export const TOURNAMENT_DEFAULTS=Object.freeze({format:'single',bestOf:1,lp:8000,turnLimit:0,hand:5,speed:0,shuffle:false,autoNext:true,tag:false});
 export const BEST_OF=[1,3,5],LP_STEPS=[1000,2000,4000,6000,8000,10000,16000,20000,32000],LP_MIN=100,LP_MAX=1000000;
 export const TURN_LIMITS=[0,10,20,30],HAND_SIZES=[3,4,5,6,7];
 // 0 keeps the speed the viewer already has; the rest are the playback bar's speeds (watch-duel.js).
@@ -36,17 +41,19 @@ export function cleanSettings(raw){
  if(TURN_LIMITS.includes(Number(raw.turnLimit)))s.turnLimit=Number(raw.turnLimit);
  if(HAND_SIZES.includes(Number(raw.hand)))s.hand=Number(raw.hand);
  if(TOURNAMENT_SPEEDS.some(([v])=>v===Number(raw.speed)))s.speed=Number(raw.speed);
- s.shuffle=raw.shuffle===true||raw.shuffle==='true';s.autoNext=!(raw.autoNext===false||raw.autoNext==='false');
+ s.shuffle=raw.shuffle===true||raw.shuffle==='true';s.autoNext=!(raw.autoNext===false||raw.autoNext==='false');s.tag=raw.tag===true||raw.tag==='true';
  return s;
 }
 export const settingsOf=t=>t?.settings||TOURNAMENT_DEFAULTS;
+export const isTag=t=>!!settingsOf(t).tag;
 // Remembered on the device, best effort (private browsing or a full storage just keeps the defaults).
 // key: Free Duels tournaments keep their own copy (FREE_SETTINGS_KEY).
 export const FREE_SETTINGS_KEY='ygo-free-tournament-settings';
 export function loadSettings(store=globalThis.localStorage,key=SETTINGS_KEY){try{return cleanSettings(JSON.parse(store?.getItem(key)||'null'))}catch{return cleanSettings()}}
 export function saveSettings(s,store=globalThis.localStorage,key=SETTINGS_KEY){try{store?.setItem(key,JSON.stringify(cleanSettings(s)))}catch{}}
-// The settings window's controls ({name: value}); Starting LP "custom" takes the number box.
-export function readSettingsForm(v){return cleanSettings({...v,lp:v.lp==='custom'?v.lpCustom:v.lp})}
+// The settings window's controls ({name: value}); Starting LP "custom" takes the number box. tag is not in that window
+// (the size screen's switch sets it), so it is carried over from the settings it replaces.
+export function readSettingsForm(v,tag=false){return cleanSettings({...v,tag,lp:v.lp==='custom'?v.lpCustom:v.lp})}
 
 export function newTournament(size,settings){
  if(!TOURNAMENT_SIZES.includes(size))throw Error('Choose 4, 8, 16 or 32 duelists.');
@@ -98,7 +105,7 @@ export function champion(t){
  const g=grandFinalEntries(t),first=t.won['G0:0'];
  return first===0?g[0]:first===1?pick(t,'G1:0',g[0],g[1]):null;
 }
-export const filled=t=>t.slots.every(Boolean);
+export const filled=t=>t.slots.every(s=>s&&(!isTag(t)||s.mate));
 // Player mode (Free Duels): the player's own slot, their side in a match (0 = a, 1 = b, -1 = not in it), and whether
 // they are out (one lost match in single elimination, two in double).
 export const isYou=e=>!!e?.you;
@@ -146,8 +153,9 @@ export function shuffleSlots(t,random=Math.random){for(let i=t.slots.length-1;i>
 // One duel played out at once with the tournament's rules (Skip, tests). e: an initialised MobileDuel; main/extra: both
 // sides' card lists. Returns the engine's finished result, a turn-limit result, or null (no result in 8000 steps, or
 // alive() turned false while it yielded).
-export async function playOutDuel(e,main,extra,seed,rules,{passives='',alive=()=>true}={}){
- let s=e.start(main[0],main[1],rules.lp,rules.lp,rules.hand,seed,extra[0]||[],extra[1]||[],passives,rules.hand);
+// teams: a Tag Duel's two teams (tag-duel.js startTag; e is then a TagDuel) instead of main/extra.
+export async function playOutDuel(e,main,extra,seed,rules,{passives='',alive=()=>true,teams=null,names}={}){
+ let s=teams?e.startTag({teams,lp:rules.lp,enemyLP:rules.lp,draw:rules.hand,enemyDraw:rules.hand,seed,passives,names,mode:'tag'}):e.start(main[0],main[1],rules.lp,rules.lp,rules.hand,seed,extra[0]||[],extra[1]||[],passives,rules.hand);
  for(let i=0;!s.finished&&e.pending&&i<8000;i++){
   s=e.respond(e.auto(e.pending));if(Array.isArray(e.visuals))e.visuals.length=0;
   const limit=turnLimitResult(s,rules.turnLimit);if(limit)return limit;
@@ -167,9 +175,13 @@ export function loadTournament(valid,store=globalThis.localStorage){
  const t=newTournament(raw.size,raw.settings);
  const entry=e=>{if(!e||typeof e!=='object')return null;const id=Number(e.id),tier=Number(e.tier);if(!Number.isInteger(id)||!Number.isInteger(tier))return null;
   const out={id,tier};if(e.you){out.you=true;out.title=String(e.title||'');if(e.deck&&Array.isArray(e.deck.main))out.deck={main:e.deck.main.map(Number),extra:(Array.isArray(e.deck.extra)?e.deck.extra:[]).map(Number)}}
-  return valid(out)?out:null};
+  if(!valid(out))return null;
+  // A Tag tournament's partner: a CPU deck, or (the player's partner) a saved deck.
+  if(e.mate&&typeof e.mate==='object'){const mate=entry({...e.mate,you:false});if(mate){if(e.mate.deck&&Array.isArray(e.mate.deck.main)){mate.deck={main:e.mate.deck.main.map(Number),extra:(Array.isArray(e.mate.deck.extra)?e.mate.deck.extra:[]).map(Number)};mate.title=String(e.mate.title||'')}out.mate=mate}}
+  return out};
  t.slots=raw.slots.map(entry);
  if(t.slots.filter(isYou).length!==1)return null;
+ if(isTag(t))t.slots=t.slots.map(s=>s&&!s.mate&&!isYou(s)?null:s);
  const pairs=(o,ok)=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).filter(([k,v])=>/^([LG]?\d+):\d+$/.test(k)&&ok(v)));
  t.won=pairs(raw.won,v=>v===0||v===1);t.score=pairs(raw.score,v=>Array.isArray(v)&&v.length===2&&v.every(x=>Number.isInteger(x)&&x>=0));
  t.drawn=pairs(raw.drawn,v=>Number.isInteger(v)&&v>=0);t.started=raw.started===true&&filled(t);t.note=typeof raw.note==='string'?raw.note:'';
@@ -191,10 +203,12 @@ export function tierTabs(content,ids){
  return list;
 }
 // Fills the empty slots with random decks from every tab (no deck twice while enough remain).
+// A Tag tournament fills both members of every team (and the partner of a team whose first duelist was picked by hand).
 export function fillRandom(t,content,ids,random=Math.random){
- const all=tierTabs(content,ids).flatMap(tab=>tab.entries),used=new Set(t.slots.filter(Boolean).map(s=>s.id+':'+s.tier));
+ const all=tierTabs(content,ids).flatMap(tab=>tab.entries),used=new Set(t.slots.filter(Boolean).flatMap(s=>[s,s.mate].filter(Boolean)).map(s=>s.id+':'+s.tier));
  let pool=all.filter(e=>!used.has(e.id+':'+e.tier));
- t.slots=t.slots.map(s=>{if(s)return s;if(!pool.length)pool=[...all];return pool.splice(Math.floor(random()*pool.length),1)[0]});
+ const draw=()=>{if(!pool.length)pool=[...all];return {...pool.splice(Math.floor(random()*pool.length),1)[0]}};
+ t.slots=t.slots.map(s=>{const out=s||draw();if(isTag(t)&&!out.mate)return {...out,mate:draw()};return out});
 }
 
 // Player mode (user, Dec 13: "all opponents should be selected randomly with each Tier having an equal chance of
@@ -205,11 +219,19 @@ export function fillRandom(t,content,ids,random=Math.random){
 export const RANDOM_TIERS=DEFAULT_TIERS;
 export function fillRandomTiers(t,content,ids,random=Math.random){
  const byTier=RANDOM_TIERS.map(label=>ids.filter(id=>!content.characters[id]?.ultimate_collector).flatMap(id=>(content.cpuDecks[id]||[]).map((record,tier)=>record?.main?.length&&deckLabel(record,tier)===label?{id,tier}:null).filter(Boolean)));
- const used=new Set(t.slots.filter(s=>s&&!isYou(s)).map(s=>s.id+':'+s.tier));
- t.slots=t.slots.map(s=>{if(s)return s;let tier=Math.floor(random()*RANDOM_TIERS.length);if(!byTier[tier]?.length)tier=byTier.findIndex(l=>l.length);if(tier<0)return null;
-  const all=byTier[tier],fresh=all.filter(e=>!used.has(e.id+':'+e.tier)),pool=fresh.length?fresh:all,e=pool[Math.floor(random()*pool.length)];used.add(e.id+':'+e.tier);return {...e}});
+ const draw=used=>{let tier=Math.floor(random()*RANDOM_TIERS.length);if(!byTier[tier]?.length)tier=byTier.findIndex(l=>l.length);if(tier<0)return null;
+  const all=byTier[tier],fresh=all.filter(e=>!used.has(e.id+':'+e.tier)),pool=fresh.length?fresh:all,e=pool[Math.floor(random()*pool.length)];used.add(e.id+':'+e.tier);return {...e}};
+ // A Tag tournament: each CPU team's partner rolls its own tier the same way. The player's partner is the player's choice.
+ const tag=isTag(t),used=new Set(t.slots.filter(Boolean).flatMap(s=>[s,s.mate].filter(e=>e&&!isYou(e))).map(s=>s.id+':'+s.tier));
+ t.slots=t.slots.map(s=>{if(s&&(!tag||s.mate||isYou(s)))return s;const lead=s||draw(used);if(!lead)return null;if(!tag)return lead;const mate=draw(used);return mate?{...lead,mate}:null});
 }
 
+// A slot's name: the duelist's, or a Tag team's two names ("You" for the player).
+export function entryName(content,e){if(!e)return 'CPU';const one=x=>isYou(x)?'You':x.title&&x.deck?x.title:content.characters[x.id]?.name||'CPU';return e.mate?`${one(e)} & ${one(e.mate)}`:one(e)}
+const deckName=(content,e)=>e.you&&e.title?e.title:e.title&&e.deck?e.title:content.characters[e.id]?.ultimate_collector?UC_TAB:deckLabel(content.cpuDecks[e.id]?.[e.tier],e.tier);
+// The portrait(s) of a slot: one, or a Tag team's two side by side.
+function portraits(content,entry,attrs='loading="lazy" decoding="async" '){const one=e=>{const ch=content.characters[e.id];return `<img ${attrs}src="assets/${esc(ch?.sprite)}" alt="">${!e.you&&ch?.ultimate_collector?'<i class="t-uc-tag" aria-hidden="true">UC</i>':''}`};
+ return entry.mate?`<span class="t-team"><span>${one(entry)}</span><span>${one(entry.mate)}</span></span>`:one(entry)}
 // One duelist as a portrait only (user, Dec 10: "don't add the names to the brackets, just portrait images"); the name
 // and deck are its hover text. fx: won/lost plus the fresh-result animations (arrive, fall).
 // The player's own face (player mode) carries a small "You" tag; before the start a tap on it chooses the player's deck
@@ -218,11 +240,11 @@ export function fillRandomTiers(t,content,ids,random=Math.random){
 // regular duelist's portrait, so without it "Solomon Muto" in the bracket turned out to be "MarlonX Exodia" once the duel
 // started (itch, dariken, Dec 14: "sometimes when I watch a CPU match one of the CPUs is replaced by MaronX").
 function faceMarkup(t,content,entry,{slot=null,fx=''}={}){
- const ch=entry&&content.characters[entry.id],label=entry?(entry.you&&entry.title?entry.title:ch?.ultimate_collector?UC_TAB:deckLabel(content.cpuDecks[entry.id]?.[entry.tier],entry.tier)):'';
- const name=entry?`${entry.you?'You':ch?.name||'CPU'} · ${label}`:'',img=entry?`<img loading="lazy" decoding="async" src="assets/${esc(ch?.sprite)}" alt="">${!entry.you&&ch?.ultimate_collector?'<i class="t-uc-tag" aria-hidden="true">UC</i>':''}`:'';
- if(entry?.you)return slot!=null&&!t.started?`<button type="button" class="t-face t-you" data-cpu="t-slot" data-slot="${slot}" title="${esc(name)}" aria-label="Choose your deck">${img}<i class="t-you-tag">You</i></button>`:`<div class="t-face t-you ${fx}" title="${esc(name)}" role="img" aria-label="${esc(name)}">${img}<i class="t-you-tag">You</i></div>`;
- if(slot!=null&&!t.started)return `<button type="button" class="t-face${entry?'':' empty'}" data-cpu="t-slot" data-slot="${slot}" ${entry?`title="${esc(name)}" `:''}aria-label="${esc(entry?name:'Choose a duelist')}">${img||'<b aria-hidden="true">+</b>'}</button>`;
- return `<div class="t-face${entry?'':' later'} ${fx}" ${entry?`title="${esc(name)}" role="img" aria-label="${esc(name)}"`:'aria-label="To be decided"'}>${img||'<b aria-hidden="true">?</b>'}</div>`;
+ const ch=entry&&content.characters[entry.id],label=entry?deckName(content,entry):'';
+ const name=entry?entry.mate?`${entry.you?'You':ch?.name||'CPU'} · ${label} & ${content.characters[entry.mate.id]?.name||'CPU'} · ${deckName(content,entry.mate)}`:`${entry.you?'You':ch?.name||'CPU'} · ${label}`:'',img=entry?portraits(content,entry):'';
+ if(entry?.you)return slot!=null&&!t.started?`<button type="button" class="t-face t-you${entry.mate?' t-face-team':''}" data-cpu="t-slot" data-slot="${slot}" title="${esc(name)}" aria-label="Choose your deck">${img}<i class="t-you-tag">You</i></button>`:`<div class="t-face t-you${entry.mate?' t-face-team':''} ${fx}" title="${esc(name)}" role="img" aria-label="${esc(name)}">${img}<i class="t-you-tag">You</i></div>`;
+ if(slot!=null&&!t.started)return `<button type="button" class="t-face${entry?'':' empty'}" data-cpu="t-slot" data-slot="${slot}" ${entry?`title="${esc(name)}" `:''}aria-label="${esc(entry?name:'Choose a duelist')}">${img||'<b aria-hidden="true">+</b>'}</button>`.replace('class="t-face','class="t-face'+(entry?.mate?' t-face-team':''));
+ return `<div class="t-face${entry?'':' later'}${entry?.mate?' t-face-team':''} ${fx}" ${entry?`title="${esc(name)}" role="img" aria-label="${esc(name)}"`:'aria-label="To be decided"'}>${img||'<b aria-hidden="true">?</b>'}</div>`;
 }
 // The gear (mobile.js navigationIcons.settings, copied so this file keeps its imports) opens the settings window.
 const GEAR='<path d="m9 3 .6-2h4.8l.6 2 1.6.9 2-.5 2.4 4.2-1.4 1.5v1.8l1.4 1.5-2.4 4.2-2-.5-1.6.9-.6 2H9l-.6-2-1.6-.9-2 .5-2.4-4.2 1.4-1.5V9.1L2.4 7.6l2.4-4.2 2 .5Z" transform="translate(0 2)"/><circle cx="12" cy="12" r="3.3"/>';
@@ -231,7 +253,7 @@ const gearButton=`<button type="button" class="navigation-icon-button t-gear" da
 // Player mode adds "No relics" (user, Dec 13: "relics shouldn't be a thing at all in this mode").
 export function rulesMarkup(s,player=false){
  const parts=[s.format==='double'?'Double elimination':'Single elimination',`Best of ${s.bestOf}`,`Starting LP: ${s.lp}`];
- if(s.turnLimit)parts.push(`Turn limit: ${s.turnLimit}`);if(s.hand!==5)parts.push(`Opening hand: ${s.hand}`);if(player)parts.push('No relics');
+ if(s.tag)parts.unshift('Tag Duel');if(s.turnLimit)parts.push(`Turn limit: ${s.turnLimit}`);if(s.hand!==5)parts.push(`Opening hand: ${s.hand}`);if(player)parts.push('No relics');
  return `<p class="t-rules">${parts.map(p=>`<i>${esc(p)}</i>`).join(' · ')}</p>`;
 }
 // The "Tournament settings" window (opened with the game's dialog()). locked: the tournament has started, so the
@@ -261,7 +283,7 @@ export function settingsMarkup(s,locked=false,player=false){
 // played out at once ("Skip to my duel" plays every CPU match before the player's next one; "Finish the tournament"
 // all of them once the player is out).
 export function tournamentMarkup(t,content,{busy='',advancing=false,intro=null,settings=null,player=false}={}){
- if(!t)return `<section class="page cpu-tournament${player?' t-player-mode':''}"><header><button data-cpu="t-close">Back</button><h2>Tournament</h2>${gearButton}</header><div class="t-sizes"><p>Choose the bracket size</p>${(player?playerSizes:TOURNAMENT_SIZES).map(n=>`<button type="button" data-cpu="t-size" data-size="${n}">${n} duelists</button>`).join('')}${player?'<p class="t-player-note">You take the first slot with your Free Duel deck.</p><p class="t-player-note">Opponents are drawn at random, each tier equally likely.</p><p class="t-player-note">The duels you play here count toward achievements.</p><p class="t-player-note">Tap your own slot to change your deck, saved decks from My decks included.</p>':''}${rulesMarkup(settings||TOURNAMENT_DEFAULTS,player)}</div></section>`;
+ if(!t)return `<section class="page cpu-tournament${player?' t-player-mode':''}"><header><button data-cpu="t-close">Back</button><h2>Tournament</h2>${gearButton}</header><div class="t-sizes"><p>Choose the bracket size</p><button type="button" class="sandbox-tag-toggle t-tag-toggle" data-cpu="t-tag" role="switch" aria-checked="${!!settings?.tag}"><span class="sandbox-switch" aria-hidden="true"></span><span>Tag Duel</span></button>${(player?playerSizes:TOURNAMENT_SIZES).map(n=>`<button type="button" data-cpu="t-size" data-size="${n}">${settings?.tag?`${n} teams`:`${n} duelists`}</button>`).join('')}${settings?.tag?`<p class="t-player-note">${player?'Teams of two share their LP. A CPU partner duels beside you.':'Teams of two share their LP.'}</p>`:''}${player?`<p class="t-player-note">You take the first slot with your Free Duel deck.</p><p class="t-player-note">Opponents are drawn at random, each tier equally likely.</p><p class="t-player-note">The duels you play here count toward achievements.</p><p class="t-player-note">${settings?.tag?'Tap your own slot to change your deck or your partner.':'Tap your own slot to change your deck, saved decks from My decks included.'}</p>`:''}${rulesMarkup(settings||TOURNAMENT_DEFAULTS,player)}</div></section>`;
  const rules=settingsOf(t),rounds=roundCount(t),lr=losersRounds(t),next=t.started&&!intro?nextMatch(t):null,winner=champion(t),fresh=t.fresh;
  const [fr,fm]=fresh?fresh.key.split(':').map(Number):[-1,-1];
  const fx=(r,m,s,entry)=>{if(!entry)return '';const side=t.won[r+':'+m];let c=side==null?'':side===s?'won':'lost';
@@ -289,11 +311,11 @@ export function tournamentMarkup(t,content,{busy='',advancing=false,intro=null,s
   winner?`<button type="button" data-cpu="t-celebrate">Champion</button><button type="button" class="primary" data-cpu="t-new">New tournament</button>`:
   player?playerActions(t,next,busy||intro):
   `${advancing?'<button type="button" data-cpu="t-stay">Stay on the bracket</button>':''}<button type="button" data-cpu="t-skip" ${busy||intro?'disabled':''}>${rules.bestOf>1?'Skip match':'Skip duel'}</button><button type="button" class="primary" data-cpu="t-next" ${busy||intro?'disabled':''}>Watch next duel</button>`;
- const name=e=>isYou(e)?'You':content.characters[e.id]?.name||'CPU';
+ const name=e=>entryName(content,e);
  const out=player&&t.started&&!winner&&playerOut(t)?'<span class="t-out">You are out of the tournament.</span> ':'';
- const status=busy||(advancing&&!winner?'The next duel starts in a moment…':'')||t.note||(winner?(isYou(winner)?'You win the tournament!':`${name(winner)} wins the tournament!`):t.started?(next?`${matchName(t,next)}: ${name(next.a)} vs ${name(next.b)}`:''):player?'Tap your own slot to change your deck, saved decks from My decks included.':filled(t)?'Every slot is filled.':emptyCount(t)<t.size?`${emptyCount(t)} of ${t.size} slots still empty. Tap one to choose a duelist.`:'Tap a slot to choose a duelist.');
+ const status=busy||(advancing&&!winner?'The next duel starts in a moment…':'')||t.note||(winner?(isYou(winner)?'You win the tournament!':`${name(winner)} wins the tournament!`):t.started?(next?`${matchName(t,next)}: ${name(next.a)} vs ${name(next.b)}`:''):player?(isTag(t)?'Tap your own slot to change your deck or your partner.':'Tap your own slot to change your deck, saved decks from My decks included.'):filled(t)?'Every slot is filled.':emptyCount(t)<t.size?`${emptyCount(t)} of ${t.size} slots still empty. Tap one to choose a duelist.`:'Tap a slot to choose a duelist.');
  const nextScore=next&&rules.bestOf>1&&!busy&&!t.note&&!advancing?` <b class="t-status-score">${(t.score?.[next.key]||[0,0]).join('–')}</b>`:'';
- return `<section class="page cpu-tournament${player?' t-player-mode':''}"><header><button data-cpu="t-close">Back</button><h2>Tournament · ${t.size} duelists</h2>${t.started?player&&!winner?'<button data-cpu="t-quit">Quit tournament</button>':'':'<button data-cpu="t-new">Change size</button>'}${gearButton}</header>${rulesMarkup(rules,player)}<p class="t-status${winner?' t-winner-text':''}" role="status">${out}${esc(status)}${nextScore}</p><div class="t-actions">${actions}</div><div class="t-bracket t-size-${t.size}${lr?' t-double':''}"><div class="t-tree"><svg class="t-lines" aria-hidden="true"></svg>${left}${center}${right}</div>${losers}</div>${t.picking!=null?pickerMarkup(t,content):''}${intro?introMarkup(t,content,intro):''}${winner&&t.celebrate?championMarkup(t,content,winner):''}</section>`;
+ return `<section class="page cpu-tournament${player?' t-player-mode':''}"><header><button data-cpu="t-close">Back</button><h2>${isTag(t)?`Tournament · ${t.size} teams`:`Tournament · ${t.size} duelists`}</h2>${t.started?player&&!winner?'<button data-cpu="t-quit">Quit tournament</button>':'':'<button data-cpu="t-new">Change size</button>'}${gearButton}</header>${rulesMarkup(rules,player)}<p class="t-status${winner?' t-winner-text':''}" role="status">${out}${esc(status)}${nextScore}</p><div class="t-actions">${actions}</div><div class="t-bracket t-size-${t.size}${lr?' t-double':''}"><div class="t-tree"><svg class="t-lines" aria-hidden="true"></svg>${left}${center}${right}</div>${losers}</div>${t.picking!=null?pickerMarkup(t,content):''}${intro?introMarkup(t,content,intro):''}${winner&&t.celebrate?championMarkup(t,content,winner):''}</section>`;
 }
 // Player mode's buttons once the tournament has started.
 function playerActions(t,next,wait){
@@ -305,15 +327,15 @@ function playerActions(t,next,wait){
 // Before each duel (user, Dec 10: "add an animation each time a duel starts"): the two portraits rush in, VS slams.
 // A best-of match names the duel too.
 function introMarkup(t,content,n){
- const side=(e,c)=>{const ch=content.characters[e.id];return `<div class="t-intro-side ${c}"><img src="assets/${esc(ch?.sprite)}" alt=""><strong>${esc(isYou(e)?'You':ch?.name||'CPU')}</strong></div>`};
+ const side=(e,c)=>`<div class="t-intro-side ${c}${e.mate?' t-intro-team':''}">${portraits(content,e,'')}<strong>${esc(entryName(content,e))}</strong></div>`;
  const title=matchName(t,n),game=settingsOf(t).bestOf>1&&n.game?`<b> · </b><b>${esc(`Duel ${n.game}`)}</b>`:'';
  return `<div class="t-intro" role="status" aria-label="${esc(title)}"><div class="t-intro-flash"></div>${side(n.a,'a')}<b class="t-intro-vs">VS</b>${side(n.b,'b')}<p class="t-intro-round"><b>${esc(title)}</b>${game}</p></div>`;
 }
 // The champion screen (user, Dec 10: "add a champion screen and animation"): turning rays, sparks, the portrait rising.
 function championMarkup(t,content,winner){
- const ch=content.characters[winner.id],label=isYou(winner)&&winner.title?winner.title:ch?.ultimate_collector?UC_TAB:deckLabel(content.cpuDecks[winner.id]?.[winner.tier],winner.tier);
+ const label=winner.mate?`${deckName(content,winner)} & ${deckName(content,winner.mate)}`:deckName(content,winner);
  const sparks=Array.from({length:14},(_,i)=>`<i style="--a:${i*360/14}deg;--d:${(i%5)*.13}s"></i>`).join('');
- return `<div class="t-champion-screen${t.celebrate==='again'?' again':''}" role="dialog" aria-label="Tournament champion"><div class="t-rays"></div><div class="t-sparks">${sparks}</div><div class="t-champ-card"><small>Tournament Champion</small><div class="t-champ-portrait"><img src="assets/${esc(ch?.sprite)}" alt=""></div><h2>${esc(isYou(winner)?'You':ch?.name||'CPU')}</h2><p>${esc(label)} · ${t.size} duelists</p><div class="t-champ-buttons"><button type="button" data-cpu="t-view">View bracket</button><button type="button" class="primary" data-cpu="t-new">New tournament</button></div></div></div>`;
+ return `<div class="t-champion-screen${t.celebrate==='again'?' again':''}" role="dialog" aria-label="Tournament champion"><div class="t-rays"></div><div class="t-sparks">${sparks}</div><div class="t-champ-card"><small>Tournament Champion</small><div class="t-champ-portrait${winner.mate?' t-champ-team':''}">${portraits(content,winner,'')}</div><h2>${esc(entryName(content,winner))}</h2><p>${esc(label)} · ${isTag(t)?`${t.size} teams`:`${t.size} duelists`}</p><div class="t-champ-buttons"><button type="button" data-cpu="t-view">View bracket</button><button type="button" class="primary" data-cpu="t-new">New tournament</button></div></div></div>`;
 }
 // The bracket lines: each match joins the slot its winner moves to; lines of decided matches are lit, and the line
 // of the newest result draws itself. Measured once per render and on resize (cheap: one rect per match).
@@ -342,16 +364,20 @@ const MY_DECKS='My decks';
 function pickerMarkup(t,content){
  if(isYou(t.slots[t.picking]))return yourPickerMarkup(t,content);
  const tabs=tierTabs(content,content.watchIds||[]);if(!tabs.length)return '';
- const tab=tabs.find(x=>x.label===t.tab)||tabs[0],current=t.slots[t.picking];
- return `<div class="t-picker" role="dialog" aria-label="Choose a duelist"><div class="t-picker-box"><header><h3>Slot ${t.picking+1}</h3>${current?'<button type="button" data-cpu="t-empty">Empty this slot</button>':''}<button type="button" data-cpu="t-cancel">Cancel</button></header><nav class="cpu-category-tabs t-tabs">${tabs.map(x=>`<button type="button" data-cpu="t-tab" data-tab="${esc(x.label)}" class="${x===tab?'active':''}" aria-pressed="${x===tab}">${esc(x.label)}</button>`).join('')}</nav><div class="t-picker-grid">${tab.entries.map(({id,tier})=>{const ch=content.characters[id],chosen=current&&current.id===id&&current.tier===tier;return `<button type="button" class="t-pick${chosen?' selected':''}" data-cpu="t-pick" data-id="${id}" data-tier="${tier}" aria-label="${esc(ch?.name)}"><img loading="lazy" decoding="async" src="assets/${esc(ch?.sprite)}" alt=""><span>${esc(ch?.name)}</span></button>`}).join('')}</div></div></div>`;
+ const tab=tabs.find(x=>x.label===t.tab)||tabs[0],slot=t.slots[t.picking],current=t.pickSeat&&isTag(t)?slot?.mate:slot;
+ return `<div class="t-picker" role="dialog" aria-label="Choose a duelist"><div class="t-picker-box"><header><h3>Slot ${t.picking+1}</h3>${seatSwitch(t,['Duelist 1','Duelist 2'],!slot)}${current?'<button type="button" data-cpu="t-empty">Empty this slot</button>':''}<button type="button" data-cpu="t-cancel">Cancel</button></header><nav class="cpu-category-tabs t-tabs">${tabs.map(x=>`<button type="button" data-cpu="t-tab" data-tab="${esc(x.label)}" class="${x===tab?'active':''}" aria-pressed="${x===tab}">${esc(x.label)}</button>`).join('')}</nav><div class="t-picker-grid">${tab.entries.map(({id,tier})=>{const ch=content.characters[id],chosen=current&&current.id===id&&current.tier===tier;return `<button type="button" class="t-pick${chosen?' selected':''}" data-cpu="t-pick" data-id="${id}" data-tier="${tier}" aria-label="${esc(ch?.name)}"><img loading="lazy" decoding="async" src="assets/${esc(ch?.sprite)}" alt=""><span>${esc(ch?.name)}</span></button>`}).join('')}</div></div></div>`;
 }
+// A Tag tournament's team has two seats: the picker chooses for the one switched on (t.pickSeat: 0 the first duelist or
+// the player, 1 the partner). locked: the second seat waits until the first is chosen.
+function seatSwitch(t,labels,locked=false){if(!isTag(t))return '';const seat=t.pickSeat?1:0;
+ return `<span class="t-seat-switch" role="group">${labels.map((l,i)=>`<button type="button" data-cpu="t-seat" data-seat="${i}" class="${seat===i?'active':''}" aria-pressed="${seat===i}"${i&&locked?' disabled':''}>${esc(l)}</button>`).join('')}</span>`}
 function yourPickerMarkup(t,content){
- const tabs=[...tierTabs(content,content.watchIds||[]),{label:MY_DECKS,own:true}],current=t.slots[t.picking];
+ const tabs=[...tierTabs(content,content.watchIds||[]),{label:MY_DECKS,own:true}],slot=t.slots[t.picking],current=t.pickSeat&&isTag(t)?slot?.mate:slot;
  const tab=tabs.find(x=>x.label===t.tab)||(current?.deck?tabs.at(-1):tabs.find(x=>x.entries?.some(e=>e.id===current?.id&&e.tier===current?.tier))||tabs[0]);
- const header=`<header><h3>Your deck</h3><button type="button" data-cpu="t-cancel">Cancel</button></header><nav class="cpu-category-tabs t-tabs">${tabs.map(x=>`<button type="button" data-cpu="t-tab" data-tab="${esc(x.label)}" class="${x===tab?'active':''}" aria-pressed="${x===tab}">${esc(x.label)}</button>`).join('')}</nav>`;
+ const header=`<header><h3>${t.pickSeat&&isTag(t)?'Your partner':'Your deck'}</h3>${seatSwitch(t,['You','Partner'])}<button type="button" data-cpu="t-cancel">Cancel</button></header><nav class="cpu-category-tabs t-tabs">${tabs.map(x=>`<button type="button" data-cpu="t-tab" data-tab="${esc(x.label)}" class="${x===tab?'active':''}" aria-pressed="${x===tab}">${esc(x.label)}</button>`).join('')}</nav>`;
  let grid;
  if(tab.own){const decks=(content.ownDecks||[]).filter(o=>o.deck?.main?.length);
   grid=decks.length?decks.map(o=>`<button type="button" class="t-pick t-pick-own${current?.key===o.key?' selected':''}" data-cpu="t-own" data-key="${esc(o.key)}" aria-label="${esc(o.title)}">${o.picture?`<img loading="lazy" decoding="async" src="assets/${esc(o.picture)}" alt="">`:''}<span>${esc(o.title)}</span><small>${esc(o.label)}</small></button>`).join(''):'<p class="t-picker-empty">No saved decks yet. Build one in the Deck editor.</p>'}
  else grid=tab.entries.map(({id,tier})=>{const ch=content.characters[id],chosen=current&&!current.deck&&current.id===id&&current.tier===tier;return `<button type="button" class="t-pick${chosen?' selected':''}" data-cpu="t-pick" data-id="${id}" data-tier="${tier}" aria-label="${esc(ch?.name)}"><img loading="lazy" decoding="async" src="assets/${esc(ch?.sprite)}" alt=""><span>${esc(ch?.name)}</span></button>`}).join('');
- return `<div class="t-picker" role="dialog" aria-label="Your deck"><div class="t-picker-box">${header}<div class="t-picker-grid">${grid}</div></div></div>`;
+ return `<div class="t-picker" role="dialog" aria-label="${t.pickSeat&&isTag(t)?'Your partner':'Your deck'}"><div class="t-picker-box">${header}<div class="t-picker-grid">${grid}</div></div></div>`;
 }

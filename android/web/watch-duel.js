@@ -9,7 +9,8 @@
 // exactly as it did. With Reveal off, side 1's hand and face-down cards stay hidden, as in a solo duel; Reveal shows them.
 import {L} from './duel.js';
 
-export function watchSnapshot(engine,state,{reveal=false,key='watch',responseNumber=0,names=['','']}={}){
+// tag: a watched Tag tournament duel's {names: [[a, a's partner], [b, b's partner]], activeSeats} (cpu-viewer.js).
+export function watchSnapshot(engine,state,{reveal=false,key='watch',responseNumber=0,names=['',''],tag=null}={}){
  const s=structuredClone(state);
  s.players[0].extraCards=engine.query(0,L.EXTRA);
  s.players[0].deckCards=engine.query(0,L.DECK).filter(Boolean).map(c=>c.code).sort((x,y)=>x-y);
@@ -30,7 +31,7 @@ export function watchSnapshot(engine,state,{reveal=false,key='watch',responseNum
  }
  for(const [k,code] of Object.entries(engine.revealedHands?.[0]||{}))reveals[k]??=code;
  s.pending=null;
- s.tag={presentationDuel:key,activeSeats:[0,0],names:[[names[0],''],[names[1],'']],responseNumber,pvp:true,localSeat:0,spectator:true,canRespond:false,waitingForPartner:false,waitingForOpponent:false,
+ s.tag={presentationDuel:key,activeSeats:tag?[...tag.activeSeats]:[0,0],names:tag?tag.names:[[names[0],''],[names[1],'']],responseNumber,pvp:true,localSeat:0,spectator:true,canRespond:false,waitingForPartner:false,waitingForOpponent:false,
   ui:{chainDepth:engine.chainDepth,activeChain:(engine.activeChain||[]).map(c=>({code:c.code,link:c.link})),inDamageStep:!!engine.inDamageStep,selectionHint:null,materialSubject:null,attacker:null,logs:engine.logs,effect:engine.effect?.code?{code:engine.effect.code}:null,resolvingChain:engine.resolvingChain||0,forcedSource:engine.forcedSource||0,revealedHands:[reveals,{}],aiModifiers:null}};
  return s;
 }

@@ -6757,5 +6757,12 @@
  "Choose your deck": "選擇你的牌組",
  "Build any deck and duel any opponent. Free Duels don't unlock achievements, except in Tournament mode.": "組建任意牌組，與任意對手決鬥。自由決鬥不會解鎖成就，錦標賽模式除外。",
  "You and a CPU partner against two CPU opponents. Free Duels don't unlock achievements, except in Tournament mode.": "你和一名電腦搭檔對戰兩名電腦對手。自由決鬥不會解鎖成就，錦標賽模式除外。",
- "The duels you play here count toward achievements.": "你在這裡進行的決鬥會計入成就。"
+ "The duels you play here count toward achievements.": "你在這裡進行的決鬥會計入成就。",
+ "{0} teams": "{0} 支隊伍",
+ "Tournament · {0} teams": "錦標賽 · {0} 支隊伍",
+ "Teams of two share their LP.": "兩人一隊，共享 LP。",
+ "Teams of two share their LP. A CPU partner duels beside you.": "兩人一隊，共享 LP。電腦搭檔與你並肩決鬥。",
+ "Tap your own slot to change your deck or your partner.": "點擊你的位置以更換牌組或搭檔。",
+ "Duelist 1": "決鬥者 1",
+ "Duelist 2": "決鬥者 2"
 }

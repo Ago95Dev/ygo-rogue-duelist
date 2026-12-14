@@ -121,7 +121,7 @@ ok(T.turnLimitResult({turn:99,lp:[1,2]},0)===null&&T.turnLimitResult({turn:99,lp
 
 // --- Viewer wiring ------------------------------------------------------------------------------------------------------
 const viewer=text('android/web/cpu-viewer.js');
-ok(/const rules=this\.match\?settingsOf\(this\.tournament\):null,lp=rules\?\.lp\?\?8000,hand=rules\?\.hand\?\?5;\s*this\.state=this\.engine\.start\(main\[0\],main\[1\],lp,lp,hand,this\.seed,decks\[0\]\.extra,decks\[1\]\.extra,PASSIVES,hand\)/.test(viewer),'a watched tournament duel starts with the tournament\'s LP and hand; other duels as before');
+ok(viewer.includes('const rules=this.match?settingsOf(this.tournament):null,lp=rules?.lp??8000,hand=rules?.hand??5;')&&viewer.includes('this.state=this.engine.start(main[0],main[1],lp,lp,hand,this.seed,decks[0].extra,decks[1].extra,PASSIVES,hand)')&&viewer.includes('lp,enemyLP:lp,draw:hand,enemyDraw:hand,seed:this.seed'),'a watched tournament duel starts with the tournament\'s LP and hand; other duels as before');
 ok(viewer.includes('const limit=this.match&&turnLimitResult(this.state,settingsOf(this.tournament).turnLimit);if(limit)this.state={...this.state,finished:limit}'),'a watched duel stops at the turn limit');
 ok(viewer.includes("if(action==='t-settings')return this.openTournamentSettings();")&&viewer.includes("newTournament(Number(button.dataset.size),this.tournamentSettings())"),'the gear opens the window; a new bracket takes the device settings');
 ok(/if\(rules\.shuffle\)shuffleSlots\(t\);if\(rules\.speed\)this\.speed=rules\.speed;t\.started=true/.test(viewer),'Start shuffles and sets the speed when asked');

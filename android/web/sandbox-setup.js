@@ -5,7 +5,7 @@ import {CPUViewer} from './cpu-viewer.js';
 import {relicImage,relicArtwork} from './ui-art.js';
 import {relicCard} from './relic-inspect.js';
 import {randomSeat} from './free-tag-duel.js';
-import {loadTournament,saveTournament,nextMatch,matchList,recordDuel,resultNote,champion,playerSide,playerOut,isYou,settingsOf,deckLabel,filled,fillRandomTiers,FREE_SETTINGS_KEY} from './cpu-tournament.js';
+import {loadTournament,saveTournament,nextMatch,matchList,recordDuel,resultNote,champion,playerSide,playerOut,isYou,isTag,settingsOf,deckLabel,filled,fillRandomTiers,entryName,FREE_SETTINGS_KEY} from './cpu-tournament.js';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Relics per side (sandbox.py LIMIT).
 export const SANDBOX_LIMIT=30;
@@ -96,12 +96,18 @@ export class SandboxSetup extends CPUViewer{
   return super.action(action,button);
  }
  // Tournament (player mode). A saved entry is kept only while its deck still exists.
- validEntry(e){if(e.you)return !!this.content.characters[e.id]&&!!(e.deck?.main?.length||this.content.cpuDecks[e.id]?.[e.tier]?.main?.length);return !!this.content.cpuDecks[e.id]?.[e.tier]?.main?.length}
+ validEntry(e){if(e.you)return !!this.content.characters[e.id]&&!!(e.deck?.main?.length||this.content.cpuDecks[e.id]?.[e.tier]?.main?.length);return !!this.content.characters[e.id]&&!!this.content.cpuDecks[e.id]?.[e.tier]?.main?.length}
  // The player's slot: the Free Duel "You" seat (before the bracket is opened it is the seat as set; playMatch borrows the
  // seats for watched CPU matches, so the copy taken when the bracket opened counts then).
+ // A Tag tournament adds the player's CPU partner: the Free Duel "Partner" seat (2), random until one is chosen.
  yourEntry(){const pick=this.savedPick||{characters:this.characters,tiers:this.tiers,ownDecks:this.ownDecks},id=pick.characters[0],tier=pick.tiers[0],own=pick.ownDecks[0];
   const ch=this.content.characters[id],record=this.content.cpuDecks[id]?.[tier];
-  return own?{id,tier,you:true,key:own.key,title:own.title,deck:{main:[...own.deck.main],extra:[...(own.deck.extra||[])]}}:{id,tier,you:true,title:`${ch?.name||'CPU'} · ${deckLabel(record,tier)}`}}
+  const you=own?{id,tier,you:true,key:own.key,title:own.title,deck:{main:[...own.deck.main],extra:[...(own.deck.extra||[])]}}:{id,tier,you:true,title:`${ch?.name||'CPU'} · ${deckLabel(record,tier)}`};
+  if(!isTag(this.tournament))return you;
+  if(!this.ids.includes(pick.characters[2])&&!pick.ownDecks[2]){const r=randomSeat(this.ids,this.content.cpuDecks);pick.characters[2]=r.id;pick.tiers[2]=r.tier}
+  const mate=pick.ownDecks[2],mid=pick.characters[2],mtier=pick.tiers[2]??0;
+  you.mate=mate?{id:mid,tier:mtier,key:mate.key,title:mate.title,deck:{main:[...mate.deck.main],extra:[...(mate.deck.extra||[])]}}:{id:mid,tier:Math.max(0,Math.min(mtier,(this.content.cpuDecks[mid]?.length||1)-1))};
+  return you}
  showTournament(busy='',options={}){
   const t=this.tournament;
   if(t&&!t.started){const at=t.slots.findIndex(isYou);t.slots[at<0?0:at]=this.yourEntry();if(!filled(t))fillRandomTiers(t,this.content,this.ids)}
@@ -115,11 +121,12 @@ export class SandboxSetup extends CPUViewer{
   if(t&&!t.started){
    if(action==='t-random'){t.slots=t.slots.map(s=>isYou(s)?s:null);t.picking=null;return this.showTournament()}
    if(action==='t-slot'&&!isYou(t.slots[Number(button.dataset.slot)]))return;
-   const mine=t.picking!=null&&isYou(t.slots[t.picking]),pick=this.savedPick;
+   // The seat the picker fills: yours (0), or in a Tag tournament your partner's (the Free Duel seat 2).
+   const mine=t.picking!=null&&isYou(t.slots[t.picking]),pick=this.savedPick,seat=isTag(t)&&t.pickSeat?2:0;
    if(mine&&pick&&action==='t-pick'){const id=Number(button.dataset.id),tier=Number(button.dataset.tier);if(!this.content.cpuDecks[id]?.[tier]?.main?.length)return;
-    pick.characters[0]=id;pick.tiers[0]=tier;pick.ownDecks[0]=null;t.picking=null;return this.showTournament()}
+    pick.characters[seat]=id;pick.tiers[seat]=tier;pick.ownDecks[seat]=null;t.picking=null;return this.showTournament()}
    if(mine&&pick&&action==='t-own'){const o=this.ownDeckList().find(x=>x.key===button.dataset.key);if(!o?.deck.main.length)return;
-    pick.ownDecks[0]={...o,deck:structuredClone(o.deck)};if(o.character!=null){pick.characters[0]=o.character;pick.tiers[0]=o.tier}t.picking=null;return this.showTournament()}
+    pick.ownDecks[seat]={...o,deck:structuredClone(o.deck)};if(o.character!=null){pick.characters[seat]=o.character;pick.tiers[seat]=o.tier}else if(seat&&!this.ids.includes(pick.characters[seat])){pick.characters[seat]=pick.characters[0];pick.tiers[seat]=pick.tiers[0]}t.picking=null;return this.showTournament()}
   }
   return super.tournamentAction(action,button);
  }
@@ -135,7 +142,9 @@ export class SandboxSetup extends CPUViewer{
  async playMatch(){const t=this.tournament,n=t&&nextMatch(t),side=playerSide(n);if(side<0)return super.playMatch();
   t.note='';t.fresh=null;this.showTournament('',{intro:n});const token=this.generation;await new Promise(r=>setTimeout(r,2300));if(token!==this.generation||!this.tournamentOpen)return;
   const you=side?n.b:n.a,them=side?n.a:n.b,rules=settingsOf(t),deck=e=>{const d=e.deck||this.content.cpuDecks[e.id][e.tier];return {main:[...d.main],extra:[...(d.extra||[])]}};
-  return this.options.onDuel({characters:[you.id,them.id],decks:[deck(you),deck(them)],relics:[[],[]],allowed:[],lp:[rules.lp,rules.lp],draw:[rules.hand,rules.hand],tournament:{key:n.key,side,turnLimit:rules.turnLimit}});
+  // A Tag tournament: a Free Tag Duel, seats [you, opponent 1, your partner, opponent 2] (free-tag-duel.js).
+  const tag=isTag(t)&&you.mate&&them.mate,seats=tag?[you,them,you.mate,them.mate]:[you,them];
+  return this.options.onDuel({...(tag?{tag:true}:{}),characters:seats.map(e=>e.id),decks:seats.map(deck),relics:[[],[]],allowed:[],lp:[rules.lp,rules.lp],draw:[rules.hand,rules.hand],tournament:{key:n.key,side,turnLimit:rules.turnLimit}});
  }
  begin(){
   // A Tag Duel sends four seats in seat order: you, opponent 1, partner, opponent 2.

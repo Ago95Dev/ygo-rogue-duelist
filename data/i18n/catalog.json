@@ -34828,5 +34828,53 @@
   "en": "The duels you play here count toward achievements.",
   "kind": "exact",
   "ctx": "Dec 14 (free tourney achievements): Free Duels unlock achievements only in Tournament mode"
+ },
+ {
+  "group": "ui",
+  "en": "{0} teams",
+  "kind": "pattern",
+  "ctx": "Dec 14 (Tag tournaments): Watch CPU duel and Free Duels tournaments of two-duelist teams"
+ },
+ {
+  "group": "ui",
+  "en": "Tournament · {0} teams",
+  "kind": "pattern",
+  "ctx": "Dec 14 (Tag tournaments): Watch CPU duel and Free Duels tournaments of two-duelist teams"
+ },
+ {
+  "group": "ui",
+  "en": "Teams of two share their LP.",
+  "kind": "exact",
+  "ctx": "Dec 14 (Tag tournaments): Watch CPU duel and Free Duels tournaments of two-duelist teams"
+ },
+ {
+  "group": "ui",
+  "en": "Teams of two share their LP. A CPU partner duels beside you.",
+  "kind": "exact",
+  "ctx": "Dec 14 (Tag tournaments): Watch CPU duel and Free Duels tournaments of two-duelist teams"
+ },
+ {
+  "group": "ui",
+  "en": "Tap your own slot to change your deck or your partner.",
+  "kind": "exact",
+  "ctx": "Dec 14 (Tag tournaments): Watch CPU duel and Free Duels tournaments of two-duelist teams"
+ },
+ {
+  "group": "ui",
+  "en": "Duelist 1",
+  "kind": "exact",
+  "ctx": "Dec 14 (Tag tournaments): Watch CPU duel and Free Duels tournaments of two-duelist teams"
+ },
+ {
+  "group": "ui",
+  "en": "Duelist 2",
+  "kind": "exact",
+  "ctx": "Dec 14 (Tag tournaments): Watch CPU duel and Free Duels tournaments of two-duelist teams"
+ },
+ {
+  "group": "ui",
+  "en": "Your partner",
+  "kind": "exact",
+  "ctx": "Dec 14 (Tag tournaments): Watch CPU duel and Free Duels tournaments of two-duelist teams"
  }
 ]

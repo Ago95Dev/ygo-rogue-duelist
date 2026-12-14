@@ -6669,5 +6669,12 @@
  "Choose your deck": "Scegli il tuo mazzo",
  "Build any deck and duel any opponent. Free Duels don't unlock achievements, except in Tournament mode.": "Crea qualsiasi mazzo e sfida qualsiasi avversario. I Duelli liberi non sbloccano obiettivi, tranne in modalità Torneo.",
  "You and a CPU partner against two CPU opponents. Free Duels don't unlock achievements, except in Tournament mode.": "Tu e un compagno CPU contro due avversari CPU. I Duelli liberi non sbloccano obiettivi, tranne in modalità Torneo.",
- "The duels you play here count toward achievements.": "I duelli che giochi qui contano per gli obiettivi."
+ "The duels you play here count toward achievements.": "I duelli che giochi qui contano per gli obiettivi.",
+ "{0} teams": "{0} squadre",
+ "Tournament · {0} teams": "Torneo · {0} squadre",
+ "Teams of two share their LP.": "Le squadre da due condividono i LP.",
+ "Teams of two share their LP. A CPU partner duels beside you.": "Le squadre da due condividono i LP. Un compagno CPU duella al tuo fianco.",
+ "Tap your own slot to change your deck or your partner.": "Tocca il tuo slot per cambiare il tuo mazzo o il tuo compagno.",
+ "Duelist 1": "Duellante 1",
+ "Duelist 2": "Duellante 2"
 }
