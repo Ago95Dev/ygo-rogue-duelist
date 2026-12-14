@@ -120,11 +120,21 @@ try{
   plan:m=>{if(m.type===M.SELECT_IDLECMD&&m.player===0)seen.blr=m.activates.some(c=>c.code===id('Black Luster Ritual'));return null}});
  assert.equal(seen.blr,false,'no relic: Black Luster Ritual has no Ritual Monster to Summon from the hand');
 
- // Unbound Rite: Paladin of White Dragon in place of the Normal Summon, then no Normal Summon this turn.
+ // Unbound Rite (user, 2026-12-15): a Ritual Summon from the hand with Tributes, no once-per-turn, the Normal Summon kept.
+ seen={n:0};
+ play('unbound_rite',{deck:fill('Mystical Space Typhoon'),setup:[at(id('Celtic Guardian')),at(id('Battle Ox')),at(id('Gemini Elf')),toHand(id('Paladin of White Dragon')),toHand(id('Paladin of White Dragon')),toHand(id('Paladin of White Dragon')),toHand(id('Kuriboh'))].join(' '),turns:1,
+  plan:m=>{if(m.type!==M.SELECT_IDLECMD||m.player!==0||e.turn!==1)return null;const k=m.special_summons.findIndex(c=>c.code===id('Paladin of White Dragon')&&c.location===L.HAND);
+   if(k>=0&&seen.n<2){seen.n++;return {type:R.SELECT_IDLECMD,action:I.SELECT_SPECIAL_SUMMON,index:k}}seen.summons=m.summons.length;return null}});
+ assert.deepEqual([named('Paladin of White Dragon').length>=2,seen.summons>0],[true,true],'Unbound Rite: two Ritual Summons from the hand in one turn, and the Normal Summon is still there');
  seen={};
- play('unbound_rite',{deck:fill('Celtic Guardian'),setup:toHand(id('Paladin of White Dragon')),turns:1,
-  plan:m=>{if(m.type===M.SELECT_IDLECMD&&m.player===0&&e.turn===1&&named('Paladin of White Dragon').length)seen.after=m.summons.length;return specialOn(1,'Paladin of White Dragon')(m)}});
- assert.deepEqual([named('Paladin of White Dragon').length,seen.after],[1,0],'Unbound Rite: Summoned, and the Normal Summon is spent');
+ play('unbound_rite',{deck:fill('Mystical Space Typhoon'),setup:toHand(id('Paladin of White Dragon')),turns:1,
+  plan:m=>{if(m.type===M.SELECT_IDLECMD&&m.player===0&&e.turn===1&&seen.offered===undefined)seen.offered=m.special_summons.some(c=>c.code===id('Paladin of White Dragon'));return null}});
+ assert.equal(seen.offered,false,'Unbound Rite: no Tributes, no Ritual Summon without a Ritual Spell');
+ // Its Ritual Spells need no Tributes and summon any Ritual Monster: Black Luster Ritual, an empty field, Paladin in the Deck.
+ const noPal=`Duel.SendtoDeck(Duel.GetMatchingGroup(Card.IsCode,0,LOCATION_HAND,0,nil,${id('Paladin of White Dragon')}),nil,SEQ_DECKSHUFFLE,REASON_RULE)`;
+ play('unbound_rite',{deck:fill('Paladin of White Dragon','Mystical Space Typhoon'),setup:[toHand(id('Black Luster Ritual')),toHand(id('Kuriboh')),noPal].join(' '),turns:1,
+  plan:activateOn(1,c=>c.code===id('Black Luster Ritual'))});
+ assert.deepEqual([named('Paladin of White Dragon').length,mine(0,L.HAND).filter(c=>c.code===id('Kuriboh')).length],[1,1],'Unbound Rite: Black Luster Ritual Ritual Summons Paladin of White Dragon from the Deck with no Tribute');
 
  // The Divine Knowledge from Agents: Normal Summon Mars: The Sanctuary in the Sky from the Deck (only Mars and it there).
  const deckCount={};

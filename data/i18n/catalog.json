@@ -32935,7 +32935,7 @@
  },
  {
   "group": "relic",
-  "en": "Once per turn, in place of your Normal Summon or Set, you can Special Summon 1 Ritual Monster from your hand by Tributing the monsters a Normal Summon of its Level would need. Ritual Spell Cards you activate can Ritual Summon any Ritual Monster from your hand or Deck.",
+  "en": "You can Ritual Summon 1 Ritual Monster from your hand or Extra Deck without a Ritual Spell Card, by Tributing monsters from your hand or field whose total Levels equal or exceed its Level. Ritual Spell Cards you activate can Ritual Summon any Ritual Monster from your hand, Deck or Extra Deck, without Tributing.",
   "kind": "exact",
   "ctx": "relic effect (unbound_rite)"
  },

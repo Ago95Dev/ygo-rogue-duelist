@@ -27,7 +27,9 @@ def thousand_hand_rite():
  still Tributed. The material check and the release go through Duel.GetRitualMaterial, Card.IsCanBeRitualMaterial and
  Duel.ReleaseRitualMaterial (proc_ritual.lua); Card.SetMaterial, which proc_ritual calls just before the release, names the
  monster being summoned. `rp==0` is the owner (the mirrored copy flips it). sync() sends the waiting list to the duel
- screen (RITE_HINT) after each change, so the Extra Deck pile shows them."""
+ screen (RITE_HINT) after each change, so the Extra Deck pile shows them.
+ Unbound Rite's Extra Deck summon (relics_dec9b.rite_vault_summon) reads the vault through RITE_VAULTS and is told of each
+ card put aside through RITE_ON_STORE; both are empty without it, and nothing here changes because of them."""
  from approved_relic_effects import event
  ritual='c:IsType(TYPE_RITUAL) and c:IsMonster()'
  procedure='''do local G=(_G and _G.Duel) or Duel
@@ -35,12 +37,13 @@ local vault=Group.CreateGroup() vault:KeepAlive()
 local function mine(rp) return rp==0 end
 local function waiting() return vault:Filter(function(c) return c:GetLocation()==0 end,nil) end
 local function rite(c) return c~=nil and c:GetLocation()==0 and vault:IsContains(c) end
+RITE_VAULTS=RITE_VAULTS or {} table.insert(RITE_VAULTS,rite)
 local synced=''
 local function sync() local codes={} for c in waiting():Iter() do codes[#codes+1]=c:GetOriginalCode() end table.sort(codes)
  local key=table.concat(codes,',') if key==synced then return end synced=key
  Duel.Hint(HINT_MESSAGE,0,'''+str(RITE_HINT-1)+''') for _,code in ipairs(codes) do Duel.Hint(HINT_MESSAGE,0,'''+str(RITE_HINT)+'''+code) end end
 local function store() local g=Duel.GetMatchingGroup(function(c) return '''+ritual+''' end,0,LOCATION_DECK,0,nil) if #g==0 then return sync() end
- for c in g:Iter() do vault:AddCard(Duel.CreateToken(0,c:GetOriginalCode())) end G.RemoveCards(g) sync() end
+ for c in g:Iter() do local t=Duel.CreateToken(0,c:GetOriginalCode()) vault:AddCard(t) for _,f in ipairs(RITE_ON_STORE or {}) do f(t) end end G.RemoveCards(g) sync() end
 local function banishable(c) return c:IsControler(0) and c:IsLocation(LOCATION_HAND|LOCATION_GRAVE) and c:IsMonster() and c:IsAbleToRemove() end
 local wrapped=setmetatable({},{__mode='k'})
 local nv=aux.NecroValleyFilter

@@ -13,6 +13,7 @@ const scripts=JSON.parse(execFileSync(python,['-B','-c',`import sys,json;sys.pat
 base={'curses':[],'challenge_level':0,'character':0}
 out={k:passives.script(dict(base,artifacts=[k] if k else []),telemetry=False) for k in ['','thousand_hand_rite','sudden_death']}
 out['mirror']=passives.script(dict(base,artifacts=[],curses=['relic_mirror'],mirrored_relics=['thousand_hand_rite']),telemetry=False)
+out['unbound']=passives.script(dict(base,artifacts=['thousand_hand_rite','unbound_rite']),telemetry=False)
 print(json.dumps(out))`],{cwd:root,encoding:'utf8',maxBuffer:1<<26}));
 assert.notEqual(scripts.thousand_hand_rite,scripts[''],'Thousand-Hand Rite has a duel script');
 assert.notEqual(scripts.sudden_death,scripts[''],'Sudden Death shows itself in the Duel');
@@ -96,6 +97,25 @@ assert.equal(e.query(0,L.MZONE).filter(Boolean).length,0,'nothing for the player
 assert.equal(count(L.DECK,SOLDIER)+count(L.HAND,SOLDIER),2,"the player's Ritual Monsters stay in the Deck");
 // The client's card lookups for a card outside the Duel (location 0) get an empty list, never a core error.
 assert.deepEqual(e.query(0,0),[]);
-// 6. Sudden Death runs without errors.
+// 6. With Unbound Rite (user, 2026-12-15: "make it work like contact fusions where you can click special summon in the extra
+// deck"): each set-aside card has its own Ritual Summon, an activation the core lists with its code at location 0 (mobile.js
+// shows it on the card in the Extra Deck pile). Without Unbound Rite there is none.
+function firstIdle(key,rituals){e.start(deck(rituals),Array(40).fill(OX),8000,8000,5,5,[],[],scripts[key]);
+ for(let i=0;i<400&&e.pending&&!(e.pending.type===M.SELECT_IDLECMD&&e.pending.player===0);i++)e.respond(e.auto());return e.pending}
+const riteEntries=m=>(m.activates||[]).map((c,index)=>({c,index})).filter(x=>x.c.location===0&&Number(x.c.description)===1171);
+assert.equal(riteEntries(firstIdle('thousand_hand_rite',3)).length,0,'Thousand-Hand Rite alone: no Ritual Summon of its own');
+let m=firstIdle('unbound',3);const vaultBefore=[...e.riteVault[0]],fieldBefore=count(L.MZONE,SOLDIER);
+assert.deepEqual(riteEntries(m).map(x=>x.c.code),vaultBefore,'Unbound Rite: one Ritual Summon per set-aside card');
+e.respond({type:R.SELECT_IDLECMD,action:I.SELECT_ACTIVATE,index:riteEntries(m)[0].index});
+for(let i=0;i<400&&e.pending&&!(e.pending.type===M.SELECT_IDLECMD&&e.pending.player===0);i++)e.respond(e.auto());
+assert.deepEqual(e.errors.filter(x=>String(x).trim()),[],'Unbound Rite + Thousand-Hand Rite: no script errors');
+assert.equal(e.riteVault[0].length,vaultBefore.length-1,'the summoned card leaves the Extra Deck pile');
+assert.equal(count(L.MZONE,SOLDIER)+count(L.GRAVE,SOLDIER)+count(L.REMOVED,SOLDIER),fieldBefore+1,'one more Black Luster Soldier is out of the Extra Deck pile');
+assert.ok(e.query(0,L.MZONE).some(c=>c?.code===SOLDIER),'it is on the field');
+// Its Ritual Spells summon a set-aside card with no material at all.
+const free=duel('unbound',{rituals:2,hand:[RITUAL],pick:L.HAND});
+assert.ok(free.activated,'Unbound Rite: Black Luster Ritual is activated with no material needed');
+assert.deepEqual([free.after.soldiers,free.after.removed,free.after.grave],[2,0,0],'summoned from the Extra Deck pile, nothing Tributed or banished');
+// 7. Sudden Death runs without errors.
 duel('sudden_death');
-console.log('PASS Thousand-Hand Rite in the real core: Ritual Monsters set aside before the opening hands, start-of-Duel summon + draw 2, Ritual Spells summon the set-aside ones banishing hand/GY material, hand Ritual Summons unchanged, Relic Mirror copy; Sudden Death script runs');
+console.log('PASS Thousand-Hand Rite in the real core: Ritual Monsters set aside before the opening hands, start-of-Duel summon + draw 2, Ritual Spells summon the set-aside ones banishing hand/GY material, hand Ritual Summons unchanged, Relic Mirror copy, Unbound Rite Extra Deck Ritual Summon and free Ritual Spells; Sudden Death script runs');

@@ -444,7 +444,8 @@ export function smartContext(e,p,L,prompt=null){
  };
  // Ritual Archive and Unbound Rite: our Ritual Spells also Ritual Summon from the Deck (CPU sees the new relics, Dec 12).
  const ritualPool=()=>relic(p,'ritual_archive')||relic(p,'unbound_rite')?[...hand,...q(p,L.DECK)]:hand;
- const ritualReady=c=>ritualPool().some(m=>matchesRitual(c,m)&&ritualMaterialReady(c,m));
+ // Unbound Rite (user, 2026-12-15): any of our Ritual Spells Ritual Summons any Ritual Monster from the hand or Deck, with no material.
+ const ritualReady=c=>relic(p,'unbound_rite')?ritualPool().some(m=>(data(m).type&0x81)===0x81):ritualPool().some(m=>matchesRitual(c,m)&&ritualMaterialReady(c,m));
  const lvl=c=>c.level??e.cards.get(c.code)?.level??0,race=c=>e.cards.get(c.code)?.race||'';
  // A Fusion Weapon in hand makes a Level 6 or lower Fusion 1500 ATK stronger: Musician King (1750) and Empress Judge
  // (2100) beat nothing at T2/T3 on their own, so Polymerization and Re-Fusion sat in hand (Johnny Steps deck review, 2026-11-23).

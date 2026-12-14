@@ -2215,12 +2215,23 @@ function legalCardActions(player,loc,seq,code){const m=engine.pending;if(m?.play
  // Only command prompts tie choices to field cards; skip building every other prompt's choices
  // (a card-name prompt lists the whole card pool) once per zone on each render.
  if(m.type!==M.SELECT_IDLECMD&&m.type!==M.SELECT_BATTLECMD)return [];
+ if(loc===L.EXTRA&&seq>=1000)return riteSummons(m,seq-1000,code);
 
  const lists=m.type===M.SELECT_IDLECMD?{[I.SELECT_SUMMON]:m.summons,[I.SELECT_SPECIAL_SUMMON]:m.special_summons,[I.SELECT_MONSTER_SET]:m.monster_sets,[I.SELECT_SPELL_SET]:m.spell_sets,[I.SELECT_ACTIVATE]:m.activates,[I.SELECT_POS_CHANGE]:m.pos_changes}:m.type===M.SELECT_BATTLECMD?{[B.SELECT_BATTLE]:m.attacks,[B.SELECT_CHAIN]:m.chains}:{};
 
  return engine.choices(m).filter(a=>{const c=lists[a.response.action]?.[a.response.index];if(!c||c.location!==loc||c.sequence!==seq)return false;return a.code===code||(m.type===M.SELECT_BATTLECMD&&a.response.action===B.SELECT_BATTLE)});
 
 }
+
+// Unbound Rite (user, 2026-12-15: "make it work like contact fusions where you can click special summon in the extra deck"):
+// each of Thousand-Hand Rite's Extra Deck cards (riteExtra: sequence 1000 + its place in engine.riteVault) has a Ritual
+// Summon of its own, an Ignition Effect the core lists with that card's code at location 0 and the "Ritual Summon"
+// description (relics_dec9b.rite_vault_summon). Copies of one card are alike, so the nth copy takes the nth entry.
+const RITE_SUMMON_DESC=1171;
+const riteSummonEntries=m=>m?.player===0&&m.type===M.SELECT_IDLECMD?(m.activates||[]).map((c,index)=>({c,index})).filter(x=>x.c.location===0&&Number(x.c.description)===RITE_SUMMON_DESC&&engine?.riteVault?.[0]?.includes(Number(x.c.code))):[];
+function riteSummons(m,i,code){const vault=engine?.riteVault?.[0]||[];if(vault[i]!==code)return [];
+ const hit=riteSummonEntries(m).filter(x=>x.c.code===code)[vault.slice(0,i).filter(x=>x===code).length];
+ return hit?[{label:'Ritual Summon · '+engine.name(code),response:{type:R.SELECT_IDLECMD,action:I.SELECT_ACTIVATE,index:hit.index},code}]:[];}
 
 function tapActivateOpponentChain(player,loc,seq,code){const m=engine?.pending;if(player!==0||engine?.player===0||m?.player!==0||m.type!==M.SELECT_CHAIN||m.forced||offerChain(m)||busy)return false;const matches=legalCardActions(player,loc,seq,code);if(!matches.length)return false;clearTimeout(aiTimer);clearTimeout(manualChainTimer);manualChainTimer=0;manualChainPrompt=null;heldChainPrompt=m;setPreview(code,{dataset:{zone:[player,loc,seq].join(',')}});chooseReaction(matches.map(a=>a.index));return true}
 
@@ -2397,7 +2408,7 @@ function zone(c,player,loc,seq,col,row,label=''){const m=engine.pending,isPlace=
 function pileSummons(player,kind){const m=engine.pending,loc={extra:L.EXTRA,deck:L.DECK}[kind];return player===0&&loc!==undefined&&m?.player===0&&m.type===M.SELECT_IDLECMD?(m.special_summons||[]).filter(c=>c.location===loc):[]}
 // The Graveyard glows too when a card in it can act now, such as Last Will's later Special Summon (flag 9cd89f0b).
 function graveActionReady(player){const m=engine.pending;return player===0&&m?.player===0&&m.type===M.SELECT_IDLECMD&&[...(m.activates||[]),...(m.special_summons||[])].some(c=>c.location===L.GRAVE)}
-function extraSummonReady(player,kind){return pileSummons(player,kind).length>0||kind==='grave'&&graveActionReady(player)}
+function extraSummonReady(player,kind){return pileSummons(player,kind).length>0||kind==='grave'&&graveActionReady(player)||kind==='extra'&&player===0&&riteSummonEntries(engine.pending).length>0}
 function pile(player,kind,col,row){const p=snapshot.players[player],items=p[kind],count=Array.isArray(items)?items.length:items;const name={deck:'Deck',extra:'Extra',grave:'Graveyard',banished:'Banished'}[kind];const top=Array.isArray(items)?items.filter(Boolean).at(-1):null;const shown=kind==='deck'?p.deckTop:top&&(kind==='grave'||top.position&5)?top.code:null;const visible=!!shown;const img=count?(visible?image(shown):backFor(player)):null;return `<button class="zone pile${kind==='deck'&&count>10?' stacked':''}${extraSummonReady(player,kind)?' summon-ready':''}" style="grid-column:${col};grid-row:${row}" data-pile="${player},${kind}" ${visible?`data-preview="${shown}"`:''}>${img?`<img src="${img}">`:''}<span class="count">${count||0}</span><span class="zone-name">${name}</span></button>`}
 
 const phases=[[1,'DP'],[2,'SP'],[4,'MP1'],[8,'BP'],[256,'MP2'],[512,'EP']];
@@ -3363,8 +3374,8 @@ function showGraveActions(el,player){removeActions();const pop=document.createEl
  const b=document.createElement('button');b.textContent='Inspect';b.onclick=e=>{e.stopPropagation();removeActions();showPile(player,'grave')};pop.append(b);
  document.body.append(pop);const r=pageRect(el),h=pop.offsetHeight;pop.style.left=Math.max(3,Math.min(pageWidth()-pop.offsetWidth-3,r.left+r.width/2-pop.offsetWidth/2))+'px';pop.style.top=Math.max(4,r.top-h-8)+'px';
 }
-// Thousand-Hand Rite's Ritual Monsters wait outside the Duel; the Extra Deck pile shows them as its own cards (no actions:
-// a Ritual Spell summons them).
+// Thousand-Hand Rite's Ritual Monsters wait outside the Duel; the Extra Deck pile shows them as its own cards (a Ritual
+// Spell summons them; with Unbound Rite each also has a Ritual Summon button, legalCardActions -> riteSummons).
 const riteExtra=player=>(engine?.riteVault?.[player]||[]).map((code,i)=>({code,controller:player,location:L.EXTRA,sequence:1000+i,position:5,rite:true}));
 // Discord Dec 11 (ITranscendencEI: "how do you Special Summon ritual monsters from your extra deck ... on mobile?"): with
 // them in the pile, it says how, and lists the Ritual Spells you can activate right now (the same Activate as the hand's).
