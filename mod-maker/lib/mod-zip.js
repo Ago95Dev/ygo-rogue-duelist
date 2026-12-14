@@ -2,6 +2,20 @@
 // (De)CompressionStream, so the game ships no archive library. Only what mods need: stored and deflated entries, no
 // ZIP64, no encryption.
 const CRC_TABLE=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+// A file name: UTF-8 when the entry says so (flag 0x800) or when its bytes are UTF-8; else the code page the tool that
+// made the ZIP used. Windows' own "Send to ZIP" and older tools write names in an old code page without the flag, so "épée"
+// came out as "�p�e" and the duelist's background was not found (Dragunfire's mod, Dec 14). Between CP437 (the ZIP
+// standard) and Windows-1252, the one that gives more of the accented letters and apostrophes names use wins.
+const CP437_HIGH='ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u00a0';
+const LETTERS=/[àâäçéèêëîïôöùûüÿœæáíóúñãõßÀÂÄÇÉÈÊËÎÏÔÖÙÛÜÑ’‘]/g;   // letters and marks names really use
+function zipName(bytes,flags,utf8){
+ if(flags&0x800)return utf8.decode(bytes);
+ try{return new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch{}
+ const cp437=Array.from(bytes,b=>b<128?String.fromCharCode(b):CP437_HIGH[b-128]).join('');
+ let ansi='';try{ansi=new TextDecoder('windows-1252').decode(bytes)}catch{}
+ const score=t=>(t.match(LETTERS)||[]).length;
+ return ansi&&score(ansi)>score(cp437)?ansi:cp437;
+}
 export function crc32(bytes,previous=0){let c=(previous^0xFFFFFFFF)>>>0;for(let i=0;i<bytes.length;i++)c=CRC_TABLE[(c^bytes[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
 // A Blob's CRC, read 4 MB at a time.
 export async function crc32Blob(blob){let c=0;for(let at=0;at<blob.size;at+=4194304)c=crc32(new Uint8Array(await blob.slice(at,at+4194304).arrayBuffer()),c);return c}
@@ -112,7 +126,7 @@ export async function readZip(input,{maxFiles=MAX_MOD_FILES,keep=null,blobs,onPr
  for(let n=0;n<count;n++){
   if(view.getUint32(p,true)!==0x02014b50)throw Error('The ZIP archive is damaged.');
   const flags=view.getUint16(p+8,true),method=view.getUint16(p+10,true),crc=view.getUint32(p+16,true),size=view.getUint32(p+20,true),plain=view.getUint32(p+24,true),nameLength=view.getUint16(p+28,true),extraLength=view.getUint16(p+30,true),commentLength=view.getUint16(p+32,true),local=view.getUint32(p+42,true);
-  const rawName=utf8.decode(bytes.subarray(p+46,p+46+nameLength));p+=46+nameLength+extraLength+commentLength;
+  const rawName=zipName(bytes.subarray(p+46,p+46+nameLength),flags,utf8);p+=46+nameLength+extraLength+commentLength;
   if(/[\/\\]$/.test(rawName))continue;
   if(flags&1)throw Error('Encrypted ZIP archives are not supported.');
   const name=cleanPath(rawName);if(!name)throw Error('The mod contains an unsafe file path: '+rawName);
@@ -161,7 +175,7 @@ async function readZipBlob(blob,{maxFiles,keep,onProgress,copySlices=SLICES_COPY
   if(p+46>dir.length||view.getUint32(p,true)!==0x02014b50)throw Error('The ZIP archive is damaged.');
   const flags=view.getUint16(p+8,true),method=view.getUint16(p+10,true),crc=view.getUint32(p+16,true),nameLength=view.getUint16(p+28,true),extraLength=view.getUint16(p+30,true),commentLength=view.getUint16(p+32,true);
   let size=view.getUint32(p+20,true),plain=view.getUint32(p+24,true),local=view.getUint32(p+42,true);
-  const rawName=utf8.decode(dir.subarray(p+46,p+46+nameLength));
+  const rawName=zipName(dir.subarray(p+46,p+46+nameLength),flags,utf8);
   // ZIP64 sizes and offsets: 0xFFFFFFFF in the entry, the real value in its extra field 0x0001, in this order.
   if(size===0xFFFFFFFF||plain===0xFFFFFFFF||local===0xFFFFFFFF)for(let x=p+46+nameLength,stop=x+extraLength;x+4<=stop;){
    const id=view.getUint16(x,true),len=view.getUint16(x+2,true);

@@ -13,6 +13,7 @@ import {cpuSection} from './cpu-hints-editor.js';
 import {chainAskBox} from './chain-ask.js';
 import {groupRows,folderOf,folderField,syncFolders,dropOnto} from './folders.js';
 import {peekable} from './card-peek.js';
+import {forgetCard} from './card-cleanup.js';
 import {allArchetypes} from './archetypes.js';
 import {edoproButtons,fetchCardPicture,isRealCard,edoproPictureURL,pictureURLs,smallPicture,officialScript,editableBlockScript} from './edopro.js';
 
@@ -633,10 +634,14 @@ function editNew(card,rerender){
   el('div',{class:'studio-head'},el('h3',{text:card.name||'New card'}),el('span',{class:'grow'}),
    el('button',{type:'button',title:'Opens the game in a duel set up for this test',onclick:()=>testDuelFor({card:Number(card.id)})},icon('play'),el('span',{text:'Test in a duel…'})),
    el('button',{type:'button',onclick:()=>addCard(rerender,card)},icon('copy'),el('span',{text:'Duplicate'})),
-   el('button',{type:'button',class:'danger',onclick:()=>{const data=cards(),i=data.add.indexOf(card);data.add.splice(i,1);selected=null;changed();rerender();
-    // Where the removed card is still used (packs, decks, materials...): the check before export names each one.
+   el('button',{type:'button',class:'danger',onclick:()=>{const data=cards(),i=data.add.indexOf(card);data.add.splice(i,1);selected=null;
+    // It leaves every pack, rarity list, deck, CPU hint and loadout, and its script and pictures go (card-cleanup.js);
+    // what is left (another card's materials, a relic's text...) the check before export names.
+    const out=card.id?forgetCard(card.id,{name:card.name,game}):{places:0,files:0,undo(){}};
+    changed();rerender();
     const uses=card.id?cardUses(card.id):0;
-    toast(`Removed ${card.name||'the card'}.`+(uses?` It is still used in ${uses} place${uses>1?'s':''} (packs, decks, materials...); Test & export lists them.`:''),{action:{label:'Undo',icon:'undo',run:()=>{data.add.splice(i,0,card);selected={kind:'add',index:i};changed();rerender()}}})}},icon('trash'),el('span',{text:'Remove'}))),
+    toast(`Removed ${card.name||'the card'}`+(out.places?`, and took it out of ${out.places} pack, deck or list entr${out.places>1?'ies':'y'}`:'')+'.'+(uses?` It is still named in ${uses} other place${uses>1?'s':''} (materials, effects...); Test & export lists them.`:''),
+     {action:{label:'Undo',icon:'undo',run:()=>{out.undo();data.add.splice(i,0,card);selected={kind:'add',index:i};changed();rerender()}}})}},icon('trash'),el('span',{text:'Remove'}))),
   form([folderField(()=>[...(cards().add||[]),...(cards()._folders||[]).map(folder=>({folder}))],{hint:'Groups it in the card list. Type a new name to make a folder.'})],card,rerender),
   form(fields.basics,card,rerender),
   summonBox(card,rerender),

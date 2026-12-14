@@ -4,7 +4,7 @@ import {project,followKey,renameDeck,deckUsers,saveSoon} from './store.js';
 import {el} from './form.js';
 import {peekable} from './card-peek.js';
 import {folderField} from './folders.js';
-import {assetURL,moveAsset} from './assets.js';
+import {assetURL,moveAsset,removeAsset} from './assets.js';
 import {cardPicker} from './card-picker.js';
 import {cardPacksField,pickPacks,packPicture,RARITIES,rarityOption} from './pack-pick.js';
 import {duelistsField} from './duelist-grid.js';
@@ -176,6 +176,15 @@ const ifFields={key:'if',label:'Only when',type:'custom',render:(obj,rerender)=>
 
 const WHEN=[['run_start','A run starts'],['duel_start','A duel starts'],['duel_won','A duel is won'],['duel_lost','A duel is lost'],['boss_won','A boss is beaten'],['run_won','A run is won'],['run_lost','A run is lost'],...PLUS.moments];
 const RULE_LUA=()=>'-- Runs at the start of the duels this rule applies to.\n-- Player 0 is the player, 1 the opponent.\nDuel.Recover(0,500,REASON_EFFECT)\n';
+// A removed relic or curse takes its Lua, Python and picture with it (Dragunfire's mod, Dec 14: a removed relic's Lua
+// stayed, so players were asked to trust code that does nothing). Returns an undo.
+function dropOwnFiles(dir,x){
+ if(!x?.key)return null;
+ const texts=[`${dir}/${x.key}.lua`,`${dir}/${x.key}.py`].filter(p=>project.text[p]!=null).map(p=>[p,project.text[p]]);
+ const pics=(dir==='relics'&&x.art&&/\.(png|jpe?g|webp|gif)$/i.test(x.art)?[`assets/relics/${x.art}`]:[]).filter(p=>project.assets[p]).map(p=>[p,project.assets[p]]);
+ for(const [p] of texts)delete project.text[p];for(const [p] of pics)removeAsset(p);
+ return ()=>{for(const [p,t] of texts)project.text[p]=t;for(const [p,a] of pics)project.assets[p]=a};
+}
 const ruleLuaPath=()=>{let n=1;while(project.text[`rules/rule-${n}.lua`]!=null)n++;return `rules/rule-${n}.lua`};
 // A rule's own Python (do.python): apply(run, info) runs at the rule's trigger in the game (mod_hooks.py _code).
 const RULE_INFO={run_start:"info: {'when': 'run_start'}",duel_start:"info: 'duel', 'boss', 'opponent', and 'lp', 'enemy_lp', 'hand', 'enemy_hand' (change these)",
@@ -826,7 +835,7 @@ export const EDITORS=[
   {key:'add',label:'New opponents',icon:'boss',type:'list',itemLabel:'Opponent',addLabel:'Add an opponent',itemIcon:'boss',filter:c=>c.playable===false,make:()=>({playable:false}),empty:'No opponents yet.',thumb:c=>c.sprite?thumbOf('assets/'+c.sprite):null,fields:opponentFields,title:c=>`${c.name||'New opponent'} · ${c.key||'no key'}`},
   decksField,changedDecksField,playableAsOpponents]},
  {id:'relics',title:'Relics',icon:'relic',file:'relics.json',fields:[
-  {key:'add',label:'New relics',icon:'relic',type:'list',folders:true,itemLabel:'Relic',addLabel:'Add a relic',itemIcon:'relic',thumb:r=>r.art?thumbOf(`assets/relics/${r.art}`):null,fields:relicFields,title:r=>`${r.name||'New relic'} · ${r.key||'no key'}`,rowClass:r=>'kind-'+kindOf(r),badge:r=>({shadow:['Shadow','kind-shadow'],fused:['Fused','kind-fused']})[kindOf(r)]||null,
+  {key:'add',label:'New relics',icon:'relic',type:'list',folders:true,itemLabel:'Relic',addLabel:'Add a relic',removed:r=>dropOwnFiles('relics',r),itemIcon:'relic',thumb:r=>r.art?thumbOf(`assets/relics/${r.art}`):null,fields:relicFields,title:r=>`${r.name||'New relic'} · ${r.key||'no key'}`,rowClass:r=>'kind-'+kindOf(r),badge:r=>({shadow:['Shadow','kind-shadow'],fused:['Fused','kind-fused']})[kindOf(r)]||null,
    copy:r=>{const c=structuredClone(r);c.key=(r.key||'relic')+'_copy';c.name=(r.name||'Relic')+' (copy)';delete c.art;return c}},
   {key:'change',label:'Changed game relics',icon:'rule',type:'map',keyLabel:'Relic',keyOptions:()=>relicOptions(relicList().filter(r=>!r.mod)),addLabel:'Change a game relic',title:()=>'',rowClass:k=>'kind-'+relicKind(game.relics.find(r=>r.key===k)),badge:k=>{const g=game.relics.find(r=>r.key===k);return g?.shadow?['Shadow','kind-shadow']:g?.fused?['Fused','kind-fused']:null},fields:k=>[
    {key:'name',label:'Name',type:'text',placeholder:game.relics.find(r=>r.key===k)?.name||''},{key:'price',label:'Price',type:'number',placeholder:String(game.relics.find(r=>r.key===k)?.price??'')},
@@ -845,7 +854,7 @@ export const EDITORS=[
   {key:'remove',label:'Never offered',type:'custom',render:o=>el('div',{class:'field wide'},el('label',{text:'Never offered'}),relicChips(()=>o.remove||[],l=>{if(l.length)o.remove=l;else delete o.remove;changed()},{label:'Never offer a relic…'}))}]},
  {id:'curses',title:'Curses',icon:'curse',file:'curses.json',fields:[
   {key:'_about',type:'custom',render:()=>el('p',{class:'hint wide',text:'Curses come with boss duels, like the game\'s own: new curses join the same pool. An effect lasts the duel it is on, so curses take duel blocks only (no shop or after-duel blocks).'})},
-  {key:'add',label:'New curses',icon:'curse',type:'list',itemLabel:'Curse',addLabel:'Add a curse',itemIcon:'curse',rowClass:()=>'kind-curse',fields:curseFields,title:c=>`${c.name||'New curse'} · ${c.key||'no key'}`,
+  {key:'add',label:'New curses',icon:'curse',type:'list',itemLabel:'Curse',addLabel:'Add a curse',removed:c=>dropOwnFiles('curses',c),itemIcon:'curse',rowClass:()=>'kind-curse',fields:curseFields,title:c=>`${c.name||'New curse'} · ${c.key||'no key'}`,
    copy:c=>{const x=structuredClone(c);x.key=(c.key||'curse')+'_copy';x.name=(c.name||'Curse')+' (copy)';return x}},
   {key:'change',label:'Changed game curses',icon:'rule',type:'map',keyLabel:'Curse',keyOptions:()=>game.curses.map(c=>[c.key,c.name]),addLabel:'Change a game curse',title:()=>'',rowClass:()=>'kind-curse',fields:k=>{const base=game.curses.find(c=>c.key===k);return [
    {key:'name',label:'Name',type:'text',placeholder:base?.name||''},

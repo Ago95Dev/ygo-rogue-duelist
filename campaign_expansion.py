@@ -300,9 +300,12 @@ def install(g):
   # otherwise four packs cannot reliably make a legal 20-card draft.
   profile=storage.profile()
   if not unlocks.available('pack',p['id'],profile):raise ValueError('This booster is still locked. See Collection unlocks.')
-  common=[cid for cid in p['common'] if unlocks.card_allowed(g.BY_ID[cid],profile)]
-  rare=[cid for cid in p['rare'] if unlocks.card_allowed(g.BY_ID[cid],profile)]
-  basic=[cid for cid in set(common if p.get('draft_only') else common+rare+p.get('starter_support',[])) if g.normal_starter(cid) and unlocks.card_allowed(g.BY_ID[cid],profile)]
+  # A card the game does not have (a mod's pack still naming a card the mod removed: Dragunfire's mod, Dec 14, "it stops
+  # him from starting a run") is left out instead of stopping the run with a KeyError.
+  known=lambda cid:cid in g.BY_ID and unlocks.card_allowed(g.BY_ID[cid],profile)
+  common=[cid for cid in p['common'] if known(cid)]
+  rare=[cid for cid in p['rare'] if known(cid)]
+  basic=[cid for cid in set(common if p.get('draft_only') else common+rare+[c for c in p.get('starter_support',[]) if known(c)]) if g.normal_starter(cid)]
   # A mod pack with its own slots or size (mod_shop.py).
   import mod_shop
   if mod_shop.custom(p):return mod_shop.open_pack(p,rng,profile)

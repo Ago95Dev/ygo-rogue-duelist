@@ -172,13 +172,38 @@ function relicArtCheck(label,r,files,err,warn){
  if(hit)warn(`${label}: its picture "${art}" is at ${hit}, not assets/relics/${name}. The game finds it, but upload it in the relic's Picture box to be sure.`);
  else err(`${label}: its picture "${art}" is not in the mod. Upload it in the relic's Picture box.`);
 }
+// Pictures and scripts of cards the mod no longer has, and code of removed relics and curses (card-cleanup.js has the
+// same rules; kept here so the check needs no import).
+// A game card's picture or script stays: the game uses cards/art/<id> and cards/scripts/c<id> for any card, a game card
+// without a "change" entry too (mod-loader.js).
+function leftovers(game){
+ const cards=project.files['cards/cards.json']||{},keep=new Set([...(cards.add||[]).map(c=>Number(c.id)),...Object.keys(cards.change||{}).map(Number),...(game?.cards||[]).map(c=>Number(c[0]))]),out=[];
+ for(const p of [...Object.keys(project.text),...Object.keys(project.assets)]){const m=/^cards\/(?:scripts\/c|art\/|art-source\/)(\d+)\.(?:lua|py|jpg|png)$/.exec(p);if(m&&!keep.has(Number(m[1])))out.push(p)}
+ for(const [dir,file] of [['relics','relics.json'],['curses','curses.json']]){
+  const data=project.files[file]||{},keys=new Set([...(data.add||[]).map(x=>x.key),...Object.keys(data.change||{})].filter(Boolean));
+  for(const p of Object.keys(project.text)){const m=new RegExp(`^${dir}/(.+)\\.(lua|py)$`).exec(p);if(m&&!keys.has(m[1]))out.push(p)}
+ }
+ return out;
+}
+// The mod's file whose name matches <want> once every letter outside plain ASCII is ignored (é, ’ and the "�" a ZIP
+// read with the wrong encoding leaves): only when exactly one does.
+function garbledTwin(want,files){
+ const key=p=>p.normalize('NFC').replace(/[^\x20-\x7e]+/g,'?').toLowerCase(),k=key(want);
+ const hits=[...files.keys()].filter(p=>p!==want&&key(p)===k);
+ return hits.length===1?hits[0]:null;
+}
 export function check(game){
- const out=[],err=t=>out.push({level:'error',text:t}),warn=t=>out.push({level:'warning',text:t}),note=t=>out.push({level:'note',text:t});
+ // fix: {label, run} shows a button that fixes it on Test & export (Dec 14).
+ const out=[],err=(t,fix)=>out.push({level:'error',text:t,fix}),warn=(t,fix)=>out.push({level:'warning',text:t,fix}),note=t=>out.push({level:'note',text:t});
  try{checkManifest(project.files['mod.json'])}catch(e){err(e.message)}
  const icon=project.files['mod.json']?.icon;
  if(icon&&!project.assets[icon])err(`The icon "${icon}" is not in the mod: pick the picture again on Mod info.`);
  else if(icon&&byteSize(project.assets[icon].bytes)>1048576)err('The icon is larger than 1 MB, so the game does not show it.');
  const files=modFiles(),code=[...files.keys()].filter(p=>CODE_FILE.test(p));
+ // Files of cards, relics and curses the mod no longer has (Dragunfire's mod, Dec 14: a removed relic's Lua showed in the
+ // code list and made players trust code that does nothing).
+ {const left=leftovers(game);if(left.length)warn(`${left.length} file${left.length>1?'s':''} of cards, relics or curses this mod no longer has: ${left.slice(0,8).join(', ')}${left.length>8?`, and ${left.length-8} more`:''}. They are still exported.`,
+  {label:'Delete them',run:async()=>{const m=await import('./card-cleanup.js');return m.dropFiles(left)}})}
  if(code.length)warn(`The mod contains code (${code.join(', ')}). Players are asked to trust it before it installs.`);
  const cards=project.files['cards/cards.json']||{},gameIds=new Set(game.cards.map(c=>c[0])),seen=new Set();
  for(const c of cards.add||[]){
@@ -234,7 +259,10 @@ export function check(game){
   // A removed card (or one whose ID was typed wrong) is reported instead of silently missing from the pack.
   const own=new Set((cards.add||[]).map(c=>Number(c.id)));
   const gone=[...(p.common||[]),...(p.rare||[])].filter(id=>!gameIds.has(Number(id))&&!own.has(Number(id)));
-  if(gone.length)err(`Pack ${p.id} holds ${gone.length>1?'cards':'card'} ${gone.join(', ')}, which ${gone.length>1?'are':'is'} not in the game or this mod.`);
+  // Usually a card removed from the mod before Remove cleaned its packs (Dragunfire's mod, Dec 14): one button takes it
+  // out of every pack and deck.
+  if(gone.length)err(`Pack ${p.id} holds ${gone.length>1?'cards':'card'} ${gone.join(', ')}, which ${gone.length>1?'are':'is'} not in the game or this mod (removed from it?).`,
+   {label:'Take '+(gone.length>1?'them':'it')+' out',run:async()=>{const {forgetCard}=await import('./card-cleanup.js');const undos=gone.map(id=>forgetCard(id,{files:false}).undo);return ()=>undos.forEach(u=>u())}});
  }
  // Opponent decks must exist: a deck deleted on the Deck builder leaves its name behind.
  const deckNames=new Set([...Object.keys(project.text).map(p=>/^decks\/(.+)\.ydk$/.exec(p)?.[1]).filter(Boolean),...(game.decks||[])]);
@@ -336,6 +364,14 @@ export function check(game){
  for(const c of (project.files['characters.json']||{}).add||[]){
   for(const f of ['key','name','sprite','pack'])if(!c[f])err(`A new duelist needs a ${f} (${c.name||c.key||'no name'}).`);
   if(c.sprite&&!files.has('assets/'+c.sprite))note(`Duelist ${c.name}: no picture at assets/${c.sprite} in the mod (fine if it is a game picture).`);
+  // Backgrounds (the duelist's and each loadout's). A ZIP made without UTF-8 names turned "épée" into "�p�e"
+  // (Dragunfire's mod, Dec 14): the file with the garbled name is offered back under the name the duelist uses.
+  for(const bg of [c.background,...(c.loadouts||[]).map(l=>l?.background)].filter(Boolean)){
+   const want='assets/'+bg;if(files.has(want))continue;
+   const twin=garbledTwin(want,files);
+   warn(`Duelist ${c.name||c.key}: its background ${want} is not in the mod${twin?` (the mod has ${twin}, the same name with letters lost, likely from a ZIP)`:''}.`,
+    twin?{label:'Use that file',run:()=>{const a=project.assets[twin];project.assets[want]=a;delete project.assets[twin];return ()=>{project.assets[twin]=a;delete project.assets[want]}}}:undefined);
+  }
  }
  for(const fn of CHECKS)try{fn(files,err,warn,note)}catch(e){warn('A check failed: '+e.message)}
  if(!out.some(o=>o.level==='error'))out.push({level:'ok',text:'Ready to export. '+describeMod(files).join(' · ')});

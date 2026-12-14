@@ -157,8 +157,9 @@ function list(spec,obj,rerender,hint){
    el('span',{class:'item-tools'},
     iconButton('up','Move up',e=>move(shown[v-1],e)),iconButton('down','Move down',e=>move(shown[v+1],e)),
     spec.copy===false?null:iconButton('copy','Duplicate',e=>{e.preventDefault();const twin=spec.copy?spec.copy(item):structuredClone(item);items.splice(i+1,0,twin);reveal(twin);changed();rerender()}),
-    iconButton('trash','Remove',e=>{e.preventDefault();items.splice(i,1);clean(obj,spec.key,items);rerender();
-     toast(`Removed ${title}.`,{action:{label:'Undo',icon:'undo',run:()=>{const now=obj[spec.key]||[];now.splice(Math.min(i,now.length),0,item);obj[spec.key]=now;reveal(item);changed();rerender()}}})},'danger'))));
+    // spec.removed(item): also drops what belongs to it (a relic's Lua and picture) and returns an undo for that.
+    iconButton('trash','Remove',e=>{e.preventDefault();items.splice(i,1);clean(obj,spec.key,items);const back=spec.removed?.(item);changed();rerender();
+     toast(`Removed ${title}.`,{action:{label:'Undo',icon:'undo',run:()=>{back?.();const now=obj[spec.key]||[];now.splice(Math.min(i,now.length),0,item);obj[spec.key]=now;reveal(item);changed();rerender()}}})},'danger'))));
   row.querySelectorAll('.item-tools button')[0].disabled=v===0;row.querySelectorAll('.item-tools button')[1].disabled=v===shown.length-1;
   row.dataset.find=title.toLowerCase();
   if(sumEl){const update=()=>{sumEl.textContent=sum(item)};row.addEventListener('input',update);row.addEventListener('change',update)}

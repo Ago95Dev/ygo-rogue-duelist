@@ -359,7 +359,9 @@ function renderCheck(rerender){
  main.append(el('div',{class:'row wrap'},el('button',{type:'button',onclick:()=>test()},icon('play'),el('span',{text:'Test in game'})),el('button',{type:'button',class:'primary',onclick:download},icon('export'),el('span',{text:'Export ZIP'}))));
  for(const l of ['error','warning','note','ok']){const list=level(l);if(!list.length)continue;
   main.append(el('h3',{class:'check-title '+l},icon(LV[l][0]),el('span',{text:`${LV[l][1]} (${list.length})`})),el('ul',{class:'checks'},...list.map(r=>{const target=GUESS.find(([re])=>re.test(r.text))?.[1];
-   return el('li',{class:r.level},icon(LV[l][0]),el('span',{class:'grow',text:r.text}),target&&l!=='ok'?el('button',{type:'button',class:'chip-link',onclick:()=>go(target)},el('span',{text:'Go there'})):null)})))}
+   // A check that knows its fix gets a button for it, with Undo (Dec 14).
+   const fix=r.fix?el('button',{type:'button',class:'chip-link',onclick:async()=>{const undo=await r.fix.run();changed();rerender();toast('Done.',{action:typeof undo==='function'?{label:'Undo',icon:'undo',run:()=>{undo();changed();rerender()}}:undefined})}},el('span',{text:r.fix.label})):null;
+   return el('li',{class:r.level},icon(LV[l][0]),el('span',{class:'grow',text:r.text}),fix,target&&l!=='ok'?el('button',{type:'button',class:'chip-link',onclick:()=>go(target)},el('span',{text:'Go there'})):null)})))}
  main.append(el('h3',{},icon('play'),el('span',{text:' Test in game'})),
   el('p',{class:'hint',text:'Opens the game in a new tab with only this mod, on a test save of its own. Nothing is uploaded and the normal save is not changed. Click again after a change: the game restarts with the new version.'}),
   el('div',{class:'field'},el('label',{text:'Game to test in'}),el('input',{type:'url',value:gameURL(),placeholder:'https://ygo-rogue.pages.dev/',onchange:e=>{try{e.target.value=setGameURL(e.target.value);toast('Saved.',{level:'ok'})}catch(error){toast(error.message,{level:'error'});e.target.value=gameURL()}}})),
