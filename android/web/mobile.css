@@ -3185,10 +3185,12 @@ h3.with-run-strip{display:flex;align-items:center;gap:10px;white-space:nowrap}
    The pointer is a large arrow, white with a dark outline and a glow in the theme colour, that keeps nudging toward the selection; never a ring or frame (user, Nov 5 and Dec 10). */
 .pad-cursor{position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none;opacity:0;transition:transform 90ms ease-out,width 90ms ease-out,height 90ms ease-out,opacity 120ms;box-sizing:border-box;margin:0;padding:0;border:0;background:none;contain:layout style}
 .pad-cursor.on{opacity:1}
-.pad-cursor i{position:absolute;right:10%;bottom:-6px;width:20px;height:21px;transform:rotate(-35deg);transform-origin:50% 0;filter:drop-shadow(1px 0 0 #06121a) drop-shadow(-1px 0 0 #06121a) drop-shadow(0 1px 0 #06121a) drop-shadow(0 -1px 0 #06121a) drop-shadow(0 0 3px rgb(var(--ui-accent-rgb))) drop-shadow(0 0 8px rgb(var(--ui-accent-rgb))) drop-shadow(0 2px 3px rgba(0,0,0,.7))}
+.pad-cursor i{position:absolute;right:10%;bottom:-6px;width:20px;height:21px;transform:rotate(-35deg);transform-origin:50% 0;filter:drop-shadow(1px 0 0 #06121a) drop-shadow(-1px 0 0 #06121a) drop-shadow(0 1px 0 #06121a) drop-shadow(0 -1px 0 #06121a) drop-shadow(0 0 3px #ffd400) drop-shadow(0 0 8px #ffd400) drop-shadow(0 2px 3px rgba(0,0,0,.7))}
 /* The small triangle of before Dec 10 (user, Dec 14: "reduce the size ... back to as it was ... just keep the glow and color"):
-   white into the theme colour, a dark outline and the theme-colour glow; no nudge, so it never flips at the window edges. */
-.pad-cursor i::before{content:"";position:absolute;inset:0;background:linear-gradient(#ffffff 25%,var(--ui-accent));clip-path:polygon(50% 0,100% 100%,0 100%)}
+   a very pastel bright yellow fill, a dark outline and a yellow glow (user, Dec 14: "yellow glow and bright yellow color inside
+   rather than blue", "very pastel bright yellow fill");
+   no nudge, so it never flips at the window edges. */
+.pad-cursor i::before{content:"";position:absolute;inset:0;background:linear-gradient(#fffbd6,#fff3a0 55%,#ffec80);clip-path:polygon(50% 0,100% 100%,0 100%)}
 .pad-active,.pad-active *{cursor:none}
 @media (prefers-reduced-motion:reduce){.pad-cursor{transition:opacity 120ms}}
 /* Deck editor filter row: thinner controls; in portrait Deselect all ends the first row. */
