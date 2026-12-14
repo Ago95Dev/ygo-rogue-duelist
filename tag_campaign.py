@@ -77,8 +77,13 @@ class TagCampaign:
 
   relic_fusions.fuse(self.shared)
 
+  # Starting choice relics (choice_relics.start_choices) ask the player who brought them. Name Changer and the weighted
+  # relics are team relics: one both players start with is kept once (50 coins above) and only the host chooses for it.
+  import choice_relics
+  for key in ('name_changer',*choice_relics.WEIGHTED):
+   if all(key in r['artifacts'] for r in self.players):choice_relics.drop_pick(self.players[1],key)
 
-  self.sync();self.routes()
+  self.sync();self.routes();self.start_choices()
 
   if not lobby:
 
@@ -110,6 +115,14 @@ class TagCampaign:
   try:yield
 
   finally:storage.profile,storage.write,game.RUNTIME=old_profile,old_write,old_runtime;relic_affinity.TAG_PARTNER=old_partner;relic_affinity.TAG_PARTNER_PROFILE=old_partner_profile
+
+ # A Relic Picker offer drawn when a player's run was made knew only that player's relics: it is drawn again for the
+ # team, so it never offers the teammate's starting relic. A weighted relic that fused at the start has no face to choose.
+ def start_choices(self):
+  import choice_relics
+  for seat,run in enumerate(self.players):
+   if run.get('weight_picks'):run['weight_picks']=[k for k in run['weight_picks'] if k in run['artifacts']]
+   with self.scope(seat):choice_relics.redraw_offer(run,self.rng)
 
  def leave_shop(self):
 
@@ -155,9 +168,9 @@ class TagCampaign:
 
   run=self.players[seat]
 
-  import relics_dec9b
+  import relics_dec9b,choice_relics
 
-  return run.get('challenge_level')!=-1 and bool(pending(run) or ('dna_rewrite' in run.get('artifacts',[]) and not run.get('monster_type')) or relics_dec9b.pending_choice(run))
+  return run.get('challenge_level')!=-1 and bool(pending(run) or ('dna_rewrite' in run.get('artifacts',[]) and not run.get('monster_type')) or relics_dec9b.pending_choice(run) or choice_relics.pending(run))
 
  # A Dueling Engine's victory deck still to choose holds both players in the shop, like a golden card: leaving without it
  # left the choice pending, and the next duel then refused both players (IceRain on Discord, 2026-11-28).
@@ -698,7 +711,7 @@ class TagCampaign:
 
   # Each player's own victory rewards and opponent reveals don't depend on the teammate's; both screens are open at once.
   # The shop and the boss screen are shared too: carts, shop locks, boss rerolls and relic sales check their own state.
-  independent=request.get('action') in ('mark','marks','deck-slots','relic-lock','relic-banish','relic-banish-cancel','deck','auto','choose','ready','unready','golden-card','relic-card','choose-monster-type','finale-vote','finale-skip','loop-vote','finale-mode','trade-vote','trade-send','trade-request','trade-cancel','trade-ack','reward-reroll','reward-accept','reveal-opponent','peek-deck','shop-cart','shop-lock','boss-reroll','sell-relic')
+  independent=request.get('action') in ('mark','marks','deck-slots','relic-lock','relic-banish','relic-banish-cancel','deck','auto','choose','ready','unready','golden-card','relic-card','relic-pick','relic-pick-reroll','card-pick','name-change','weight-pick','choose-monster-type','finale-vote','finale-skip','loop-vote','finale-mode','trade-vote','trade-send','trade-request','trade-cancel','trade-ack','reward-reroll','reward-accept','reveal-opponent','peek-deck','shop-cart','shop-lock','boss-reroll','sell-relic')
 
   if type(revision)!=int or revision>self.revision or (revision!=self.revision and not independent):raise ValueError('State changed. Refresh before trying again.')
 
@@ -1021,6 +1034,45 @@ class TagCampaign:
    run.pop('golden_shop_waiting',None);self.try_leave()
 
    return
+
+  # Relic Picker, Card Picker, Name Changer and weighted relic picks (choice_relics.py). Tag had no command for them, so a
+  # starting Relic Picker's pick could not be answered and the first shop softlocked (KooriJoufu on Discord, Dec 14). The
+  # player whose run holds the pick answers it. The picked relic is the team's, like a bought one, and its cards join the
+  # picker's pool; a picked card joins the picker's pool; the archetype and the favoured face count for both players.
+  if action in ('relic-pick','relic-pick-reroll','card-pick','name-change','weight-pick'):
+
+   import choice_relics
+
+   other=self.players[1-seat]
+
+   with self.scope(seat):
+
+    if action=='relic-pick':
+
+     key=choice_relics.choose_relic(run,str(value),self.rng)
+
+     for field in ('gold','lp','artifacts','shop','fusion_events','greed_relic_taken','relic_locks'):self.shared[field]=deepcopy(run.get(field))
+
+    elif action=='relic-pick-reroll':choice_relics.reroll_relic(run,self.rng)
+
+    elif action=='card-pick':choice_relics.pick_card(run,value)
+
+    elif action=='name-change':choice_relics.change_name(run,value);other['name_changes']=list(run['name_changes'])
+
+    else:
+
+     field=choice_relics.WEIGHTED[run['weight_picks'][0]][0] if run.get('weight_picks') else None
+
+     choice_relics.choose_weight(run,value);other[field]=run[field]
+
+   self.sync()
+
+   # The teammate's own Relic Picker offer never keeps a relic the team now has.
+   if action=='relic-pick':
+
+    with self.scope(1-seat):choice_relics.relic_gained(other,key,self.rng)
+
+   self.try_leave();return
 
   # The deck editor opens from the shop as well (user, 2026-11-08). The duel uses the deck locked in at opponent select.
   if action=='deck' and self.phase=='shop':

@@ -479,9 +479,6 @@ def install(g):
    if extra not in (None,'none') and extra not in r['artifacts']:r['artifacts'].append(extra)
   for relic in r['artifacts']:
    if relic=='ankh':r['lp']+=2000
-   if relic in ('weighted_coins','weighted_dice'):
-    import choice_relics
-    choice_relics.queue_weight_pick(r,relic)
   ensure_bounty(r,rng)
   if 'final_hour' in r['artifacts']:r['pool'].append(g.BY_NAME['Final Countdown']['id'])
   # Run rules from mods (mod_hooks.py run.json run_start): LP, coins, relics, cards.
@@ -491,6 +488,9 @@ def install(g):
   # A mod's run timeline (its mode's, or the mods' default; run_timeline.py) sets the run's duels from here on.
   run_timeline.start(r)
   mod_hooks.run_started(r,rng)
+  # Starting choice relics (the loadout's, a mod's or a random one) ask for their pick now, as when bought.
+  import choice_relics
+  choice_relics.start_choices(r,rng)
   routes(r,rng)
   if char.get('copycat'):copy_deck(r,rng)
   if char.get('engine_deck'):engine_deck(r,rng)

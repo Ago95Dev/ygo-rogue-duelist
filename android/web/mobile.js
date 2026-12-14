@@ -843,6 +843,11 @@ const pickCardButton=(id,extra,active)=>cardButton(id,extra,active).replace(/dat
 function refreshCardPick(){const box=modal.querySelector('.card-pick-results');if(!box)return;box.innerHTML=cardPickResults(content,{cardButton:pickCardButton});const c=card(cardPick.selected),b=modal.querySelector('[data-do="card-pick-confirm"]');if(b){b.disabled=!c;b.textContent=c?`Add ${c.name}`:'Choose a card'}modal.querySelectorAll('[data-do="card-pick-type"]').forEach(x=>x.classList.toggle('active',x.dataset.type===cardPick.type))}
 function refreshNamePick(){const box=modal.querySelector('.name-pick-results');if(!box)return;box.innerHTML=namePickResults(content);const a=(content.archetypes||[]).find(x=>x.setcode===namePick.selected),b=modal.querySelector('[data-do="name-pick-confirm"]');if(b){b.disabled=!a;b.textContent=a?`Choose ${a.name}`:'Choose an archetype'}}
 function finishRelicChoice(){delete modal.dataset.goldenRequired;modal.classList.remove('relic-choice-modal');modal.close();render()}
+// In Tag the pick goes to the room (tag_campaign.py), which holds the run. It went to the solo backend before, which
+// refused it, so the required window never closed (KooriJoufu on Discord, Dec 14: a starting Relic Picker in Tag).
+const choiceCommand=(a,value)=>tagUI?tagUI.session.request(a,value):command(a,value);
+// Tag's draft (tag-ui.js): a starting choice relic's pick before the first duel. Only these picks; the shop asks the rest.
+async function offerRelicChoices(){if(!pendingRelicChoice(state.run))return;if(!modal.open)showRelicChoice(state.run);await new Promise(resolve=>modal.addEventListener('close',resolve,{once:true}));return offerRelicChoices()}
 let pickSearchTimer=0;
 
 async function offerGoldenCards(){
@@ -3787,14 +3792,14 @@ if(a==='difficulty-mode'){confirmModeRun(content,el.dataset.mode,{dialog,btn});r
  // In Tag the teammate may have chosen the team's Type first: nothing is left to send, the window just closes.
  if(a==='choose-monster-type'){if(tagUI){if(typeChoicePending(state.run))await tagUI.session.request(a,el.dataset.type)}else await command(a,el.dataset.type);modal.close();render();return;}
 
- if(a==='relic-pick'){await command(a,el.dataset.relic);finishRelicChoice();return}
- if(a==='weight-pick'){await command(a,+el.dataset.face);finishRelicChoice();return}
- if(a==='relic-pick-reroll'){await command(a);if(state.run.relic_offer)showRelicChoice(state.run);else finishRelicChoice();return}
+ if(a==='relic-pick'){await choiceCommand(a,el.dataset.relic);finishRelicChoice();return}
+ if(a==='weight-pick'){await choiceCommand(a,+el.dataset.face);finishRelicChoice();return}
+ if(a==='relic-pick-reroll'){await choiceCommand(a);if(state.run.relic_offer)showRelicChoice(state.run);else finishRelicChoice();return}
  if(a==='card-pick-type'){cardPick.type=el.dataset.type;refreshCardPick();return}
  if(a==='card-pick-select'){cardPick.selected=+el.dataset.code;refreshCardPick();return}
- if(a==='card-pick-confirm'){if(!cardPick.selected)return;await command('card-pick',cardPick.selected);cardPick.q='';finishRelicChoice();return}
+ if(a==='card-pick-confirm'){if(!cardPick.selected)return;await choiceCommand('card-pick',cardPick.selected);cardPick.q='';finishRelicChoice();return}
  if(a==='name-pick-select'){namePick.selected=+el.dataset.setcode;refreshNamePick();return}
- if(a==='name-pick-confirm'){if(namePick.selected==null)return;await command('name-change',namePick.selected);namePick.q='';finishRelicChoice();return}
+ if(a==='name-pick-confirm'){if(namePick.selected==null)return;await choiceCommand('name-change',namePick.selected);namePick.q='';finishRelicChoice();return}
 
  if(a==='copycat-pick'){const value={kind:'copycat_mirror',relic:el.dataset.relic};if(tagUI)await tagUI.session.request('relic-card',value);else await command('relic-card',value);delete modal.dataset.goldenRequired;modal.close();render();return}
  if(a==='relic-card'){const value={kind:el.dataset.kind,card:+el.dataset.code};if(tagUI)await tagUI.session.request('relic-card',value);else await command('relic-card',value);delete modal.dataset.goldenRequired;modal.close();render();return}
@@ -4206,7 +4211,7 @@ async function openTag(){
 
  if(desktopToken){document.title='YGO Rogue Tag '+desktopToken.slice(0,12);const initial=await desktopRPC('bootstrap');state={...state,profile:initial.profile}}
 
- tagUI=new TagUI({askCopycat:run=>askCopycat(run),onSpectate:spec=>openSpectator(spec),spinOff,onRunMark:keepRunMark,randomCards:{add:addDraftRandomCards,prepare:prepareEngine,draw:drawInBackground},sleeve:()=>chosenSleeve(state.settings,state.profile,content),sound:duelSound,tickSound:slotTickSound,stopTick:()=>slotTick.pause(),root:app,content,profile:state.profile,backend:desktopToken?desktopRPC:command,image,inspect,inspectPack,dialog,showRewards:showVictoryReceipt,showScorecard:()=>action('scorecard'),openPacks:presentPacks,onGoldenCards:offerGoldenCards,
+ tagUI=new TagUI({askCopycat:run=>askCopycat(run),onSpectate:spec=>openSpectator(spec),spinOff,onRunMark:keepRunMark,randomCards:{add:addDraftRandomCards,prepare:prepareEngine,draw:drawInBackground},sleeve:()=>chosenSleeve(state.settings,state.profile,content),sound:duelSound,tickSound:slotTickSound,stopTick:()=>slotTick.pause(),root:app,content,profile:state.profile,backend:desktopToken?desktopRPC:command,image,inspect,inspectPack,dialog,showRewards:showVictoryReceipt,showScorecard:()=>action('scorecard'),openPacks:presentPacks,onGoldenCards:offerGoldenCards,onRelicChoices:offerRelicChoices,
 
  onView:view=>{sendSavedTagMarks(view);const duelEnded=tagCloudPhase==='duel'&&view.phase!=='duel';tagCloudPhase=view.phase;if(duelEnded)void command('tag-profile',view.profile).then(()=>persist(true)).then(()=>deviceBackup.saveNow()).catch(error=>console.warn('Post-duel backup:',error.message));observeTagStats(view);state={...state,run:view.run,profile:view.profile};closeStaleTypeChoice(modal,view.run);rewardPresentation?.refresh();track(view.phase==='duel'?(activeSummonMusic()||(view.duel?.mode==='pvp'?'champion':((view.run.round||0)+1)%3===0?'boss':'duel')):view.phase==='shop'?'shop':view.phase==='complete'?'victory':view.phase==='gameover'?'defeat':view.phase==='draft'?'draft':'characters');if(view.phase!=='duel'){document.querySelectorAll('.float-lp,.float-coins,.victory-settlement,.moving-card,.attack-beam,.duel-cue,.coin-toss,.dice-toss').forEach(el=>el.remove());screen='tag';engine=null;snapshot=null;if(desktopToken)desktopRPC('native-stop').catch(console.error)}},
 
