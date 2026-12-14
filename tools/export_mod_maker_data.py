@@ -556,7 +556,9 @@ def edopro_cards():
         while strings and not strings[-1]:
             strings.pop()
         setcodes = [(setcode >> (16 * i)) & 0xffff for i in range(4) if (setcode >> (16 * i)) & 0xffff]
-        rows.append([cid, t[1], t[2], typ, race, attr, level, atk, defense, setcodes, alias, ot, cat, strings, 0])
+        # A token with an effect (Ojama Token, Slime Token) keeps its official script, like the cards above.
+        script = int(f'c{cid}.lua' in scripts or bool(alias) and f'c{alias}.lua' in scripts)
+        rows.append([cid, t[1], t[2], typ, race, attr, level, atk, defense, setcodes, alias, ot, cat, strings, script])
     return rows
 
 
