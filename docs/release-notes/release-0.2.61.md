@@ -12,7 +12,7 @@
 - Rebecca Hawkins: her pack works together better. The Blue-Eyes cards are out; Chaos Necromancer, Pyramid Turtle, Book of Life, Dragged Down into the Grave, Magical Stone Excavation and Dragon Treasure are in. Golden Grave starts with Pharaonic Guardian packs.
 - Seto Kaiba: Blue-Eyes Ultimate Dragon comes about 4 times as often from his pack (0.9% → 3.5% per pack). Different Dimension Dragon and Gyakutenno Megami are now Commons.
 - Yami Yugi: Yugi Muto's LV cards leave his pack (Silent Magician, Silent Swordsman, Mystic Swordsman, Level Up!, The Graveyard in the Fourth Dimension).
-- Maximillion Pegasus: less Dark Magician in his pack. Skilled Dark Magician and Dark Magician Girl are out, and Dark Magician is now marked Rare.
+- Maximillion Pegasus: less Dark Magician in his pack. Skilled Dark Magician, Dark Magician Girl and Sage's Stone are out, and Dark Magician is now marked Rare.
 - Yami Marik: The Thing in the Crater joins his pack as a Common.
 - Tea Gardner: the Kindred Spirits loadout starts with Mokey Mokey instead of Rescue Cat.
 - Espa Roba: his first loadout starts with Mind Reader instead of Jade Pendant.
