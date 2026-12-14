@@ -34930,5 +34930,29 @@
   "en": "Jafar Shin",
   "kind": "exact",
   "ctx": "opponent name added 2026-12-14 (Jafar Shin)"
+ },
+ {
+  "group": "ui",
+  "en": "Kazejin and Whirlwind Prodigy lead a WIND Tribute deck, while Brain Control steals monsters and Messenger of Peace and Widespread Ruin hold off attackers.",
+  "kind": "exact",
+  "ctx": "opponent theme added 2026-12-14 (Para and Dox)"
+ },
+ {
+  "group": "ui",
+  "en": "Suijin and Sanga of the Thunder arrive through Tribute Doll and Unshaven Angler, Soul Exchange feeds them the opponent's monsters, and Messenger of Peace and Widespread Ruin hold off attackers.",
+  "kind": "exact",
+  "ctx": "opponent theme added 2026-12-14 (Para and Dox)"
+ },
+ {
+  "group": "ui",
+  "en": "Para",
+  "kind": "exact",
+  "ctx": "opponent name added 2026-12-14 (Para and Dox)"
+ },
+ {
+  "group": "ui",
+  "en": "Dox",
+  "kind": "exact",
+  "ctx": "opponent name added 2026-12-14 (Para and Dox)"
  }
 ]
