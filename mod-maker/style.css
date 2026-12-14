@@ -422,6 +422,11 @@ details.folder:not(:has(.folder-rows>[data-find]))>summary{opacity:.75;font-styl
 .pack-art-maker .stack{display:grid;gap:8px;min-width:220px;flex:1}
 .pack-art-maker .field{display:grid;gap:3px}.pack-art-maker .field>span{font-size:12px;color:var(--muted)}
 .pack-art-maker input[type=color]{width:64px;height:32px;padding:2px}.pack-art-maker .field[hidden]{display:none}
+/* "From a card…" for a relic picture (pack-art.js makeRelicPicture), Dec 14. */
+.relic-art-maker{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.relic-art-maker .relic-art-preview{width:160px;height:160px;border-radius:8px;flex:none;background:#0d1418}
+.relic-art-maker .stack{display:grid;gap:8px;min-width:220px;flex:1}
+.relic-art-maker .field{display:grid;gap:3px}.relic-art-maker .field>span{font-size:12px;color:var(--muted)}
 /* Card picker finer filters and chosen-card search (Dec 14). */
 .cp-filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;align-items:center}.cp-filters select{min-width:0;width:100%}
 .cp-check{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--muted);white-space:nowrap}.cp-check input{width:auto;margin:0}

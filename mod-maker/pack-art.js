@@ -137,3 +137,47 @@ export async function makePackPicture(pack){
  if(!blob){toast('The picture could not be made (a picture the browser may not use).',{level:'error'});return null}
  return new File([blob],`${pack.id||'pack'}.jpg`,{type:'image/jpeg'});
 }
+
+// "From a card…" for a relic's picture (user, Dec 14: "for the relic pictures add an option to select a card art from any
+// card in the base game or already added to the mod to become that relics image"). A square from the middle of the
+// card's art box, the crop the game makes for its own relics (mod-loader.js relicCardArt), saved as the relic's own
+// picture, so it shows without the card and stays if the card changes.
+const RELIC_SIZE=512;
+export async function drawRelic(canvas,card){
+ const art=await load(card?.src),g=canvas.getContext('2d'),S=canvas.width;
+ g.clearRect(0,0,S,S);if(!art)return false;
+ g.imageSmoothingQuality='high';
+ const iw=art.naturalWidth,ih=art.naturalHeight;
+ if(card.whole){const x=iw*.12,y=ih*.192,w=iw*.76,h=ih*.508,side=Math.min(w,h);g.drawImage(art,x+(w-side)/2,y+(h-side)/2,side,side,0,0,S,S)}
+ else{const side=Math.min(iw,ih);g.drawImage(art,(iw-side)/2,(ih-side)/2,side,side,0,0,S,S)}
+ return true;
+}
+// Opens the window; resolves to the picture as a File, or null.
+export async function makeRelicPicture(relic){
+ // A relic that names a card already starts with it.
+ const start=typedId(relic.art)??(/\.(png|jpe?g|webp|gif|svg)$/i.test(String(relic.art||''))?null:game.cards.find(c=>c[1]===relic.art)?.[0]??null);
+ const card=el('input',{type:'text',list:'dl-cards',value:start?cardLabel(start):'',placeholder:'A card: name or ID','aria-label':'Card whose art becomes the picture'});
+ const canvas=el('canvas',{class:'relic-art-preview',width:RELIC_SIZE,height:RELIC_SIZE});
+ const note=el('small',{class:'hint'});
+ let turn=0;
+ async function draw(){
+  const me=++turn,id=typedId(card.value);
+  const off=document.createElement('canvas');off.width=off.height=RELIC_SIZE;
+  const ok=id?await drawRelic(off,cardPicture(id)).catch(()=>false):false;
+  if(me!==turn)return;
+  const g=canvas.getContext('2d');g.clearRect(0,0,RELIC_SIZE,RELIC_SIZE);if(ok)g.drawImage(off,0,0);
+  note.textContent=!id?'Pick any card of the game or of this mod.':ok?'':'That card\'s picture could not be loaded.';
+ }
+ card.onchange=draw;card.oninput=()=>{if(typedId(card.value))draw()};
+ const body=el('div',{class:'relic-art-maker'},canvas,el('div',{class:'stack'},el('label',{class:'field'},el('span',{text:'Card'}),card),note,
+  el('small',{class:'hint',text:'The middle of the card\'s art, cut square like the game\'s own relic pictures.'})));
+ draw();
+ const go=await ask({title:`Picture for ${relic.name||relic.key||'the relic'} from a card`,icon:'image',text:body,buttons:[{label:'Use this picture',value:true,kind:'primary'},{label:'Cancel',value:null}]});
+ if(!go)return null;
+ const id=typedId(card.value);if(!id){toast('Pick a card first.',{level:'error'});return null}
+ const out=document.createElement('canvas');out.width=out.height=RELIC_SIZE;
+ if(!await drawRelic(out,cardPicture(id))){toast('That card\'s picture could not be loaded.',{level:'error'});return null}
+ const blob=await new Promise(ok=>{try{out.toBlob(ok,'image/jpeg',0.92)}catch{ok(null)}});
+ if(!blob){toast('The picture could not be made (a picture the browser may not use).',{level:'error'});return null}
+ return new File([blob],`${relic.key||'relic'}.jpg`,{type:'image/jpeg'});
+}

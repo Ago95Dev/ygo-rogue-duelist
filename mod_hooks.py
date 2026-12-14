@@ -571,7 +571,8 @@ def relics_reloaded(content):
                     MOD_RELIC_NO_ART.add(key)
                 else:
                     MOD_RELIC_NO_ART.discard(key)
-                info = dict(art=raw.get('art') or 'Pot of Greed', effect=effect, amount=raw.get('amount', 0),
+                # No picture: Time Wizard's art as the placeholder (user, Dec 14), unless the mod has assets/relics/<key>.png.
+                info = dict(art=raw.get('art') or 'Time Wizard', effect=effect, amount=raw.get('amount', 0),
                             tag=str(raw.get('tag', 'other')), filter=str(raw.get('filter', '')))
                 content.artifact(key, str(raw.get('name') or key), max(0, price), '', **info)
                 content.ART_INFO[key]['parameters'] = dict(raw.get('parameters') or {})
@@ -904,7 +905,7 @@ def relic_ui():
             if isinstance(art, str):
                 art = re.sub(r'^(?:\./)?(?:assets/)?(?:relics/)?', '', art.strip().replace('\\', '/'))
             if isinstance(art, str) and not re.search(r'\.(png|svg|jpe?g|webp|gif)$', art, re.I):
-                art = g.BY_NAME.get(art, g.BY_NAME['Pot of Greed'])['id'] if not art.isdigit() else int(art)
+                art = g.BY_NAME.get(art, g.BY_NAME['Time Wizard'])['id'] if not art.isdigit() else int(art)
             info['art'] = art
         # mod: a relic a mod added (mobile.js shows its picture each time it acts). artAuto: it names no picture, so a
         # picture the mod has at assets/relics/<key>.png (any image type) is used (mod-loader.js modRelicArt).

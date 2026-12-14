@@ -301,7 +301,7 @@ export const modMenuCodeURL=(mod,path)=>state.menuCode.get(`${mod}:${path}`);
 // A curse's icon from a mod (curses.json "icon", mod_hooks.CURSE_ICONS): a file in assets/curses/ or a game icon name.
 export const modCurseIcon=key=>state.active?state.curseIcons?.[key]:undefined;
 export const modAssetURL=path=>state.active?state.assets.get(decodeURIComponent(String(path)).replace(/^\.\//,'').split('?')[0]):undefined;
-// A mod relic drawn with a card's art (a card name as its "art", or no picture: Pot of Greed) is shown from
+// A mod relic drawn with a card's art (a card name as its "art", or no picture: Time Wizard, user Dec 14) is shown from
 // assets/relics/<card id>.jpg, a crop of the card's illustration that tools/generate_art_crops.py makes for the game's
 // own relics only. Mod relics with other cards had a broken picture in the relic bar, so their activation flash
 // (pulseRelic) showed nothing either (Discord, Dec 12: a Lua relic's icon was missing in the Maker's test duel). The
@@ -310,14 +310,14 @@ export const modAssetURL=path=>state.active?state.assets.get(decodeURIComponent(
 // submitted images work for relics even if they are made with lua"). The picture is looked up in the mod's
 // assets/relics/ by its name whatever the letter case ("Storm.PNG" for "storm.png"), then by the same name with another
 // image type (a picture re-saved as .jpg); a relic that names no picture (artAuto, mod_hooks.relic_ui) takes the mod's
-// assets/relics/<key>.<png|jpg|...> instead of Pot of Greed. The found file is also stored under the exact path the
+// assets/relics/<key>.<png|jpg|...> instead of Time Wizard. The found file is also stored under the exact path the
 // relic names, so every place that shows relic pictures (relicImage) finds it. Returns the new "art", or undefined.
 // Last, a picture anywhere else in the mod (user, Dec 12: "make triple sure the icons player submit show up"): only
 // assets/... files were pictures, so one saved beside a Lua relic (relics/storm.png), in assets/relic/ or in images/
 // left the relic without one. Those are found by their path, then by their name; a relic whose picture is nowhere in
 // the mod is reported with the mod's problems.
 const RELIC_DIR='assets/relics/',bare=name=>String(name).replace(IMAGE,'').toLowerCase();
-const fileName=p=>p.slice(p.lastIndexOf('/')+1),POT_OF_GREED=55144522;
+const fileName=p=>p.slice(p.lastIndexOf('/')+1),TIME_WIZARD=71625222;   // the placeholder of a relic with no picture
 function modRelicArt(key,info){
  if(!info)return;
  const files=[...state.assets.keys()].filter(p=>p.toLowerCase().startsWith(RELIC_DIR)&&IMAGE.test(p));
@@ -332,8 +332,8 @@ function modRelicArt(key,info){
   const hit=files.find(p=>p.slice(RELIC_DIR.length).toLowerCase()===want)||files.find(p=>bare(p.slice(RELIC_DIR.length))===bare(art))
    ||others.find(p=>p.toLowerCase()===want||p.toLowerCase().endsWith('/'+want))
    ||others.find(p=>fileName(p).toLowerCase()===fileName(want))||others.find(p=>bare(fileName(p))===bare(fileName(want)));
-  // Not in the mod: reported, and the relic shows Pot of Greed's art (as a relic with no picture) instead of a broken image.
-  if(!hit){state.problems.push(`The picture of the relic "${key}" (${art}) is not in the mod: put it in assets/relics/.`);return POT_OF_GREED}
+  // Not in the mod: reported, and the relic shows Time Wizard's art (as a relic with no picture) instead of a broken image.
+  if(!hit){state.problems.push(`The picture of the relic "${key}" (${art}) is not in the mod: put it in assets/relics/.`);return TIME_WIZARD}
   // The same name (other letter case) keeps the relic's own name; another image type takes the file's.
   const sameName=fileName(hit).toLowerCase()===fileName(want);
   return use(hit,sameName?art:art.replace(/\.[^.]+$/,'')+hit.slice(hit.lastIndexOf('.')));

@@ -154,7 +154,7 @@ export function followKey(old,next,{skip=null}={}){
 // [{level: 'error' | 'warning' | 'note', text}]
 // More checks from page modules (pages/*.js push fn(files, err, warn, note)).
 export const CHECKS=[];
-// A relic's picture: a card's name (or none: Pot of Greed, or assets/relics/<key>.png) or a picture file in the mod.
+// A relic's picture: a card's name (or none: Time Wizard, or assets/relics/<key>.png) or a picture file in the mod.
 const RELIC_IMAGE=/\.(png|svg|jpe?g|webp|gif)$/i;
 function relicArtCheck(label,r,files,err,warn){
  const art=String(r.art??'').trim();

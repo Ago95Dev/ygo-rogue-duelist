@@ -631,6 +631,8 @@ Example: `examples/relic-sample`.
 ```
 
 - **key**: 2-40 lowercase letters, digits or `_`, not a key the game already uses. Mod relics come after the game's.
+- **art**: a picture in `assets/relics/` (square), or a card's name to use that card's art. Without one, a picture at
+  `assets/relics/<key>.png` (any image type) is used, else Time Wizard's art as a placeholder.
 - **Effects without code:** `effect` is one of the game's effect kinds, with your own `amount` and `filter` (a monster
   Type or Attribute; Types joined with `/`). Examples: `atk`, `def`, `both` (ATK/DEF for your monsters), `normal`
   (Normal Monsters), `tribute` (Level 5+), `small` (Level 3 or lower), `pierce`, `empty_hand`, `solo`, `standby`
