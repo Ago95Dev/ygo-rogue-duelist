@@ -977,6 +977,10 @@ dialog:has(.coin-bonuses)::backdrop{background:#020910d9;backdrop-filter:blur(3p
  .shop-compact .shop-stock .shelf,.shop-compact .shop-layout>aside>.relics,.shop-compact .shop-stock .packs{grid-template-rows:none;grid-auto-rows:minmax(0,1fr)}
  .shop-compact .shop-stock .shelf:has(>.shop-product:nth-child(6)){grid-template-columns:repeat(6,minmax(0,1fr))}
  .shop-compact .shop-layout>aside>.relics:has(>.shop-product:nth-child(4)){grid-template-columns:repeat(5,minmax(0,1fr))}
+ /* 6+ relic offers (extra-relic shops) stay one full-height row you swipe sideways; two
+    rows made each tile too small to tap past its lock and banish buttons (Discord, Dec 14). */
+ .shop-compact .shop-layout>aside>.relics:has(>.shop-product:nth-child(6)){grid-auto-flow:column;grid-template-columns:none;grid-template-rows:minmax(0,1fr);grid-auto-rows:minmax(0,1fr);grid-auto-columns:calc((100% - 16px)/4.4);overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scroll-snap-type:x proximity;scrollbar-width:thin}
+ .shop-compact .shop-layout>aside>.relics:has(>.shop-product:nth-child(6))>.shop-product{scroll-snap-align:start}
 }
 
 /* Live level changes, including Waning Star, stay visible on the affected copy. */
