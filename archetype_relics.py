@@ -99,13 +99,16 @@ BOOST_CAP=10.0
 # if you own the other 2 relics in the fusion"): Barbarian's Rage, the shadow relic Gaia's Bulwark needed since Dec 10, weighs
 # x LAST_PIECE_BOOST more (on top of FUSION_PIECE_BOOST) once Earth Orb and Bedrock are both owned: offered in about 2 of 3
 # shadow relic offers instead of 1 in 8.
-LAST_PIECE={'cursed_barbarians_rage':'gaias_bulwark'}
+# Every recipe's last missing shadow relic gets the same lift (FartGoing, itch Dec 14: Duke Devlin's Divine Gambler never got
+# its 4th piece, Jester's Coin, in 10+ runs). Shadow relics come only from boss offers, 3 out of 56, so without it the last piece
+# showed up about once in 10 offers. Normal relics are not lifted: the shop restocks them every visit.
 LAST_PIECE_BOOST=10.0
 def last_piece(key,run):
- """Whether `key` is the only piece still missing from its LAST_PIECE recipe."""
+ """Whether shadow relic `key` is the only piece still missing from a fused relic's recipe the run has not made."""
+ owned=run.get('artifacts') or []
+ if not key.startswith('cursed_') or key in owned:return False
  import relic_fusions
- fused=LAST_PIECE.get(key);owned=run.get('artifacts') or []
- return bool(fused) and key not in owned and not relic_fusions.have(owned,fused) and all(p in owned for p in relic_fusions.RECIPES[fused] if p!=key)
+ return any(key in pieces and not relic_fusions.have(owned,fused) and all(p in owned for p in pieces if p!=key) for fused,pieces in relic_fusions.RECIPES.items())
 # Relics that name specific cards and do nothing without them (user, 2026-11-18): x NOT_OWNED in every offer while the
 # run's card pool lacks them. (names, how many different ones are needed). Archetype relics and relics that hand you the
 # card themselves (Final Hour, Level Up!, Metal Coating, Gadget Stronghold) are not listed.
@@ -261,7 +264,7 @@ def _offer_weights_one(options,run,favored=(),favor=1,prices=None,shop=False):
   base*=low_lp_factor(key,run)
   if skips.get(key,0)>0:base*=SKIPPED
   if early and prices.get(key,0)>gold+EARLY_SLACK:base*=PRICEY
-  if key in LAST_PIECE and last_piece(key,run):base*=LAST_PIECE_BOOST
+  if last_piece(key,run):base*=LAST_PIECE_BOOST
   # Without deck multipliers there is nothing for plain relics to keep up with: they count 1 (theme chances, 2026-11-14).
   out[key]=(base,boost[key] if key in givers else 1.0,key in givers)
  return out
