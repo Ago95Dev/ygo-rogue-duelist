@@ -6635,5 +6635,8 @@
  "Opponents are drawn at random, each tier equally likely.": "Die Gegner werden zufällig gezogen, jede Stufe gleich wahrscheinlich.",
  "Tap your own slot to change your deck, saved decks from My decks included.": "Tippe auf deinen eigenen Platz, um dein Deck zu wechseln, auch gespeicherte Decks aus Meine Decks.",
  "New opponents": "Neue Gegner",
- "Choose your deck": "Wähle dein Deck"
+ "Choose your deck": "Wähle dein Deck",
+ "Build any deck and duel any opponent. Free Duels don't unlock achievements, except in Tournament mode.": "Baue ein beliebiges Deck und duelliere jeden Gegner. Freie Duelle schalten keine Erfolge frei, außer im Turniermodus.",
+ "You and a CPU partner against two CPU opponents. Free Duels don't unlock achievements, except in Tournament mode.": "Du und ein CPU-Partner gegen zwei CPU-Gegner. Freie Duelle schalten keine Erfolge frei, außer im Turniermodus.",
+ "The duels you play here count toward achievements.": "Die Duelle, die du hier spielst, zählen für Erfolge."
 }

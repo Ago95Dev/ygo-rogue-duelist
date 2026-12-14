@@ -6138,5 +6138,8 @@
  "Tap your own slot to change your deck, saved decks from My decks included.": "اضغط على مكانك لتغيير مجموعتك، بما فيها المجموعات المحفوظة في مجموعاتي.",
  "New opponents": "خصوم جدد",
  "Choose your deck": "اختر مجموعتك",
- "No saved decks yet. Build one in the Deck editor.": "لا توجد مجموعات محفوظة بعد. أنشئ واحدة في محرر المجموعات."
+ "No saved decks yet. Build one in the Deck editor.": "لا توجد مجموعات محفوظة بعد. أنشئ واحدة في محرر المجموعات.",
+ "Build any deck and duel any opponent. Free Duels don't unlock achievements, except in Tournament mode.": "ابنِ أي مجموعة وبارز أي خصم. لا تفتح المبارزات الحرة الإنجازات، إلا في وضع البطولة.",
+ "You and a CPU partner against two CPU opponents. Free Duels don't unlock achievements, except in Tournament mode.": "أنت وشريك من الكمبيوتر ضد خصمين من الكمبيوتر. لا تفتح المبارزات الحرة الإنجازات، إلا في وضع البطولة.",
+ "The duels you play here count toward achievements.": "المبارزات التي تلعبها هنا تُحتسب في الإنجازات."
 }

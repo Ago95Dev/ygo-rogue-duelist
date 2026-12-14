@@ -34810,5 +34810,23 @@
   "en": "Choose your deck",
   "kind": "exact",
   "ctx": "Dec 13 (free tourney): Free Duels tournaments where the player is in the bracket"
+ },
+ {
+  "group": "ui",
+  "en": "Build any deck and duel any opponent. Free Duels don't unlock achievements, except in Tournament mode.",
+  "kind": "exact",
+  "ctx": "Dec 14 (free tourney achievements): Free Duels unlock achievements only in Tournament mode"
+ },
+ {
+  "group": "ui",
+  "en": "You and a CPU partner against two CPU opponents. Free Duels don't unlock achievements, except in Tournament mode.",
+  "kind": "exact",
+  "ctx": "Dec 14 (free tourney achievements): Free Duels unlock achievements only in Tournament mode"
+ },
+ {
+  "group": "ui",
+  "en": "The duels you play here count toward achievements.",
+  "kind": "exact",
+  "ctx": "Dec 14 (free tourney achievements): Free Duels unlock achievements only in Tournament mode"
  }
 ]

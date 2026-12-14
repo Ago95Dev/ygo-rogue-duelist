@@ -6685,5 +6685,8 @@
  "Opponents are drawn at random, each tier equally likely.": "Los rivales se eligen al azar, con la misma probabilidad para cada nivel.",
  "Tap your own slot to change your deck, saved decks from My decks included.": "Toca tu propia plaza para cambiar de baraja, incluidas las guardadas en Mis barajas.",
  "New opponents": "Nuevos rivales",
- "Choose your deck": "Elige tu baraja"
+ "Choose your deck": "Elige tu baraja",
+ "Build any deck and duel any opponent. Free Duels don't unlock achievements, except in Tournament mode.": "Crea cualquier baraja y enfréntate a cualquier rival. Los Duelos libres no desbloquean logros, salvo en el modo Torneo.",
+ "You and a CPU partner against two CPU opponents. Free Duels don't unlock achievements, except in Tournament mode.": "Tú y un compañero CPU contra dos rivales CPU. Los Duelos libres no desbloquean logros, salvo en el modo Torneo.",
+ "The duels you play here count toward achievements.": "Los duelos que juegas aquí cuentan para los logros."
 }

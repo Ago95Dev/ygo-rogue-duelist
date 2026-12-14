@@ -2063,9 +2063,16 @@ async function finishSandbox(winner){
  if(sandbox.setup.modDuel){const md=sandbox.setup.modDuel,turns=snapshot?.turn||0;await leaveSandbox('mod');returnFromModDuel(md,duelResult(winner,turns));return}
  if(winner!==0)track('defeat');
  // A Free Duels tournament duel: the result goes on the saved bracket, and the window leads back to it.
- if(sandbox.setup.tournament){const name=e=>(content.characters[e?.id]||content.cpuWatchOpponents?.[e?.id])?.name||'CPU',lines=recordFreeTournamentDuel(sandbox.setup.tournament,winner,snapshot?.finished,name);
+ if(sandbox.setup.tournament){const name=e=>(content.characters[e?.id]||content.cpuWatchOpponents?.[e?.id])?.name||'CPU',lines=recordFreeTournamentDuel(sandbox.setup.tournament,winner,snapshot?.finished,name);await creditFreeTournamentDuel(winner);if(!sandbox)return;
   dialog(winner===0?'Victory':winner===1?'Defeat':'Draw',`<div class="lesson-done sandbox-done">${lines.map(l=>`<p>${esc(l)}</p>`).join('')}${btn('Back to the bracket','sandbox-bracket','','primary')}${btn('Main menu','sandbox-leave')}</div>`,false);return}
  dialog(winner===0?'Victory':winner===1?'Defeat':'Draw',`<div class="lesson-done sandbox-done"><p>Free Duel · Nothing was saved.</p>${btn('Rematch','sandbox-rematch','','primary')}${btn('Change setup','sandbox-setup')}${btn('Main menu','sandbox-leave')}</div>`,false);
+}
+// A Free Duels tournament duel the player played counts toward achievements (user, Dec 14: "make it so that tournament
+// mode unlocks achievements"): the backend credits its per-duel ones (character_progression.free_tournament_duel, nothing
+// in cheat mode). New card sleeves toast as after any command; completed achievements follow (notices). Ordinary Free
+// Duels and watched CPU duels never send it. A failure only skips the credit.
+async function creditFreeTournamentDuel(winner){
+ try{await command('free-tournament-duel',{won:winner===0,lp:snapshot?.lp?.[0]??0,events:engine.summary(),main:[...(sandbox.setup.decks?.[0]?.main||[])],opponent:Number(sandbox.setup.characters?.[1])});await notices()}catch(error){console.warn('Free Duels tournament achievements',error)}
 }
 // A Free Duels tournament's turn limit (cpu-tournament.js turnLimitResult): once the duel would go past that turn it ends,
 // more LP wins and equal LP is a draw (played again). The player is seat 0, so the result reads as finishSandbox's winner.

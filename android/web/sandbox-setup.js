@@ -37,7 +37,7 @@ export function recordFreeTournamentDuel(tr,winner,f,name=()=>'CPU'){
 export class SandboxSetup extends CPUViewer{
  get playerMode(){return true}
  get tournamentKey(){return FREE_SETTINGS_KEY}
- get text(){return this.tag?{title:'Free Duel',subtitle:'You and a CPU partner against two CPU opponents. Nothing here changes your progress.',footer:'8,000 LP per team · Nothing is saved',start:'Duel',testLabel:false,ownDeck:'Saved deck'}:{title:'Free Duel',subtitle:'Build any deck and duel any opponent. Nothing here changes your progress.',footer:'8,000 LP each · Nothing is saved',start:'Duel',testLabel:false,ownDeck:'Saved deck'}}
+ get text(){return this.tag?{title:'Free Duel',subtitle:'You and a CPU partner against two CPU opponents. Free Duels don\'t unlock achievements, except in Tournament mode.',footer:'8,000 LP per team · Nothing is saved',start:'Duel',testLabel:false,ownDeck:'Saved deck'}:{title:'Free Duel',subtitle:'Build any deck and duel any opponent. Free Duels don\'t unlock achievements, except in Tournament mode.',footer:'8,000 LP each · Nothing is saved',start:'Duel',testLabel:false,ownDeck:'Saved deck'}}
  seatLabel(p){return this.tag?['You','Opponent 1','Partner','Opponent 2'][p]:p===1?'Opponent':'You'}
  // Tag Duel (user, 2026-12-09): a switch beside Exit and Deck editor makes the Free Duel a Tag Duel (you and a CPU
  // partner against two CPU opponents, free-tag-duel.js). Random picks the opponent, and in a Tag Duel the partner and

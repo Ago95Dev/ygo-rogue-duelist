@@ -6724,5 +6724,8 @@
  "Opponents are drawn at random, each tier equally likely.": "对手随机抽取，每个等级的概率相同。",
  "Tap your own slot to change your deck, saved decks from My decks included.": "点击自己的位置即可更换卡组，包括“我的卡组”中保存的卡组。",
  "New opponents": "重新抽取对手",
- "Choose your deck": "选择你的卡组"
+ "Choose your deck": "选择你的卡组",
+ "Build any deck and duel any opponent. Free Duels don't unlock achievements, except in Tournament mode.": "组建任意卡组，与任意对手决斗。自由决斗不会解锁成就，锦标赛模式除外。",
+ "You and a CPU partner against two CPU opponents. Free Duels don't unlock achievements, except in Tournament mode.": "你和一名电脑搭档对战两名电脑对手。自由决斗不会解锁成就，锦标赛模式除外。",
+ "The duels you play here count toward achievements.": "你在这里进行的决斗会计入成就。"
 }

@@ -402,6 +402,11 @@ def dispatch(raw):
  elif action=='sleeve-mark':
   import sleeve_progress
   p=storage.profile();result=sleeve_progress.mark(p,str(value));storage.write(storage.ROOT/'profile.json',p)
+ elif action=='free-tournament-duel':
+  # A Free Duels tournament duel the player played counts toward achievements (user, Dec 14); see
+  # character_progression.free_tournament_duel. Ordinary Free Duels and watched CPU duels never send this.
+  import character_progression
+  p=storage.profile();result=character_progression.free_tournament_duel(g,p,value);storage.write(storage.ROOT/'profile.json',p)
  elif action=='sleeve-shadow-betting':
   # Shadow Betting's totals for its sleeve (Solid Gold: 100T earned, user 2026-12-01); idle-bets.js reports them.
   import sleeve_progress

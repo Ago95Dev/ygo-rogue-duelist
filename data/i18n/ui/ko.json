@@ -6724,5 +6724,8 @@
  "Opponents are drawn at random, each tier equally likely.": "상대는 무작위로 정해지며, 각 티어의 확률은 같습니다.",
  "Tap your own slot to change your deck, saved decks from My decks included.": "내 자리를 탭하면 덱을 바꿀 수 있습니다. 내 덱에 저장된 덱도 포함됩니다.",
  "New opponents": "상대 다시 뽑기",
- "Choose your deck": "덱 선택"
+ "Choose your deck": "덱 선택",
+ "Build any deck and duel any opponent. Free Duels don't unlock achievements, except in Tournament mode.": "원하는 덱을 만들어 원하는 상대와 듀얼하세요. 프리 듀얼에서는 업적이 해제되지 않습니다(토너먼트 모드 제외).",
+ "You and a CPU partner against two CPU opponents. Free Duels don't unlock achievements, except in Tournament mode.": "당신과 CPU 파트너가 CPU 상대 둘과 맞붙습니다. 프리 듀얼에서는 업적이 해제되지 않습니다(토너먼트 모드 제외).",
+ "The duels you play here count toward achievements.": "여기서 직접 하는 듀얼은 업적에 반영됩니다."
 }
