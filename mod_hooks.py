@@ -653,6 +653,8 @@ def relic_block(owner, code):
                      text says "once per duel" also shows its picture and is marked used)
       Relic.Show()   its picture appears over the field for half a second, as when a game relic asks something
       Relic.key      its key
+      Relic.Forecast(function(c, how) return atk, def end)  what the relic will give c once it is Summoned (a boost its
+                     code gives at Summon time), so a card in the hand shows it in its "On the field" stats
     The relic hints (passives.feedback) carry the relic's place in content.ART_INFO, which a mod relic's writer cannot
     know. Its Draw, Recover, Damage, SendtoHand... still flash it by themselves (passives.feedback)."""
     if not code or not code.strip():
@@ -661,7 +663,7 @@ def relic_block(owner, code):
     i = list(content.ART_INFO).index(owner)
     return (f'{STAT_TAGS}do local Effect=ShadowRelicEffect("{owner}") '
             f'local Relic={{key="{owner}",Flash=function() Duel.Hint(HINT_MESSAGE,0,{1800000000 + i}) end,'
-            f'Show=function() Duel.Hint(HINT_MESSAGE,0,{1850000000 + i}) end}}\n{code}\nend')
+            f'Show=function() Duel.Hint(HINT_MESSAGE,0,{1850000000 + i}) end,Forecast=ShadowForecast("{owner}")}}\n{code}\nend')
 
 
 # Stat sources of mod relics and curses (a modder's request, 2026-12-14: Atium, "Crew Member monsters gain 400 ATK", a
@@ -677,7 +679,12 @@ STAT_TAGS = ('if not ShadowRelicFx then ShadowRelicFx=setmetatable({},{__mode="k
              'return setmetatable({GlobalEffect=function(...) return tag(E.GlobalEffect(...)) end,'
              'CreateEffect=function(...) return tag(E.CreateEffect(...)) end},{__index=E}) end '
              'E.Clone=function(e,...) local n=clone(e,...) if n and ShadowRelicFx[e] then ShadowRelicFx[n]=ShadowRelicFx[e] end '
-             'return n end end ')
+             'return n end '
+             # Relic.Forecast(f): f(c, how) -> ATK, DEF the relic will give c once it is Summoned ("how": normal, tribute,
+             # special, fusion, ritual or flip), for the "On the field" stats of a card not on the field yet (engine.js
+             # relicForecast). For boosts the relic's code gives at Summon time, which the core cannot be asked about.
+             'ShadowRelicForecasts={} function ShadowForecast(key) return function(f) if type(f)=="function" then '
+             'ShadowRelicForecasts[#ShadowRelicForecasts+1]={key=key,f=f} end end end end ')
 
 
 # ---- Curses (curses.json in a mod, user 2026-12-07) -----------------------------------------------------------------
@@ -773,7 +780,7 @@ def curses_loaded(content):
 def curse_lua(run):
     """Lua of the run's curses from mods (passives.script). Each in its own block whose effects carry "curse:<key>", so
     the inspection window credits the curse's ATK/DEF changes too (STAT_TAGS)."""
-    return [f'{STAT_TAGS}do local Effect=ShadowRelicEffect("curse:{c}")\n{CURSE_LUA[c]}\nend'
+    return [f'{STAT_TAGS}do local Effect=ShadowRelicEffect("curse:{c}") local Curse={{key="{c}",Forecast=ShadowForecast("curse:{c}")}}\n{CURSE_LUA[c]}\nend'
             for c in run.get('curses', []) if c in CURSE_LUA] if CURSE_LUA else []
 
 

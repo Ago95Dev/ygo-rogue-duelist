@@ -1784,6 +1784,14 @@ Each relic's script runs in its own `do ... end`, so its `local` variables are i
 - `Relic.Flash()`: the relic's icon in the relic bar flashes, as a game relic's does when it acts. A mod relic also
   shows its picture each time (at most once a second), as `Relic.Show()` does.
 - `Relic.key`: the relic's key.
+- `Relic.Forecast(function(c, how) return atk, def end)`: what the relic will give `c` once it is Summoned, for a boost
+  your code gives at Summon time (`tc:RegisterEffect` when a monster is Summoned). The game cannot see such a boost
+  before it happens, so a card in the hand shows it in its "On the field" ATK/DEF only through this. `how` is how the
+  card would be Summoned: `"normal"`, `"tribute"` (Level 5 or higher in the hand), `"special"` (GY, banished, Extra
+  Deck), `"fusion"`, `"ritual"` or `"flip"` (a Set monster). Return nothing when it gives that card nothing. Optional;
+  a curse's script has `Curse.Forecast` the same way. Relics made of blocks ("When your ... monster is Summoned: it
+  gains N ATK") write theirs by themselves, also for "once per turn" and conditions; not those behind a chance, coin
+  or die.
 - `Duel.Draw`, `Duel.Recover`, `Duel.Damage`, `Duel.SendtoHand`, `Duel.SetLP` and `Duel.NegateEffect` in a relic's
   script flash it by themselves.
 - Never write a relic hint number yourself (`Duel.Hint(HINT_MESSAGE,0,1800000165)`): the number is a relic's place in
@@ -1833,7 +1841,8 @@ the curse's icon the same way. Effects that set the stat to a value (`EFFECT_SET
 `EFFECT_SET_BASE_ATTACK` and their DEF ones) show the value they set ("ATK → 2000"). A monster in your hand, GY, Deck or
 Extra Deck, or Set, also shows its "On the field" ATK/DEF with your relic's field effects added: the game asks each
 effect's range, condition, target and value as if the card were face-up in Attack Position in your Monster Zone, so a
-target that checks `c:IsFaceup()` counts there too. A relic whose "Crew
+target that checks `c:IsFaceup()` counts there too, and so do values set (the final one is the stat). A boost the
+relic's code gives when the monster is Summoned comes in only through `Relic.Forecast` (above). A relic whose "Crew
 Member" monsters gain 400 ATK (`0xa42` is the set code the mod gives "Crew Member", see **An archetype's set code**
 under Cards; a made code is in the README of the Mod Maker's "Export the cards for EDOPro"):
 

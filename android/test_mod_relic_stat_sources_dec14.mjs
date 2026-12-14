@@ -38,6 +38,15 @@ Duel.RegisterEffect(e,0)
 local t=Effect.GlobalEffect()
 t:SetType(EFFECT_TYPE_FIELD) t:SetCode(EFFECT_UPDATE_ATTACK) t:SetTargetRange(LOCATION_MZONE,0) t:SetValue(999)
 Duel.RegisterEffect(t,0) t:Reset()''')
+# Boosts given at Summon time: Lua's Relic.Forecast, and blocks that write it themselves.
+add('summon_charm','Summon Charm','''Relic.Forecast(function(c,how) if c:IsSetCard(0x64) and how=="normal" then return 300,0 end end)''')
+add('harpie_horn','Harpie Horn',mod_relic_blocks.lua([{'when':{'k':'summon','side':'you','monster':'set:Harpie'},'if':[{'k':'once_per_turn'}],'do':[{'k':'it_gain_atk','n':500}]}]))
+add('crown_horn','Crown Horn',mod_relic_blocks.lua([{'when':{'k':'tribute_summon','side':'you'},'do':[{'k':'it_gain_def','n':400}]}]))
+add('lucky_horn','Lucky Horn',mod_relic_blocks.lua([{'when':{'k':'summon','side':'you'},'if':[{'k':'chance','n':50}],'do':[{'k':'it_gain_atk','n':700}]}]))
+add('gauge','Gauge','''local e=Effect.GlobalEffect()
+e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_SET_ATTACK) e:SetTargetRange(LOCATION_MZONE,0) e:SetTarget(function(e,c) return c:IsSetCard(0x64) and c:IsFaceup() end) e:SetValue(1000)
+Duel.RegisterEffect(e,0)''')
+mod_hooks.CURSE_LUA['chill']='''Curse.Forecast(function(c) return 0,-200 end)'''
 mod_hooks.CURSE_LUA['rust']='''local e=Effect.GlobalEffect()
 e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_UPDATE_ATTACK) e:SetTargetRange(LOCATION_MZONE,0) e:SetValue(-100)
 Duel.RegisterEffect(e,0)'''
@@ -77,15 +86,29 @@ const engine=async(script)=>{const duel=await new DuelEngine([...content.cards,.
  const merged=mergeStatSources([],rows);assert.equal(merged.length,1,'a set row stays with no amount');
  assert.match(activeEffectsMarkup(merged.map(x=>({kind:'relic',src:'r.png',name:x.key,...x})),s=>s),/<b>ATK → 2,?000<\/b>/);
  // 1c. The "On the field" forecast for a card in the hand: Atium's +400 reaches a Harpie Lady that is not on the field
- // yet (its target asks IsFaceup), Iron Crown is no ATK change there, the reset boost counts nothing, and the Card
+ // yet (its target asks IsFaceup), Iron Crown's final 2000 reaches the Blue-Eyes, the reset boost counts nothing, and the Card
  // functions the probe answers for that card are the core's own again afterwards.
  duel.core.loadScript(duel.h,'hand.lua',`Debug.AddCard(${HARPIE},0,0,LOCATION_HAND,0,POS_FACEDOWN) Debug.AddCard(${BLUE_EYES},0,0,LOCATION_HAND,0,POS_FACEDOWN)`);
  const hand=duel.query(0,2).filter(Boolean),harpie=hand.find(x=>x.code===HARPIE),blue=hand.find(x=>x.code===BLUE_EYES);
  assert.deepEqual(duel.relicForecast(0,2,harpie.sequence),[{key:'atium',atk:400,def:0}]);
- assert.deepEqual(duel.relicForecast(0,2,blue.sequence),[]);
+ assert.deepEqual(duel.relicForecast(0,2,blue.sequence),[{key:'iron_crown',atk:0,def:0,finalAtk:2000}],'Iron Crown makes its ATK 2000 on the field');
  const lines=[];duel.probe=lines;duel.core.loadScript(duel.h,'check.lua',`local g=Duel.GetFieldGroup(0,LOCATION_HAND,0) local c=g:GetFirst() Debug.Message("HAND "..tostring(c:IsLocation(LOCATION_MZONE)).." "..tostring(c:IsOnField()))`);duel.probe=null;
  assert.deepEqual(lines,['HAND false false'],'Card.IsLocation and IsOnField answer for real again');
  assert.deepEqual(duel.relicForecast(0,2,9),[],'no card there');
+ duel.destroy();
+}
+// 1d. The "On the field" forecast of boosts given at Summon time and of effects that set a value: a Lua relic's
+// Relic.Forecast (Harpie Lady, Level 2: a Normal Summon), a block relic's own (only "certain" ones: the 50% one gives
+// none), a Tribute Summon block for the Level 8 Blue-Eyes only, a curse's Curse.Forecast, and Gauge's "becomes 1000".
+{
+ const duel=await engine(passives(['summon_charm','harpie_horn','crown_horn','lucky_horn','gauge','iron_crown'],['chill']));
+ duel.core.loadScript(duel.h,'hand.lua',`Debug.AddCard(${HARPIE},0,0,LOCATION_HAND,0,POS_FACEDOWN) Debug.AddCard(${BLUE_EYES},0,0,LOCATION_HAND,0,POS_FACEDOWN)`);
+ const hand=duel.query(0,2).filter(Boolean),seqOf=code=>hand.find(x=>x.code===code).sequence;
+ const byKey=rows=>Object.fromEntries(rows.map(({key,...r})=>[key,r]));
+ assert.deepEqual(byKey(duel.relicForecast(0,2,seqOf(HARPIE))),{gauge:{atk:0,def:0,setAtk:1000},summon_charm:{atk:300,def:0},harpie_horn:{atk:500,def:0},'curse:chill':{atk:0,def:-200}});
+ assert.deepEqual(byKey(duel.relicForecast(0,2,seqOf(BLUE_EYES))),{iron_crown:{atk:0,def:0,finalAtk:2000},crown_horn:{atk:0,def:400},'curse:chill':{atk:0,def:-200}});
+ // The window's own probe for a monster on the field is not changed by the forecasts.
+ assert.deepEqual(duel.relicStats(0,0).map(x=>x.key).sort(),['gauge']);
  duel.destroy();
 }
 // 2. Code a mod adds to a game relic sums with the game's own row for that key; zero rows are dropped.

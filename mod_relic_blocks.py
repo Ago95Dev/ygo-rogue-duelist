@@ -1407,11 +1407,39 @@ def lua(effects, owner=0):
         regs = ' '.join(f'local e{i}=Effect.GlobalEffect() e{i}:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS) '
                         f'e{i}:SetCode({code}) e{i}:SetCondition(cond) e{i}:SetOperation(op) Duel.RegisterEffect(e{i},{me})'
                         for i, code in enumerate(events))
-        out.append(f'do {body}{regs} end')
+        out.append(f'do {body}{regs} {_forecast(e, me, op)}end')
     # Card blocks run in the game's card library (Randomizer.RelicAct / RelicState).
     if any(_is_card(b) for e in effects for b in e.get('if', []) + e.get('do', [])):
         out.insert(0, 'if not Randomizer then Duel.LoadScript("randomizer.lua") end')
     return '\n'.join(out)
+
+
+# How a card not on the field yet would be Summoned (engine.js relicForecast's "how"), per Summon moment.
+FORECAST_HOW = {'summon': None, 'normal_summon': ('normal', 'tribute'), 'tribute_summon': ('tribute',),
+                'special_summon': ('special', 'fusion', 'ritual'), 'fusion_summon': ('fusion',), 'ritual_summon': ('ritual',),
+                'flipped': ('flip',)}
+FORECAST_STATS = {'it_gain_atk': (1, 0), 'it_lose_atk': (-1, 0), 'it_gain_def': (0, 1)}
+
+
+def _forecast(e, me, op):
+    """Lua: Relic.Forecast for "When your ... monster is Summoned: it gains N ATK/DEF" (the hand's "On the field" stats,
+    user Dec 14: these work with blocks, no code), inside the effect's own do-block so its once-per-turn/duel state counts.
+    Only certain boosts: none behind a chance, coin or die, or a card condition."""
+    k, ifs = e['when']['k'], e.get('if', [])
+    stats = [(FORECAST_STATS[b['k']], b.get('n') or 0) for b in e['do'] if b['k'] in FORECAST_STATS]
+    if (k not in FORECAST_HOW or e['when'].get('side', 'you') != 'you' or not stats
+            or any(b['k'] == 'chance' or b['k'] in ROLLS or _is_card(b) for b in ifs)):
+        return ''
+    atk, df = sum(s[0] * n for s, n in stats), sum(s[1] * n for s, n in stats)
+    how = FORECAST_HOW[k]
+    checks = [] if how is None else ['(' + ' or '.join(f'how=="{h}"' for h in how) + ')']
+    if k in ('summon', 'normal_summon', 'special_summon'):
+        checks.append(_monster_filter(e['when'].get('monster')))
+    checks += [c for c in (_condition(b, me, op) for b in ifs if b['k'] not in IT_CONDITIONS) if c]
+    checks += [_it_condition(b) for b in ifs if b['k'] in IT_CONDITIONS]
+    checks.append(f'not (use_turn==Duel.GetTurnCount() and uses>={USES_PER_TURN})')
+    return ('local F=Relic and Relic.Forecast or Curse and Curse.Forecast if F then F(function(c,how) local it=Group.FromCards(c) '
+            f'if {" and ".join(checks)} then return {atk},{df} end end) end ')
 
 
 # Each cost: (candidates filter on x, where, how it is paid). The summoned card c is never a cost.

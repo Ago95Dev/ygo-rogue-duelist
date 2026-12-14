@@ -46,31 +46,39 @@ if k then local ok,v=pcall(function() local v=e:GetValue() if type(v)=="function
 if ok and (v~=0 or stat>2) then out[#out+1]=k.."\\t"..stat.."\\t"..math.floor(v) end end end end end end
 Debug.Message(table.concat(out,"\\n")) end`;
 }
-// The Lua asked by DuelEngine.relicForecast: what the tagged field effects (EFFECT_UPDATE_ATTACK/DEFENSE) would give a card
-// of yours that is not face-up on the field yet (in the hand, GY, Deck or Extra Deck, or Set), for the window's "On the
-// field" stats. Each effect's own range, condition, target and value decide, with the card seen as face-up in Attack
-// Position in your Monster Zone for the probe only (Card.IsFaceup, IsLocation... answer so for it, then go back).
+// The Lua asked by DuelEngine.relicForecast: what mod relics and curses would give a card of yours that is not face-up
+// on the field yet (in the hand, GY, Deck or Extra Deck, or Set), for the window's "On the field" stats:
+//  - the tagged field effects: EFFECT_UPDATE_ATTACK/DEFENSE (stat 1/2), SET_ATTACK and SET_BASE_ATTACK (3/4, the value
+//    set) and SET_ATTACK_FINAL (5/6), each with its own range, condition, target and value;
+//  - Relic.Forecast(f) (mod_hooks.STAT_TAGS): f(c, how) for boosts a relic's code gives at Summon time, which no effect
+//    holds yet; "how" is the likely Summon (normal, tribute, special, fusion, ritual or flip). Block relics write theirs.
+// The card is seen as face-up in Attack Position in your Monster Zone for the probe only (Card.IsFaceup, IsLocation...
+// answer so for it, then go back).
 export function relicForecastProbe(player,location,sequence){
  const P=Number(player),loc=Number(location),seq=Number(sequence);
  return `do local c=nil for tc in aux.Next(Duel.GetFieldGroup(${P},${loc},0)) do if tc:GetSequence()==${seq} then c=tc end end local out={"SHADOW_RELIC_STATS"}
-if c and ShadowRelicFx then local C=Card local saved={} for _,n in ipairs({"IsFaceup","IsFacedown","IsLocation","GetLocation","IsPosition","GetPosition","IsAttackPos","IsDefensePos","IsOnField"}) do saved[n]=C[n] end
+if c and ShadowRelicFx then
+local how="normal" if c:IsLocation(LOCATION_EXTRA) then how=c:IsType(TYPE_FUSION) and "fusion" or "special" elseif c:IsType(TYPE_RITUAL) then how="ritual" elseif c:IsLocation(LOCATION_GRAVE+LOCATION_REMOVED) then how="special" elseif c:IsLocation(LOCATION_MZONE) then how="flip" elseif c:GetLevel()>=5 then how="tribute" end
+local C=Card local saved={} for _,n in ipairs({"IsFaceup","IsFacedown","IsLocation","GetLocation","IsPosition","GetPosition","IsAttackPos","IsDefensePos","IsOnField"}) do saved[n]=C[n] end
 local field={IsFaceup=true,IsFacedown=false,GetLocation=LOCATION_MZONE,GetPosition=POS_FACEUP_ATTACK,IsAttackPos=true,IsDefensePos=false,IsOnField=true}
 for n,v in pairs(field) do C[n]=function(x,...) if x==c then return v end return saved[n](x,...) end end
 C.IsLocation=function(x,l,...) if x==c then return (l&LOCATION_MZONE)~=0 end return saved.IsLocation(x,l,...) end
 C.IsPosition=function(x,p,...) if x==c then return (p&POS_FACEUP_ATTACK)~=0 end return saved.IsPosition(x,p,...) end
+local stats={[EFFECT_UPDATE_ATTACK]=1,[EFFECT_UPDATE_DEFENSE]=2,[EFFECT_SET_ATTACK]=3,[EFFECT_SET_BASE_ATTACK]=3,[EFFECT_SET_DEFENSE]=4,[EFFECT_SET_BASE_DEFENSE]=4,[EFFECT_SET_ATTACK_FINAL]=5,[EFFECT_SET_DEFENSE_FINAL]=6}
 pcall(function() for e,k in pairs(ShadowRelicFx) do if not (e.IsDeleted and e:IsDeleted()) and e:IsHasType(EFFECT_TYPE_FIELD) then
-local code=e:GetCode() local stat=(code==EFFECT_UPDATE_ATTACK and 1) or (code==EFFECT_UPDATE_DEFENSE and 2) or nil
-local s,o=e:GetTargetRange() local r=(e:GetHandlerPlayer()==${P}) and s or o
+local stat=stats[e:GetCode()] local s,o=e:GetTargetRange() local r=(e:GetHandlerPlayer()==${P}) and s or o
 if stat and r and (r&LOCATION_MZONE)~=0 then local ok,v=pcall(function()
-local cond=e:GetCondition() if cond and not cond(e) then return 0 end local tg=e:GetTarget() if tg and not tg(e,c) then return 0 end
+local cond=e:GetCondition() if cond and not cond(e) then return nil end local tg=e:GetTarget() if tg and not tg(e,c) then return nil end
 local v=e:GetValue() if type(v)=="function" then v=v(e,c) end return tonumber(v) or 0 end)
-if ok and v~=0 then out[#out+1]=k.."\\t"..stat.."\\t"..math.floor(v) end end end end end)
+if ok and v and (v~=0 or stat>2) then out[#out+1]=k.."\\t"..stat.."\\t"..math.floor(v) end end end end end)
+for _,x in ipairs(ShadowRelicForecasts or {}) do local ok,a,d=pcall(x.f,c,how) if ok then a,d=tonumber(a) or 0,tonumber(d) or 0
+if a~=0 then out[#out+1]=x.key.."\\t1\\t"..math.floor(a) end if d~=0 then out[#out+1]=x.key.."\\t2\\t"..math.floor(d) end end end
 for n,f in pairs(saved) do C[n]=f end end
 Debug.Message(table.concat(out,"\\n")) end`;
 }
 export function parseRelicStats(lines){
  const text=lines.find(x=>x.startsWith('SHADOW_RELIC_STATS'));if(!text)return [];
- const rows=new Map(),field={1:'atk',2:'def',3:'setAtk',4:'setDef'};
+ const rows=new Map(),field={1:'atk',2:'def',3:'setAtk',4:'setDef',5:'finalAtk',6:'finalDef'};
  for(const line of text.split('\n').slice(1)){
   const [key,stat,value]=line.split('\t'),n=Number(value),name=field[stat];if(!key||!name||!Number.isFinite(n))continue;
   const row=rows.get(key)||{key,atk:0,def:0};
