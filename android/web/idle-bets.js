@@ -986,6 +986,10 @@ class DestinyDuel{
   this.pickTier=M.rosterPickTier(s);if(this.pickTier){this.phase='choose';this.paintChoose();return}
   // Always two duelists of the same tier (user, 2026-11-26), recorded at the front of the queue.
   const sup=game.supply;let pair=null;for(let i=0;i<30&&!pair;i++){const a=sup.randomSeat(),same=sup.pool.filter(d=>d.label===a.label&&game.who(d.id)!==game.who(a.id));if(same.length)pair=[a,game.pickFrom(same)]}
+  // A played Destiny Duel needs only its two duelists (DanielCoker, Discord 2026-12-13: "Trying to do a destiny duel, it freezes",
+  // Android, in the main game): it no longer waits behind a spinner for the boards' worker to record a whole CPU duel first.
+  // Auto-play still records it (that recording is what it shows).
+  if(pair&&!this.auto){this.tl=this.plan(pair);this.phase='intro';this.paintIntro();return}
   (pair?sup.record(pair,true):sup.take()).then(tl=>{if(this.dead){sup.release(tl);return}this.tl=tl;this.phase='intro';this.paintIntro()}).catch(()=>this.close())}
  paintChoose(){const g=this.game,t=this.pickTier,short=M.ROSTER_SHORT[t],ids=[...new Set(g.pool.filter(p=>p.label===t).map(p=>g.who(p.id)))].sort((a,b)=>g.charView(a).name.localeCompare(g.charView(b).name));
   this.stage.innerHTML=`<div class="db-dd-choose"><p class="db-dd-hint">Choose your ${short} duelist</p><p>${esc(this.auto?`The CPU duels as them, with all ${M.fmt(Math.floor(g.state.coins))} coins you hold riding on it.`:`You duel as them, with all ${M.fmt(Math.floor(g.state.coins))} coins you hold riding on it.`)}</p><p>${esc('Win and you get 5× back and they join your roster (Characters tab), where you can upgrade them.')}</p><div class="db-roster-grid">${ids.map(id=>{const v=g.charView(id);return `<button class="db-char" data-dd="choose" data-id="${id}"><img loading="lazy" alt="" src="${esc(assetURL('assets/'+v.sprite))}"><span>${esc(v.name)}</span></button>`}).join('')}</div></div>`;
@@ -995,8 +999,11 @@ class DestinyDuel{
    b.classList.add('picked');b.closest('.db-roster-grid')?.classList.add('locked');// the pick is final: the others go dim and can't be tapped
   
    const sup=g.supply,mine=g.deckFor(this.chosen,t),foes=g.pool.filter(p=>p.label===t&&g.who(p.id)!==g.who(this.chosen));
+   if(!this.auto){this.tl=this.plan([mine,g.pickFrom(foes)]);this.phase='intro';this.t=0;this.paintIntro();return}// played: no recording (see the constructor)
    this.stage.innerHTML='<div class="db-dd-wait"><span class="db-spinner"></span></div>';
    sup.record([mine,g.pickFrom(foes)],true).then(tl=>{if(this.dead){sup.release(tl);return}this.tl=tl;this.phase='intro';this.t=0;this.paintIntro()}).catch(()=>this.close())}}
+ // The duel to play: the two decks and a seed, with no recording yet (planned). Only watchInstead needs one.
+ plan(pair){return {seats:pair.map(d=>({id:d.id,tier:d.tier})),seed:(Math.random()*2**32)>>>0,planned:true}}
  paintIntro(){const g=this.game,seats=this.tl.seats.map(x=>g.seatOf(x));this.seats=seats;
   if(this.chosen!=null){// your chosen duelist: the bet rides on them by itself
    // Shown already selected (user, 2026-11-29): the duelist you chose carries the bet; no tap needed.
@@ -1037,7 +1044,10 @@ class DestinyDuel{
   this.view=new BoardView(g,this.stage.firstChild,{title:'Destiny Duel',stakes:`CPU plays ${mine.name} · all in ${M.fmt(this.stake)} · a win pays ${M.fmt(this.stake*M.DESTINY_PAYOUT)}`,slot:9});
   this.view.seats(this.replay.seats,pick);this.view.duelStart(pick);return true}
  // The duel could not start (the engine failed to load): it is watched instead, as before.
- watchInstead(){const g=this.game;this.screen?.destroy();this.screen=null;this.el.classList.remove('playing');this.playSeats=null;this.pick=this.seat??0;// the recording keeps its seat order: the bet stays on the seat you picked
+ watchInstead(){const g=this.game;this.screen?.destroy();this.screen=null;
+  // A planned duel has no recording to watch yet: record the same duel (same seed) first; if that fails too, the bet is refunded.
+  if(this.tl?.planned){g.supply.record(this.tl.seats.map(x=>({id:x.id,tier:x.tier,key:x.id+':'+x.tier})),true,()=>!this.dead,{seed:this.tl.seed}).then(tl=>{if(this.dead)return;this.tl=tl;this.watchInstead()},()=>this.close());return}
+ this.el.classList.remove('playing');this.playSeats=null;this.pick=this.seat??0;// the recording keeps its seat order: the bet stays on the seat you picked
   const tl=this.tl;this.replay=new Replay(g,tl,{level:1,slot:1,pick:this.pick,quiet:true});this.view.clear();this.view.seats(this.replay.seats,this.pick);this.view.duelStart(0)}
  played(result){if(this.phase!=='play')return;this.playResult=result;this.finish()}
  tick(dt){this.t+=dt;
