@@ -3106,6 +3106,11 @@ export function smartContext(e,p,L,prompt=null){
    // Position through their Main and Battle Phases and was lost on their turn (Sergei Ivanoff review, 2026-11-28). It still
    // goes up against lethal damage (next line) and in answer to removal aimed at it or sweeping the back row.
    const hauntWait=n==='Call of the Haunted'&&e.player!==p&&e.phase!==512&&!setCardThreatened(c);
+   // flag 24b528cb (Dec 14): chained to our own effect that is about to Special Summon, a revive takes the Monster Zone
+   // that summon needs. Skilled Dark Magician Tributed itself to summon Dark Magician with 4 zones full, Call of the
+   // Haunted brought Skilled Dark Magician back into the last zone, and Dark Magician could not come out.
+   const ownSummons=chain?(e.activeChain||[]).filter(l=>!l.inactive&&l.player===p&&/Special Summon/i.test(e.cards.get(l.code)?.desc||'')).length:0;
+   if(ownSummons&&own.length+ownSummons>=5)return -1;
    // Facing lethal on the opponent's turn: any monster that stops it is worth reviving, however weak (2026-10-29).
    if(n!=='The Shallow Grave'&&e.player!==p&&own.length<5&&(!paid||e.lp[p]>800)&&incomingBattleDamage()>=e.lp[p]&&elig.some(x=>incomingBattleDamage(atk(x))<e.lp[p]))return 115;
    // One more attacker can be lethal even when it is weaker than their strongest monster.
