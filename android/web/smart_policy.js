@@ -5,6 +5,7 @@ import {acceptedReplayRules} from './replay-rules.js';
 import {deckPolicy} from './deck_policy.js';
 import {cpuHints,hasCpuHints} from './cpu-hints.js';
 import {STAT_CAP} from './stat-cap.js';
+import {humanRule,ruleFired,humanTimingHold} from './human-rules.js';
 // Shared vintage policy. Adapted decision principles from the supplied Classic2004SmartExecutor
 // and WindBot DefaultExecutor; see data/ai-source for attribution and the original source.
 // Pool cards whose stat-changing activation is legal in the Damage Step.
@@ -476,7 +477,11 @@ export function smartContext(e,p,L,prompt=null){
   // The Masked Beast has no effect; never trade away a stronger face-up monster for it.
   if(targetName==='The Masked Beast'&&own.some(x=>face(x)&&projectedAttack(x)>projectedAttack(t)))return -1;
   return extra??95;}
- function equipScore(c,bonus){const targets=own.filter(f=>face(f)&&equipUseful(c,f));return targets.some(f=>lethalAfter(atk(f)+bonus-e.lp[1-p]))||targets.some(f=>atk(f)<=threat&&atkAfter(f,bonus)>threat)?75:(targets.length?(pierceGain(c,bonus)>=500?70:45):-1);}
+ function equipScore(c,bonus){const targets=own.filter(f=>face(f)&&equipUseful(c,f));return targets.some(f=>lethalAfter(atk(f)+bonus-e.lp[1-p]))||targets.some(f=>atk(f)<=threat&&atkAfter(f,bonus)>threat)?75:(targets.length?(pierceGain(c,bonus)>=500?70:equipHeld()?-1:45):-1);}
+ // Human-replay rule equipHold (Dec 14): players kept an ATK Equip Spell in hand when it neither gives lethal, nor lets a
+ // monster beat their strongest, nor adds piercing damage (Axe of Despair 45 turns, Sword of Deep-Seated 34, Megamorph and
+ // Horn of the Unicorn 20 each, where the CPU in the same position played it).
+ function equipHeld(){if(!humanRule(e,p,'equipHold'))return false;ruleFired(e,'equipHold',p);return true;}
  // Extra piercing damage a boost adds this turn: a piercing monster that can still attack, against their Defense
  // Position monsters. Winning that battle already is not the whole value (user, 2026-11-06).
  function pierceGain(c,bonus){
@@ -1909,6 +1914,8 @@ export function smartContext(e,p,L,prompt=null){
   if(c.location===L.MZONE&&own.find(x=>same(x,c)&&face(x))?.is_disabled)return -1;
   const babel=babelVictim(c);
   if(babel===p&&!remedy&&!babelEscape(c))return -1;
+  // Human-replay timing rules (Dec 14, human-rules.js): some Set cards wait for the window players use.
+  if(humanTimingHold(e,p,c,name(c),face(c),L))return -1;
   // A mod's CPU hint for this card (cpu.json, cpu-hints.js), after the safety checks above.
   {const hinted=modHints().activation(c,chain);if(hinted!==null)return hinted;}
   const value=activationValue(c,chain);
@@ -2700,6 +2707,14 @@ export function smartContext(e,p,L,prompt=null){
    if(openingTurn&&!grave.concat(q(1-p,L.GRAVE)).some(x=>(data(x).type&1)&&!exodiaPieces.has(x.code)&&(Math.max(atk(x),def(x))>=1800||summonUtility(x))))return -1;
    const pool=n==='Monster Reborn'?[...grave,...q(1-p,L.GRAVE)]:n==='Re-Fusion'?grave.filter(x=>data(x).type&0x40):grave;
    if(!pool.some(x=>(data(x).type&1)&&specialOk(x)&&reviveKeeps(n,x)))return -1;
+   // Human-replay rule rebornHold (Dec 14): in 38 turns the CPU revived a small monster (Giant Rat, Muse-A, Unknown Warrior of
+   // Fiend) with Monster Reborn where the player kept it for a better target. On our own turn, a revival waits while the best
+   // monster it can bring back has under 1900 ATK and no summon effect, unless we have no monster against their attacker.
+   if(!chain&&e.player===p&&humanRule(e,p,'rebornHold')){
+    const live=pool.filter(x=>(data(x).type&1)&&specialOk(x)&&reviveKeeps(n,x)&&!exodiaPieces.has(x.code));
+    const bare=!own.length&&enemy.some(x=>face(x)&&(x.position&1));
+    if(!bare&&!live.some(x=>projectedAttack(x)>=1900||summonUtility(x))){ruleFired(e,'rebornHold',p);return -1;}
+   }
    // Bank revival resources after battle when the existing board already covers
    // the visible threat. Do not apply this to reactive chains or a recovery turn.
    if(!chain&&e.player===p&&e.phase===256&&own.length>=(e.cpuReviewRules?.holdRevival!==false?1:2)&&own.length>=enemy.length){
