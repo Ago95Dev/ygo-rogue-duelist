@@ -54,6 +54,9 @@ export const surveyOpen50k=()=>!closed()&&!surveyDone()&&!!contentRef&&unmodded(
 // A small red dot on the main menu's bell while the survey is offered (user, 2026-12-10: "Just put a little notification
 // circle on the bell if the survey wasn't taken yet"). A class on the button (mobile.css .has-survey::after), set on each
 // main menu (initSurvey50k) and when the survey is sent: nothing runs per frame.
+// The results popup no longer opens on its own (user, 2026-12-15: "remove the popup for the 50K players survey (only keep
+// it in the patchnotes section)"): the results and the minigame are only in the bell's patch notes window, and the bell's
+// dot stays until they are opened from there.
 // After the survey closes, the dot stays until the results popup has been seen.
 export function syncSurveyBell50k(){document.querySelector?.('.title .patch-notes-button')?.classList.toggle('has-survey',surveyOpen50k()||closed()&&!!contentRef&&!read(REVEAL_SEEN))}
 // The card at the top of the bell window, until the survey is sent.
@@ -72,13 +75,13 @@ let retryCanShow=null;
 export function queueSurvey50k(canShow){retryCanShow=canShow}
 export function maybeShowSurvey50k(canShow){
  retryCanShow=canShow;
- if(closed())return maybeShowReveal(canShow);
+ if(closed())return false;
  if(!dialogFn||read(SEEN)||!surveyOpen50k()||!canShow())return false;
  open(0);return true;
 }
 function onClose(){
  if(modal.classList.contains('hol-modal')){modal.classList.remove('hol-modal');hooks.music?.(null);if(modal.querySelector('.hol-reveal'))markRevealSeen()}
- if(closed()){if(retryCanShow&&!read(REVEAL_SEEN))setTimeout(()=>{if(retryCanShow&&!modal.open)maybeShowReveal(retryCanShow)},450);return}
+ if(closed())return;
  if(modal.querySelector('.survey-50k')){modal.classList.remove('survey-modal');if(modal.querySelector('.survey-intro'))write(SEEN,1)}
  // Let any window queued behind the one that closed open first (notices wait ~300 ms), then try again.
  if(retryCanShow&&!read(SEEN)&&!surveyDone())setTimeout(()=>{if(retryCanShow&&!modal.open)maybeShowSurvey50k(retryCanShow)},450);
@@ -215,12 +218,4 @@ function context(canShow){
 function openResults(what){
  markRevealSeen();
  load().then(m=>m.openSurveyResults50k(what,context())).catch(err=>console.error(err));
-}
-// Once per player, on the main menu when nothing else is open, after the new version's patch notes (like the survey).
-let revealing=false;
-function maybeShowReveal(canShow){
- if(!dialogFn||!contentRef||revealing||read(REVEAL_SEEN)||!canShow())return false;
- revealing=true;
- load().then(m=>m.openSurveyResults50k('reveal',context(canShow))).catch(err=>console.error(err)).finally(()=>{revealing=false});
- return true;
 }
