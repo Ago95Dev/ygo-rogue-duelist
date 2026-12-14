@@ -138,6 +138,21 @@ for(const p of [0,1]){
   ok(smartContext(duel(p,{mzone:[bm],hand:[messenger]},{mzone:[]},{phase:4}),p,L,{to_bp:true}).activation(messenger,false)<80,'not in Main Phase 1 with nothing to stop');
   ok(smartContext(duel(p,{mzone:[bm,mon('Toon Goblin Attack Force',p,1)],hand:[messenger]},{mzone:[]},{phase:256}),p,L).activation(messenger,false)<80,'not when it would lock our 2300 Toon Goblin Attack Force');
   ok(smartContext(duel(p,{mzone:[mon('Battle Ox',p,0)],hand:[messenger]},{mzone:[]},{phase:256}),p,L).activation(messenger,false)<80,'control: no Spell Counter monster, no change');
+  // Blast Magician check 2026-12-14 (user: Giant Trunade goes last, to fill the counters further), and three misplays of
+  // the T2 trace: Blast Magician Set while a lock was in the hand, Messenger held beside a 1900 Blast Magician (Molten
+  // Destruction), Toon Goblin Attack Force Set with 0 DEF.
+  ok(smartContext(duel(p,{mzone:[mon('Blast Magician',p,0,1,{attack:1900})],hand:[messenger]},{mzone:[]},{phase:256}),p,L).activation(messenger,false)>=80,'Messenger beside a 1900 Blast Magician: its own ATK is no attacker to keep');
+  ok(smartContext(duel(p,{hand:[blastMag,inHand('Messenger of Peace',1)]},{mzone:[foe]}),p,L,{to_bp:true}).summonUtility(blastMag)===true,'face-up into Gemini Elf with Messenger of Peace in the hand');
+  ok(smartContext(duel(p,{hand:[blastMag,inHand('Messenger of Peace',1)],szone:[0,1,2,3,4].map(i=>setST('Trap Hole',i))},{mzone:[foe]}),p,L,{to_bp:true}).summonUtility(blastMag)!==true,'not when the Spell & Trap Zones are full');
+  const trunade=inHand('Giant Trunade',2),molten=inHand('Molten Destruction',3),bm2=mon('Blast Magician',p,0,1,{counters:{1:2}});
+  let sc=smartContext(duel(p,{mzone:[bm2],hand:[trunade,molten],szone:[upST('Messenger of Peace',0)]},{mzone:[mon('Battle Ox',o,0)],szone:[setST('Trap Hole',0,o)]}),p,L,{to_bp:true});
+  ok(sc.activation(trunade,false)>=0&&sc.activation(trunade,false)<sc.activation(molten,false),'Giant Trunade after Molten Destruction beside Blast Magician');
+  ok(smartContext(duel(p,{mzone:[bm2],hand:[trunade],szone:[upST('Messenger of Peace',0),upST('Spell Absorption',1)]},{mzone:[mon('Battle Ox',o,0)]}),p,L,{to_bp:true}).activation(trunade,false)>=0,'Giant Trunade sends our Messenger and Spell Absorption back to be played again');
+  ok(smartContext(duel(p,{mzone:[bm2],hand:[trunade]},{mzone:[mon('Battle Ox',o,0)]}),p,L,{to_bp:true}).activation(trunade,false)<0,'not with nothing to send back');
+  ok(smartContext(duel(p,{mzone:[mon('Battle Ox',p,0,4)],hand:[trunade],szone:[upST('Messenger of Peace',0)]},{mzone:[mon('Battle Ox',o,0)]}),p,L,{to_bp:true}).activation(trunade,false)<0,'control: no Blast Magician, no change');
+  const goblin=inHand('Toon Goblin Attack Force',4);
+  ok(smartContext(duel(p,{hand:[goblin]},{mzone:[mon('Battle Ox',o,0)]}),p,L,{to_bp:true}).saferPosition(goblin)===true,'Toon Goblin Attack Force is never Set (0 DEF)');
+  ok(smartContext(duel(p,{hand:[inHand('Battle Ox',4)]},{mzone:[mon('Battle Ox',o,0)]}),p,L,{to_bp:true}).saferPosition(inHand('Battle Ox',4))!==true,'control: Battle Ox unchanged');
  }
  // 15. Toon Goblin Attack Force attacks only for the win or behind our Swords of Revealing Light.
  {

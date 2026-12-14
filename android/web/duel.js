@@ -953,6 +953,11 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
     if(['Monster Reborn','Premature Burial','Call of the Haunted'].includes(x.name))return this.query(p,L.GRAVE).some(c=>c&&atk(c)>threat)||this.query(1-p,L.GRAVE).some(c=>c&&atk(c)>threat);
     return false;
    });
+   // Blast Magician check 2026-12-14 (user: "giant trunade should always be used at the end of using all the other
+   // spells"): helpful takes the first card that is worth playing, so Giant Trunade (20 beside our Spell Counter
+   // collector) went before Molten Destruction or Monster Reborn when it came first in the hand (26 of 94 Trunades in
+   // 60 duels vs T2). Any other Spell worth playing goes first; Trunade reaches this list only through that rule.
+   if(helpful?.name==='Giant Trunade'){const other=activate.find(x=>x.name!=='Giant Trunade'&&(smart.activation(x.c,false)??-1)>=0);if(other)return idle(I.SELECT_ACTIVATE,other.index);}
    if(helpful)return idle(I.SELECT_ACTIVATE,helpful.index);
    const ranked=list=>list.map((c,i)=>({c,i})).sort((a,b)=>atk(b.c)-atk(a.c));
    const firstMove=own.length===0&&enemy.length===0&&this.query(p,L.GRAVE).filter(Boolean).length===0;

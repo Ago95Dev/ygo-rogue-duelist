@@ -1574,6 +1574,29 @@
       "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Miho Nosaka (T1)\", 2026-12-06; CPU deck review 2026-12-14; user changes 2026-12-14: third copies of Polymerization, Fusion Gate, Enchanting Mermaid and Amazon of the Seas -> Pot of Greed, Swords of Revealing Light, Trap Hole, Sakuretsu Armor, then Ice Water, Enchanting Mermaid, Amazon of the Seas, Supply and Red Archery Girl -> Mermaid Knight, 2 Cure Mermaid, 2 Abyss Soldier; deck sim 2026-12-14: 50.0% T1 / 35.6% T2 / 14.4% T3, rated Tier 1), placed as Miho Nosaka Tier 1 (user, 2026-12-14: \"Yes, add her\"); portrait: the user's cutout",
       "fixed": true,
       "reward_pack": "WC4-24"
+    },
+    {
+      "character": 212,
+      "name": "Blast Magician",
+      "tier": 2,
+      "deck": "opponent-212-tier-2",
+      "tier_decks": {
+        "2": "opponent-212-tier-2"
+      },
+      "sprite": "opponents/blast-magician.png",
+      "background": "character-backgrounds/60.jpg",
+      "theme": "Blast Magician gathers a Spell Counter for every Spell, while Messenger of Peace and Spell Absorption keep it safe and Giant Trunade sends the Spells back to be played again.",
+      "reward_themes": [
+        "Spellcaster",
+        "FIRE",
+        "spellcounter",
+        "continuous",
+        "stall",
+        "burn"
+      ],
+      "source": "Player decklist (Xaddgx, Discord cpu-decks forum \"Blast Magician\", 2026-12-11, with CPU notes; CPU deck review 2026-12-14, recheck and play check 2026-12-14; deck sim 2026-12-15 after the CPU fixes: 66.5% T1 / 50.3% T2 / 27.9% T3), placed as Blast Magician Tier 2 (user, 2026-12-14: \"move blast magician to T2\"); portrait: the user's cutout",
+      "fixed": true,
+      "reward_pack": "WC4-24"
     }
   ]
 }

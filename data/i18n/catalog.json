@@ -34966,5 +34966,11 @@
   "en": "Miho Nosaka",
   "kind": "exact",
   "ctx": "opponent name added 2026-12-14 (Miho Nosaka)"
+ },
+ {
+  "group": "ui",
+  "en": "Blast Magician gathers a Spell Counter for every Spell, while Messenger of Peace and Spell Absorption keep it safe and Giant Trunade sends the Spells back to be played again.",
+  "kind": "exact",
+  "ctx": "opponent theme added 2026-12-14 (Blast Magician)"
  }
 ]

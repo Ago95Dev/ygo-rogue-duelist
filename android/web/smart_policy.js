@@ -808,7 +808,11 @@ export function smartContext(e,p,L,prompt=null){
   // for the counters and keeps their bigger monsters off it. It waited in 48 of 49 such Main Phase 2s in 60 duels vs T1.
   // Not when it would stop our own attackers (1500+ ATK): beside a 3900 ATK Toon Goblin Attack Force it froze the board
   // until we decked out (fix1 game 54, turn 51); the creator's way out (Giant Trunade on our own Messenger) is not modeled.
-  if(n==='Messenger of Peace'&&(e.phase===256||openingTurn)&&!own.some(x=>face(x)&&atk(x)>=1500)&&own.some(x=>face(x)&&!x.is_disabled&&/Each time a Spell Card is activated, place 1 Spell Counter on this card/i.test(e.cards.get(x.code)?.desc||'')))return 80;
+  // Blast Magician check 2026-12-14: the collector's own ATK does not count as an attacker it would stop. Blast Magician is
+  // 1900 in Molten Destruction, so Messenger of Peace was held in 283 Main Phase 2s beside it in 60 duels vs T2; its job
+  // is the counters and its effect, not the attack.
+  {const collects=x=>/Each time a Spell Card is activated, place 1 Spell Counter on this card/i.test(e.cards.get(x.code)?.desc||'');
+  if(n==='Messenger of Peace'&&(e.phase===256||openingTurn)&&!own.some(x=>face(x)&&atk(x)>=1500&&!collects(x))&&own.some(x=>face(x)&&!x.is_disabled&&collects(x)))return 80;}
   // flag Dec 8 (7f4695f7): Nightmare's Steelcage was activated right after our Swords of Revealing Light, which already
   // stopped every monster of theirs (the Steelcage-on-Swords rule further down is never reached from here). A monster another
   // active lock already stops is not counted.
@@ -2401,6 +2405,13 @@ export function smartContext(e,p,L,prompt=null){
   // Ceasefire waits for our face-up Rescue Cat to be used in our Main Phase 1: its two Beasts are one more Effect Monster
   // (it burned 1500 between the two Cats, then the second Cat was not used; same review). Unless the burn already wins.
   if(n==='Ceasefire'&&e.player===p&&e.phase===4&&effectsEnabled(p)&&own.length<=4&&q(p,L.DECK).filter(x=>(data(x).type&1)&&race(x)==='Beast'&&lvl(x)<=3).length>=2&&own.some(x=>face(x)&&!x.is_disabled&&name(x)==='Rescue Cat')&&burnDamage(500*[...own,...enemy].filter(x=>face(x)&&(data(x).type&0x20)).length)<e.lp[1-p])return -1;
+  // Blast Magician check 2026-12-14 (user: "giant trunade should always be used at the end of using all the other spells
+  // to fill the spell counters further"): beside our face-up Spell Counter collector with no cap (Blast Magician), Giant
+  // Trunade goes last, after every other Spell (it was played at 90, before Molten Destruction), and it is used to send our
+  // own face-up Spells (Messenger of Peace, Spell Absorption, Prohibition, Swords...) back to the hand to be played again
+  // for more counters (with only those to return it scored -1). Not with nothing to send back: one counter for the card.
+  if(n==='Giant Trunade'&&!chain&&effectsEnabled(p)&&own.some(x=>face(x)&&!x.is_disabled&&(t=>/Each time a Spell Card is activated, place 1 Spell Counter on this card/i.test(t)&&!/max\.?\s*\d/i.test(t))(e.cards.get(x.code)?.desc||'')))
+   return back.some(x=>face(x)&&!same(x,c)&&(data(x).type&2))||theirBack.length?20:-1;
   if(n==='Giant Trunade')return canBattle&&(activeAttackers(p).length>0||own.some(x=>face(x)&&(x.position&1)&&atk(x)>0&&!x.attack_disabled&&theirBack.some(l=>face(l)&&LOCK.includes(name(l))&&!attackBlocked(x,p,false,l)))||(prompt?.special_summons?.length>0&&prompt?.summons?.length>0)||
    // flag Dec 7 (a57bf3dffe): the attacker we are about to Normal Summon counts too: Trunade first, so a Set Trap Hole
    // goes back to their hand before it can meet the summon (it summoned, then Trunaded).
@@ -4907,7 +4918,11 @@ function preferSet(c){const n=name(c);if(wanghuDestroys(c))return true;/* Cats d
   // after2 game 38 turn 3 a face-up Blast Magician (1400) beside no lock died to Vorse Raider (1900) the next turn.
   function spellCounterCollector(c){
    if(c.location!==L.HAND||!effectsEnabled(p)||own.length>=5||lvl(c)>4||!/Each time a Spell Card is activated, place 1 Spell Counter on this card/i.test(e.cards.get(c.code)?.desc||''))return false;
-   const ourLock=back.some(x=>face(x)&&!x.is_disabled&&LOCK.includes(name(x)));
+   // Blast Magician check 2026-12-14: a Messenger of Peace or Swords of Revealing Light in the hand, with a free Spell & Trap
+   // Zone, protects it too (it was Set 35 times in 60 duels vs T2 beside a stronger monster of theirs, e.g. hand Messenger
+   // of Peace, Mage Power, Blast Magician against a 2400 X-Head Cannon): Summoned, the lock and the rest give it counters.
+   const lockInHand=hand.some(x=>['Messenger of Peace','Swords of Revealing Light'].includes(name(x)))&&back.filter(x=>x&&x.sequence<5).length<5;
+   const ourLock=back.some(x=>face(x)&&!x.is_disabled&&LOCK.includes(name(x)))||lockInHand;
    if(!ourLock&&enemy.some(x=>face(x)&&(x.position&1)&&atk(x)>projectedAttack(c)))return false;
    return hand.some(x=>!same(x,c)&&(data(x).type&2))||back.some(x=>face(x)&&!x.is_disabled&&name(x)==='Messenger of Peace');
   }
@@ -5470,6 +5485,10 @@ if(!effectsEnabled(p))return 0;
  }
  function saferPosition(c){
   if(data(c).type&0x200000)return null; // Preserve Flip effects when choosing Set versus Normal Summon.
+  // Blast Magician check 2026-12-14 (Xaddgx's note: "AI should never set this card, and should always Normal Summon it"):
+  // Toon Goblin Attack Force has 0 DEF, so Set it dies to any attack; face-up its 2300 ATK holds. It was Set 28 times in 60
+  // duels vs T2. Kept off the Set path (duel.js Sets only what is not safer face-up); summoned when its summon is worth it.
+  if(name(c)==='Toon Goblin Attack Force'&&c.location===L.HAND&&effectsEnabled(p))return true;
   const key=[c.controller,c.location,c.sequence,c.code].join(':');if(safetyCache.has(key))return safetyCache.get(key);
   if(!enemy.some(x=>face(x)&&(pierce(x,1-p,true)||enabled(x)&&name(x)==='Exarion Universe')))return null;
   const attack=incomingDamage(c,true),defense=incomingDamage(c,false);
