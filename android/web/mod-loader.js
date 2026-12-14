@@ -26,6 +26,31 @@ import {testRequested,currentTest,waitForTest,watchTest,reportTest,testSave} fro
 const MODS_RELEASED=true;
 export const modsReleased=()=>MODS_RELEASED||/^mod-game\./.test(globalThis.location?.hostname||'');
 const BOOTING='ygo-mods-booting',params=new URLSearchParams(globalThis.location?.search||'');
+// The start mark is kept in IndexedDB as well (Dec 14). The browser writes localStorage to disk a few seconds late, so a
+// start that ran the browser out of memory lost the mark with it, and the next start crashed again. A Windows app
+// crash-log (Discord, Dec 14, a large mod): "BrowserProcessExited ... 0xE0000008" (out of memory) 11 times in
+// 10 minutes. An IndexedDB write is on disk once it completes. Each call answers within 3 seconds; null when it can't.
+const BOOT_DB='ygo-mods-boot';
+function bootMark(mode,act){
+ return Promise.race([new Promise(resolve=>{
+  try{
+   const req=globalThis.indexedDB.open(BOOT_DB,1);
+   req.onupgradeneeded=()=>req.result.createObjectStore('mark');
+   req.onerror=req.onblocked=()=>resolve(null);
+   req.onsuccess=()=>{
+    const db=req.result;
+    try{const tx=db.transaction('mark',mode,mode==='readwrite'?{durability:'strict'}:undefined),r=act(tx.objectStore('mark'));
+     tx.oncomplete=()=>{db.close();resolve(r?.result??null)};tx.onerror=tx.onabort=()=>{db.close();resolve(null)}}
+    catch{db.close();resolve(null)}
+   };
+  }catch{resolve(null)}
+ }),new Promise(resolve=>setTimeout(()=>resolve(null),3000))]);
+}
+const startMarked=()=>bootMark('readonly',s=>s.get('booting')).then(Boolean);
+// Only a start that found a mark or set one clears it in IndexedDB: a start without mods opens nothing.
+let marked=false;
+const markStart=()=>{marked=true;try{localStorage.setItem(BOOTING,String(Date.now()))}catch{}return bootMark('readwrite',s=>s.put(Date.now(),'booting'))};
+const clearStart=()=>{try{localStorage.removeItem(BOOTING)}catch{}if(!marked)return Promise.resolve(null);marked=false;return bootMark('readwrite',s=>s.delete('booting'))};
 // Mod pictures and sounds: path -> blob: URL, made the first time the path is asked for (a large mod has thousands).
 class LazyURLs extends Map{
  get(path){const v=super.get(path);if(!v||typeof v!=='object')return v;const url=URL.createObjectURL(v.data instanceof Blob&&v.data.type===v.type?v.data:new Blob([v.data],{type:v.type}));super.set(path,url);return url}
@@ -80,9 +105,13 @@ async function loadMods(){
  installedMods=installed;
  const listed=installed.filter(m=>m.enabled&&(!m.code.length||m.trusted));
  if(!listed.length)return;
- if(crashed){state.skipped=listed.map(m=>m.manifest.name);try{localStorage.removeItem(BOOTING)}catch{}return}
+ if(!crashed)crashed=await startMarked();
+ if(crashed){state.skipped=listed.map(m=>m.manifest.name);marked=true;await clearStart();return}
  // Start modded or vanilla (below): vanilla plays this start without mods and leaves them as they are in Mods.
  if(!await askStart(listed)){state.vanilla=true;state.problems.push('This start is vanilla: your mods are off until you restart the game.');return}
+ // Marked before the mods' files are read (Dec 14). Before, the mark was set only once they were read and merged, so a
+ // start that stopped while reading or merging a large mod was not seen, and every start after it stopped the same way.
+ await markStart();
  const enabled=[];
  for(const m of listed){
   const mod=await Promise.race([getMod(m.id).catch(()=>null),late(60000,null)]);
@@ -91,9 +120,9 @@ async function loadMods(){
    ?`${m.manifest.name}: this device lost its pictures and sounds, so they do not show. It is installed again from the mods folder at the next start.`
    :`${m.manifest.name}: this device lost its pictures and sounds, so they do not show. Install it again with "Install a mod…" in the Mods window.`);
  }
- if(!enabled.length)return;
+ if(!enabled.length){await clearStart();return}
  await activate(enabled);
- if(state.active)try{localStorage.setItem(BOOTING,String(Date.now()))}catch{}
+ if(!state.active)await clearStart();
 }
 // A large mod's pictures and sounds are Blobs the browser keeps in files of its own (mod-zip.js readZipBlob). If the
 // device removed those files (storage cleanup, a full disk), every picture of the mod fails to load with nothing said
@@ -445,7 +474,7 @@ export const deckBuilderCode=()=>[...state.deckJs];
 export const routeScreenCode=()=>[...state.routeJs];
 export const addModProblems=list=>{state.problems.push(...list)};
 // Called once the title screen is up: the start finished, so mods load normally next time.
-export function bootFinished(){try{localStorage.removeItem(BOOTING)}catch{}if(state.test)reportTest(state.test,[...state.problems])}
+export function bootFinished(){void clearStart();if(state.test)reportTest(state.test,[...state.problems])}
 export async function disableMod(id){await updateMod(id,{enabled:false})}
 
 try{await load()}catch(error){console.error('Mods',error);state.problems.push('Mods could not be loaded: '+error.message);state.active=false}
