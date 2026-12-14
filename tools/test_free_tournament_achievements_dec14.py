@@ -88,7 +88,7 @@ texts = ["Build any deck and duel any opponent. Free Duels don't unlock achievem
 setup = (ROOT / 'android/web/sandbox-setup.js').read_text(encoding='utf8').replace("\\'", "'")
 tourney = (ROOT / 'android/web/cpu-tournament.js').read_text(encoding='utf8')
 ok(texts[0] in setup and texts[1] in setup and 'Nothing here changes your progress' not in setup, 'the Free Duels screen says it, solo and Tag')
-ok(f'<p class="t-player-note">{texts[2]}</p>' in tourney, 'the tournament size screen says its duels count')
+ok(f'<p class="t-player-note">{texts[2]}</p>' not in tourney, 'the size screen has no notes (user, Dec 14: "remove all of this text"); the Free Duels screen says it')
 for lang in ('de', 'es', 'fr', 'it', 'pt', 'ja', 'ko', 'zh', 'zh-tw', 'ar'):
     ui = json.loads((ROOT / f'data/i18n/ui/{lang}.json').read_text(encoding='utf8'))
     bundle = json.loads((ROOT / f'android/web/i18n/{lang}.json').read_text(encoding='utf8'))['ui']

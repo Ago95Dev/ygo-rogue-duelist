@@ -98,8 +98,9 @@ ok(T.turnLimitResult({turn:99,lp:[1,2]},0)===null&&T.turnLimitResult({turn:99,lp
 // --- Markup -------------------------------------------------------------------------------------------------------------
 {const size=T.tournamentMarkup(null,view,{settings:T.cleanSettings({format:'double',bestOf:3,lp:4000,turnLimit:20,hand:6})});
  ok(size.includes('data-cpu="t-settings"')&&size.includes('aria-label="Tournament settings"')&&size.includes('navigation-icon'),'the gear on the size screen');
- ok(['Double elimination','Best of 3','Starting LP: 4000','Turn limit: 20','Opening hand: 6'].every(p=>size.includes(`<i>${p}</i>`)),'the rules line');
- ok(T.tournamentMarkup(null,view).includes('<i>Single elimination</i> · <i>Best of 1</i> · <i>Starting LP: 8000</i></p>'),'the default rules line');
+ ok(!size.includes('<i>Double elimination</i>'),'no rules line on the size screen (user, Dec 14)');
+ {const b=T.tournamentMarkup(T.newTournament(8,{format:'double',bestOf:3,lp:4000,turnLimit:20,hand:6}),view);ok(['Double elimination','Best of 3','Starting LP: 4000','Turn limit: 20','Opening hand: 6'].every(p=>b.includes(`<i>${p}</i>`)),'the rules line on the bracket')}
+ ok(T.tournamentMarkup(T.newTournament(8),view).includes('<i>Single elimination</i> · <i>Best of 1</i> · <i>Starting LP: 8000</i></p>'),'the default rules line on the bracket');
  const t=T.newTournament(8,{format:'double',bestOf:3});let html=T.tournamentMarkup(t,view);
  ok(html.includes('data-cpu="t-settings"')&&html.includes('t-double')&&html.includes("Losers' bracket")&&(html.match(/data-key="L\d:\d"/g)||[]).length===6,'double: the gear, a losers\' bracket with 6 matches');
  ok(html.includes('data-key="G0:0"')&&html.includes('Grand final')&&html.includes("Winners' final")&&!html.includes('data-key="G1:0"'),'the grand final, no reset yet');

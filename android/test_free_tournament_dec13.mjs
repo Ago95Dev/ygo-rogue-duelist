@@ -42,7 +42,7 @@ const bracket=(size,settings,at=0)=>{const t=T.newTournament(size,settings);t.sl
 // --- Markup ----------------------------------------------------------------------------------------------------------------
 {const size=T.tournamentMarkup(null,view,{player:true});
  ok(['4','8','16'].every(n=>size.includes(`data-size="${n}"`))&&!size.includes('data-size="32"'),'player mode offers 4, 8 and 16 duelists');
- ok(size.includes('t-player-note')&&size.includes('<i>No relics</i>')&&size.includes('t-player-mode'),'the note and "No relics"');
+ ok(!size.includes('t-player-note')&&!size.includes('t-rules')&&size.includes('t-player-mode'),'no notes or rules line on the size screen (user, Dec 14: "remove all of this text")');
  ok(T.tournamentMarkup(null,view).includes('data-size="32"')&&!T.tournamentMarkup(null,view).includes('No relics'),'Watch CPU duel tournaments are unchanged');
  const t=T.newTournament(8);t.slots[0]={...you};let html=T.tournamentMarkup(t,view,{player:true});
  ok(html.includes('t-you-tag')&&html.includes('data-slot="0"')&&html.includes('aria-label="Choose your deck"')&&!html.includes('data-slot="1"'),'the player\'s face has a "You" tag and picks the deck; opponents cannot be picked');
@@ -133,7 +133,7 @@ const bracket=(size,settings,at=0)=>{const t=T.newTournament(size,settings);t.sl
 {const t=T.newTournament(4);t.slots=[{...you},{id:2,tier:0},{id:3,tier:0},{id:4,tier:0}];let html=T.tournamentMarkup(t,view,{player:true});
  ok(html.includes('data-cpu="t-random">New opponents<')&&!html.includes('Fill empty slots')&&html.includes('data-cpu="t-start"'),'before the start: New opponents and Start tournament');
  ok(html.includes('Tap your own slot to change your deck, saved decks from My decks included.'),'the status says how to change the deck');
- const size=T.tournamentMarkup(null,view,{player:true});ok(size.includes('Opponents are drawn at random, each tier equally likely.')&&!size.includes('Choose your opponents'),'the size screen explains the draw');
+ const size=T.tournamentMarkup(null,view,{player:true});ok(!size.includes('Opponents are drawn at random, each tier equally likely.')&&!size.includes('Choose your opponents'),'the size screen has no draw note');
  t.slots[0]={id:1,tier:0,you:true,title:'Duelist 1 · Tier 1'};t.picking=0;const own=[{key:'custom:1',title:'Zombie Mix',label:'Custom deck',deck:{main:[1,2]},picture:'cards/1.jpg'},{key:'custom:2',title:'Empty',label:'Custom deck',deck:{main:[]}}];
  html=T.tournamentMarkup(t,{...view,ownDecks:own},{player:true});
  ok(html.includes('aria-label="Your deck"')&&html.includes('data-tab="My decks"')&&html.includes('data-tab="Tier 1"'),'your slot opens a picker with the tiers and My decks');
@@ -178,7 +178,7 @@ const bracket=(size,settings,at=0)=>{const t=T.newTournament(size,settings);t.sl
 // --- Every new text in 10 languages ------------------------------------------------------------------------------------------
 {const texts=['Quit tournament','Play my duel','Watch the match','Watch the duel','Finish the tournament','Skip to my duel','You are out of the tournament.','You win the tournament!','Back to the bracket','You take the first slot with your Free Duel deck.','Opponents are drawn at random, each tier equally likely.','Tap your own slot to change your deck, saved decks from My decks included.','New opponents','Choose your deck','Match score: {0}–{1}','You win the match and move on.',"You drop to the losers' bracket.",'After {0} draws in one match, a coin toss sent you through.','You win on LP at the turn limit.','Playing the CPU matches… {0} left','Quit this tournament? Its bracket will be lost.','No relics','You'];
  const sources=['cpu-tournament.js','cpu-viewer.js','sandbox-setup.js','mobile.js'].map(f=>text('android/web/'+f)).join('\n');
- for(const s of texts.slice(0,21))ok(sources.includes(s.replace('{0}','${').split('${')[0]),'used in the code: '+s);
+ for(const s of texts.slice(0,21).filter(s=>!s.startsWith('You take the first slot')&&!s.startsWith('Opponents are drawn')))ok(sources.includes(s.replace('{0}','${').split('${')[0]),'used in the code: '+s);
  for(const lang of ['de','es','fr','it','pt','ja','ko','zh','zh-tw','ar']){const ui=json(`data/i18n/ui/${lang}.json`),bundle=json(`android/web/i18n/${lang}.json`).ui;
   for(const s of texts)ok(ui[s]&&bundle[s]===ui[s],`${lang}: ${s}`);
   for(const s of ['Tournament','Skip duel','Fill empty slots','Start tournament','{0} duelists','Leave Free Duels','Restart duel'])ok(ui[s],`${lang}: ${s}`)}}

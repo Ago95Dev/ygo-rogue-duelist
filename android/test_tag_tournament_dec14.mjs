@@ -47,8 +47,8 @@ ok(T.entryName(content,{id:1,tier:0,mate:{id:2,tier:0}})==='Duelist 1 & Duelist 
 // --- Markup -------------------------------------------------------------------------------------------------------------
 {const off=T.tournamentMarkup(null,view,{settings:T.cleanSettings()}),on=T.tournamentMarkup(null,view,{settings:T.cleanSettings(TAG)});
  ok(off.includes('data-cpu="t-tag" role="switch" aria-checked="false"')&&off.includes('>8 duelists<')&&!off.includes('teams<'),'the size screen has a Tag Duel switch, off: duelists');
- ok(on.includes('aria-checked="true"')&&on.includes('>8 teams<')&&on.includes('Teams of two share their LP.')&&on.includes('<i>Tag Duel</i>'),'on: teams, the note and the rules line');
- const pl=T.tournamentMarkup(null,view,{settings:T.cleanSettings(TAG),player:true});ok(pl.includes('A CPU partner duels beside you.')&&pl.includes('>16 teams<')&&!pl.includes('>32 teams<'),'player mode: the partner note, sizes up to 16');
+ ok(on.includes('aria-checked="true"')&&on.includes('>8 teams<')&&!on.includes('Teams of two share their LP.')&&!on.includes('<i>Tag Duel</i>'),'on: teams, no note or rules line (user, Dec 14)');
+ const pl=T.tournamentMarkup(null,view,{settings:T.cleanSettings(TAG),player:true});ok(!pl.includes('A CPU partner duels beside you.')&&pl.includes('>16 teams<')&&!pl.includes('>32 teams<'),'player mode: no note, sizes up to 16');
  const b=T.newTournament(4,TAG);b.slots=[{id:1,tier:0,mate:{id:2,tier:0}},{id:3,tier:0},null,null];
  const html=T.tournamentMarkup(b,view);ok(html.includes('Tournament · 4 teams')&&html.includes('t-face-team')&&html.includes('<span class="t-team"><span><img loading="lazy" decoding="async" src="assets/1.png" alt=""></span><span><img loading="lazy" decoding="async" src="assets/2.png" alt="">'),'a team face shows both portraits');
  ok(html.includes('title="Duelist 1 · Tier 2 &amp; Duelist 2 · Tier 3"'),'its hover text names both');
