@@ -1482,6 +1482,29 @@
       "source": "Player decklist (AngelSad, Discord \"The Creator of Chaos\", 2026-12-07, no tier given; CPU deck review 2026-12-08; deck sim 2026-12-08: 93.3% T1 / 88.8% T2 / 70.5% T3, too strong for Tier 3), placed as The Creator Tier 4 (Endless), 2026-12-08; portrait: placeholder until the user's art",
       "fixed": true,
       "reward_pack": "WC4-23"
+    },
+    {
+      "character": 208,
+      "name": "Jafar Shin",
+      "tier": 1,
+      "deck": "opponent-208-tier-1",
+      "tier_decks": {
+        "1": "opponent-208-tier-1"
+      },
+      "sprite": "opponents/jafar-shin.png",
+      "background": "character-backgrounds/56.jpg",
+      "theme": "A curry stall deck: Mooyan Curry, Bean Soldier and Mystic Tomato hold the line while Final Flame, Just Desserts and Pineapple Blast wear the opponent down.",
+      "reward_themes": [
+        "Plant",
+        "Insect",
+        "heal",
+        "burn",
+        "stall",
+        "lowlevel"
+      ],
+      "source": "Player decklist (Araw, Discord cpu-decks forum \"Satyr Spirit Caller Curry deck\", 2026-12-14; CPU deck review 2026-12-14; user swaps 2026-12-14: 2 Mushroom Man, 1 Red Archery Girl and 1 Emergency Provisions out, Pot of Greed, Tribute to the Doomed, Compulsory Evacuation Device and Back to Square One in; deck sim 2026-12-14: 38.5% T1 / 23.4% T2 / 9.5% T3, placed at Tier 1 by the user), placed as Jafar Shin Tier 1, 2026-12-14; portrait: the user's cutout",
+      "fixed": true,
+      "reward_pack": "WC4-24"
     }
   ]
 }

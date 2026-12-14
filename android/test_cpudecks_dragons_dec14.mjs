@@ -67,6 +67,19 @@ for(const CPU of [1,0]){const YOU=1-CPU,seat=`(CPU seat ${CPU})`;
   ok(make({mine:false})<0,`not with no non-Effect monster of ours ${seat}`);
   ok(make({ritual:true})<0,`not while Black Luster Ritual in hand needs our Normals as Tributes ${seat}`);
  }
+ // Mystical Sheep #1 is in Black Luster Soldier's deck for the Fusions (user): with Black Luster Soldier it stands in for
+ // Blue-Eyes Ultimate Dragon (Dragon Master Knight); with Divine Dragon Ragnarok for Lord of D. (King Dragun), even under a
+ // 3000 ATK monster.
+ {
+  const make=({mat='Black Luster Soldier',matLoc=L.HAND,extra='Dragon Master Knight',sheep=true}={})=>{const {e,put,ctx}=board(CPU);
+   const poly=put('Polymerization',CPU,L.HAND);put(extra,CPU,L.EXTRA);if(sheep)put('Mystical Sheep #1',CPU,L.HAND);
+   put(mat,CPU,matLoc,matLoc===L.MZONE?{sequence:0}:{});put('Blue-Eyes White Dragon',YOU,L.MZONE,{sequence:0});
+   const s=ctx(idle([poly]));return {act:s.activation(poly),pick:s.targetScore('Polymerization',e.query(CPU,L.EXTRA)[0],{min:1,max:1})};};
+  ok(make().act>=0&&make().pick>0,`Polymerization: Mystical Sheep #1 + Black Luster Soldier make Dragon Master Knight ${seat}`);
+  ok(make({matLoc:L.MZONE}).act>=0,`also with Black Luster Soldier on the field ${seat}`);
+  ok(make({mat:'Divine Dragon Ragnarok',extra:'King Dragun'}).act>=0,`Mystical Sheep #1 + Divine Dragon Ragnarok make King Dragun under a 3000 ATK monster ${seat}`);
+  ok(make({sheep:false}).act<0,`control: no Fusion without Mystical Sheep #1 ${seat}`);
+ }
  // Five-Headed Dragon ("5 Dragon monsters"): Polymerization is played with five Dragons in hand and field.
  {
   const make=dragons=>{const {e,put,ctx}=board(CPU);const poly=put('Polymerization',CPU,L.HAND);put('Five-Headed Dragon',CPU,L.EXTRA);

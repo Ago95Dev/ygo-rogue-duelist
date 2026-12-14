@@ -34918,5 +34918,17 @@
   "en": "Quick Match is always 1v1 with relics, no starter relics, first to 3 wins.",
   "kind": "exact",
   "ctx": "Draft Quick Match window note: the fixed room setup (android/web/quick-match.js HINT.draft)"
+ },
+ {
+  "group": "ui",
+  "en": "A curry stall deck: Mooyan Curry, Bean Soldier and Mystic Tomato hold the line while Final Flame, Just Desserts and Pineapple Blast wear the opponent down.",
+  "kind": "exact",
+  "ctx": "opponent theme added 2026-12-14 (Jafar Shin)"
+ },
+ {
+  "group": "ui",
+  "en": "Jafar Shin",
+  "kind": "exact",
+  "ctx": "opponent name added 2026-12-14 (Jafar Shin)"
  }
 ]

@@ -130,6 +130,14 @@ for(const p of [0,1]){
   const onField=mon('Blast Magician',p,0,1,{counters:{1:1}});
   ok(smartContext(duel(p,{mzone:[onField]},{mzone:[mon('Kuriboh',o,0)]}),p,L,{to_bp:true}).activation(onField,false)>=90,'1 counter destroys a 300 ATK Kuriboh');
   ok(smartContext(duel(p,{mzone:[onField]},{mzone:[foe]}),p,L,{to_bp:true}).activation(onField,false)<0,'1 counter cannot pay for 1900 ATK');
+  // Blast Magician recheck 2026-12-14: the copy in the hand is not -1 (duel.js reads -1 as "do not summon it before the
+  // Spells"); Messenger of Peace goes up in Main Phase 2 beside it, but not when it would also stop our 1500+ attackers.
+  ok(smartContext(duel(p,{hand:[blastMag,inHand('Graceful Charity',1)]},{mzone:[foe]}),p,L,{to_bp:true}).activation(blastMag,false)!==-1,'the hand copy is not -1');
+  const messenger=inHand('Messenger of Peace',1),bm=mon('Blast Magician',p,0);
+  ok(smartContext(duel(p,{mzone:[bm],hand:[messenger]},{mzone:[]},{phase:256}),p,L).activation(messenger,false)>=80,'Messenger of Peace in Main Phase 2 beside Blast Magician');
+  ok(smartContext(duel(p,{mzone:[bm],hand:[messenger]},{mzone:[]},{phase:4}),p,L,{to_bp:true}).activation(messenger,false)<80,'not in Main Phase 1 with nothing to stop');
+  ok(smartContext(duel(p,{mzone:[bm,mon('Toon Goblin Attack Force',p,1)],hand:[messenger]},{mzone:[]},{phase:256}),p,L).activation(messenger,false)<80,'not when it would lock our 2300 Toon Goblin Attack Force');
+  ok(smartContext(duel(p,{mzone:[mon('Battle Ox',p,0)],hand:[messenger]},{mzone:[]},{phase:256}),p,L).activation(messenger,false)<80,'control: no Spell Counter monster, no change');
  }
  // 15. Toon Goblin Attack Force attacks only for the win or behind our Swords of Revealing Light.
  {

@@ -191,7 +191,10 @@ export function deckPolicy(x){
  // Reaper on the Nightmare earns its place with direct attacks past their monsters and a random discard, not its ATK (2026-11-06).
  // A Fusion Weapon in hand adds 1500 to a Level 6 or lower Fusion (Johnny Steps deck review, 2026-11-23; smart_policy weaponBoost).
  const weaponBoost=f=>(data(f).type&0x40)&&lvl(f)<=6&&hand.some(h=>name(h)==='Fusion Weapon')?1500:0;
- const fusionChoices=(graveOK=false)=>q(p,L.EXTRA).map(c=>({c,plan:fusionPlan(c,graveOK&&race(c)==='Machine')})).filter(a=>a.plan&&a.plan.score>=0&&(atk(a.c)+weaponBoost(a.c)>threat||name(a.c)==='Gatling Dragon'&&enemy.length>=2||name(a.c)==='Reaper on the Nightmare'&&enemy.length>0&&effectsEnabled(p)));
+ // cpu-decks forum review 2026-12-14 (user: Black Luster Soldier's Mystical Sheep #1 is there for the Fusions): King Dragun
+ // is made even under a stronger monster, since it Special Summons a Dragon from the hand and shields our Dragons from
+ // their targeting (Polymerization with Mystical Sheep #1 and Divine Dragon Ragnarok waited under a 3000 ATK monster).
+ const fusionChoices=(graveOK=false)=>q(p,L.EXTRA).map(c=>({c,plan:fusionPlan(c,graveOK&&race(c)==='Machine')})).filter(a=>a.plan&&a.plan.score>=0&&(atk(a.c)+weaponBoost(a.c)>threat||name(a.c)==='Gatling Dragon'&&enemy.length>=2||name(a.c)==='Reaper on the Nightmare'&&enemy.length>0&&effectsEnabled(p)||name(a.c)==='King Dragun'&&effectsEnabled(p)));
  // Gatling Hex deck review, 2026-11-30 (Araw, Discord: "the AI never uses Hex's effect; it treats the card like a non-effect
  // monster"). The Dark - Hex-Sealed Fusion, face-up, Tributes itself and the other material(s) on our field to Special Summon
  // the DARK Fusion it stands in for. The generic guess refused its "Tribute" text: 0 uses in 19 offers. It is not a Fusion
@@ -890,7 +893,10 @@ export function deckPolicy(x){
   // Spell Counter effects.
   // cpu-decks forum review 2026-12-14 (stall group, Blast Magician; Xaddgx's note: "if a face-up monster on the opponent's
   // side has ATK <= counters x 700, activate"): any face-up monster of theirs it can pay for, not only one worth 900+.
-  if(n==='Blast Magician'){const cap=Math.max(1,spellCounters(c))*700,target=live(enemy).filter(x=>monster(x)&&face(x)&&atk(x)<=cap).sort((a,b)=>value(b)-value(a))[0];return target?90:-1;}
+  // Blast Magician recheck 2026-12-14 (user: "check the notes written by the maker once more"): only the face-up copy is
+  // asked here. For the copy in the hand this said -1 (no target yet), and duel.js reads -1 as "do not summon it first", so
+  // Graceful Charity, Molten Destruction and the rest resolved before it was summoned: 110 times in 60 duels vs T1.
+  if(n==='Blast Magician'&&c.location===L.MZONE){const cap=Math.max(1,spellCounters(c))*700,target=live(enemy).filter(x=>monster(x)&&face(x)&&atk(x)<=cap).sort((a,b)=>value(b)-value(a))[0];return target?90:-1;}
   if(n==='Magical Marionette')return best(enemy)>=1000?90:-1;
   if(n==='Hannibal Necromancer')return theirBack.some(x=>face(x)&&(data(x).type&4))?90:-1;
   if(n==='Mega Ton Magical Cannon')return enemyCards.reduce((sum,x)=>sum+value(x),0)>=2000?115:-1;

@@ -429,8 +429,11 @@ export function smartContext(e,p,L,prompt=null){
  const attr=c=>attributeSet(c).values().next().value||e.cards.get(c.code)?.attribute;
  // cpu-decks forum review 2026-12-14 (misc group, Big Koala): The Earth and The Light - Hex-Sealed Fusion substitute too
  // (Polymerization was refused 0 of 3 times with Big Koala and The Earth - Hex-Sealed Fusion in hand).
+ // cpu-decks forum review 2026-12-14 (user: Black Luster Soldier's Mystical Sheep #1 is there for the Fusions): King Dragun
+ // is made even under a stronger monster, since it Special Summons a Dragon from the hand and shields our Dragons from
+ // their targeting (Polymerization with Mystical Sheep #1 and Divine Dragon Ragnarok waited under a 3000 ATK monster).
  const fusionSubstitutes=new Set(['Beastking of the Swamps','King of the Swamp','Goddess with the Third Eye','Mystical Sheep #1','Versago the Destroyer','The Dark - Hex-Sealed Fusion','The Earth - Hex-Sealed Fusion','The Light - Hex-Sealed Fusion']);
- const fusionReady=()=>q(p,L.EXTRA).some(c=>{const text=e.cards.get(c.code)?.desc||'',materials=[...text.split('\n')[0].matchAll(/"([^"]+)"/g)].map(m=>m[1]),available=allOwn.slice();let usedSubstitute=false;const ready=materials.length>1&&materials.every(n=>{let i=available.findIndex(x=>name(x)===n);if(i<0&&!usedSubstitute){i=available.findIndex(x=>fusionSubstitutes.has(name(x)));if(i>=0)usedSubstitute=true;}if(i<0)return false;available.splice(i,1);return true});return ready&&(atk(c)+weaponBoost(c)>threat||name(c)==='Reaper on the Nightmare'&&enemy.length>0&&effectsEnabled(p))});
+ const fusionReady=()=>q(p,L.EXTRA).some(c=>{const text=e.cards.get(c.code)?.desc||'',materials=[...text.split('\n')[0].matchAll(/"([^"]+)"/g)].map(m=>m[1]),available=allOwn.slice();let usedSubstitute=false;const ready=materials.length>1&&materials.every(n=>{let i=available.findIndex(x=>name(x)===n);if(i<0&&!usedSubstitute){i=available.findIndex(x=>fusionSubstitutes.has(name(x)));if(i>=0)usedSubstitute=true;}if(i<0)return false;available.splice(i,1);return true});return ready&&(atk(c)+weaponBoost(c)>threat||name(c)==='Reaper on the Nightmare'&&enemy.length>0&&effectsEnabled(p)||name(c)==='King Dragun'&&effectsEnabled(p))});
  const matchesRitual=(spell,monster)=>ritualMatches(e.cards.get(spell.code),e.cards.get(monster.code));
  // `skip` leaves out more material (The Chef deck review, 2026-11-30b: our field monsters stronger than the Ritual Monster).
  const ritualMaterialReady=(spell,monster,skip=null)=>{const advanced=name(spell)==='Advanced Ritual Art',source=(advanced?q(p,L.DECK):allOwn).filter(x=>!skip?.(x));
@@ -800,6 +803,12 @@ export function smartContext(e,p,L,prompt=null){
   // Decks only run Gravity Bind and Messenger of Peace when they are the plan: activate whenever the opponent
   // has a stronger monster than the CPU's best (user, 2026-11-04).
   if((n==='Gravity Bind'||n==='Messenger of Peace')&&enemy.length&&Math.max(0,...enemy.map(power))>Math.max(0,...own.map(power)))return 85;
+  // Blast Magician recheck 2026-12-14 (Xaddgx's note: Messenger of Peace goes up in Main Phase 2 even when we hold the
+  // strongest monster, if Blast Magician is on the field): beside our face-up Spell Counter collector it is one more Spell
+  // for the counters and keeps their bigger monsters off it. It waited in 48 of 49 such Main Phase 2s in 60 duels vs T1.
+  // Not when it would stop our own attackers (1500+ ATK): beside a 3900 ATK Toon Goblin Attack Force it froze the board
+  // until we decked out (fix1 game 54, turn 51); the creator's way out (Giant Trunade on our own Messenger) is not modeled.
+  if(n==='Messenger of Peace'&&(e.phase===256||openingTurn)&&!own.some(x=>face(x)&&atk(x)>=1500)&&own.some(x=>face(x)&&!x.is_disabled&&/Each time a Spell Card is activated, place 1 Spell Counter on this card/i.test(e.cards.get(x.code)?.desc||'')))return 80;
   // flag Dec 8 (7f4695f7): Nightmare's Steelcage was activated right after our Swords of Revealing Light, which already
   // stopped every monster of theirs (the Steelcage-on-Swords rule further down is never reached from here). A monster another
   // active lock already stops is not counted.
