@@ -421,4 +421,4 @@ details.folder:not(:has(.folder-rows>[data-find]))>summary{opacity:.75;font-styl
 .pack-art-maker .pack-art-preview{width:150px;height:300px;border-radius:4px;flex:none;background:#0d1418}
 .pack-art-maker .stack{display:grid;gap:8px;min-width:220px;flex:1}
 .pack-art-maker .field{display:grid;gap:3px}.pack-art-maker .field>span{font-size:12px;color:var(--muted)}
-.pack-art-maker input[type=color]{width:64px;height:32px;padding:2px}
+.pack-art-maker input[type=color]{width:64px;height:32px;padding:2px}.pack-art-maker .field[hidden]{display:none}

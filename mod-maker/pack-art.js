@@ -45,7 +45,10 @@ const mix=(hex,amount)=>{const n=parseInt(hex.slice(1),16),c=[n>>16&255,n>>8&255
 const alpha=(hex,a)=>{const n=parseInt(hex.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
 
 // Draws the pack. canvas: any size with the pack's 1:2 shape.
-export async function drawPack(canvas,{portrait,card,tint=DEFAULT_TINT,artOpacity=.74}){
+// plain: the game's other packs (the user's own CUSTOM-* packs): the card's art at full strength between the seals,
+// the logo on it, no duelist, colour wash or fading.
+export async function drawPack(canvas,{portrait,card,tint=DEFAULT_TINT,artOpacity=.74,plain=false}){
+ if(plain)portrait=null;
  const [face,art,logo]=await Promise.all([load(portrait),load(card?.src),load(fromGame('assets/rogue-duelist-logo.png'))]);
  const g=canvas.getContext('2d'),s=canvas.width/W;
  g.save();g.setTransform(s,0,0,s,0,0);g.imageSmoothingQuality='high';
@@ -53,15 +56,15 @@ export async function drawPack(canvas,{portrait,card,tint=DEFAULT_TINT,artOpacit
  // The card's art: the middle of its art box (the generator's crop), faded and flattened.
  const top=SEAL,bh=H-2*SEAL;
  if(art){
-  g.save();g.beginPath();g.rect(0,top,W,bh);g.clip();g.globalAlpha=artOpacity;
-  if('filter' in g)g.filter='saturate(.72) contrast(.68) brightness(1.18)';
+  g.save();g.beginPath();g.rect(0,top,W,bh);g.clip();g.globalAlpha=plain?1:artOpacity;
+  if(!plain&&'filter' in g)g.filter='saturate(.72) contrast(.68) brightness(1.18)';
   const iw=art.naturalWidth,ih=art.naturalHeight;
   if(card.whole){const ch=ih*.508,cw=ch*(W/bh);g.drawImage(art,(iw-cw)/2,ih*.192,cw,ch,0,top,W,bh)}
   else{const k=Math.max(W/iw,bh/ih);g.drawImage(art,(W-iw*k)/2,top+(bh-ih*k)/2,iw*k,ih*k)}
   g.restore();
  }
- const wash=g.createLinearGradient(0,top,0,top+bh);wash.addColorStop(0,alpha(tint,.45));wash.addColorStop(.4,alpha(tint,.3));wash.addColorStop(1,alpha(tint,.45));
- g.fillStyle=wash;g.fillRect(0,top,W,bh);
+ if(!plain){const wash=g.createLinearGradient(0,top,0,top+bh);wash.addColorStop(0,alpha(tint,.45));wash.addColorStop(.4,alpha(tint,.3));wash.addColorStop(1,alpha(tint,.45));
+ g.fillStyle=wash;g.fillRect(0,top,W,bh)}
  if(logo){g.save();g.shadowColor='#fff';g.shadowOffsetY=s;g.shadowBlur=0;const lw=330;g.drawImage(logo,14,55,lw,lw*logo.naturalHeight/logo.naturalWidth);g.restore()}
  // The portrait stands on the bottom seal, as large as fits 360 × 375.
  if(face){const k=Math.min(W/face.naturalWidth,375/face.naturalHeight),dw=face.naturalWidth*k,dh=face.naturalHeight*k;
@@ -91,8 +94,10 @@ const typedId=v=>{if(!String(v||'').trim())return null;const id=cardId(v);if(id!
 // Opens the window; resolves to the picture as a File, or null.
 export async function makePackPicture(pack){
  const list=duelists();
- if(!list.length){toast('No duelist with a portrait to put on the pack.',{level:'error'});return null}
- const owner=list.find(d=>d.pack&&d.pack===pack.id)||list[0];
+ const owned=list.find(d=>d.pack&&d.pack===pack.id),owner=owned||list[0]||{ref:'',name:''};
+ // A duelist's pack (or a character-only pack) starts as a character pack; any other pack as a card art pack.
+ const kind=el('select',{'aria-label':'Kind of pack picture'},el('option',{value:'character',text:'Character pack'}),el('option',{value:'plain',text:'Card art pack'}));
+ kind.value=list.length&&(owned||pack.draft_only)?'character':'plain';
  const who=el('select',{'aria-label':'Duelist on the pack'},...list.map(d=>el('option',{value:d.ref,text:d.name})));who.value=owner.ref;
  const first=packCard(pack.id);
  const card=el('input',{type:'text',list:'dl-cards',value:first?cardLabel(first):'',placeholder:'A card: name or ID','aria-label':'Card whose art is behind'});
@@ -102,27 +107,32 @@ export async function makePackPicture(pack){
  const canvas=el('canvas',{class:'pack-art-preview',width:OUT_W,height:OUT_H});
  const note=el('small',{class:'hint'});
  const chosen=()=>list.find(d=>d.ref===who.value);
+ const settings=()=>{const id=typedId(card.value),plain=kind.value==='plain';return {id,plain,portrait:chosen()?.picture,card:id?cardPicture(id):null,tint:color.value,artOpacity:Number(fade.value)}};
  let turn=0;
  async function draw(){
-  const me=++turn,id=typedId(card.value);
+  const me=++turn,set=settings(),id=set.id;
   // Drawn off-screen first, so the preview never shows a half-drawn pack.
   const off=document.createElement('canvas');off.width=OUT_W;off.height=OUT_H;
-  const res=await drawPack(off,{portrait:chosen()?.picture,card:id?cardPicture(id):null,tint:color.value,artOpacity:Number(fade.value)}).catch(()=>null);
+  const res=await drawPack(off,set).catch(()=>null);
   if(me!==turn)return;
   canvas.getContext('2d').drawImage(off,0,0);
-  note.textContent=!id?'Pick a card for the art behind the duelist.':res&&!res.card?'That card\'s picture could not be loaded.':res&&!res.portrait?'The duelist\'s portrait could not be loaded.':'';
+  note.textContent=!id?(set.plain?'Pick a card for the pack\'s art.':'Pick a card for the art behind the duelist.'):res&&!res.card?'That card\'s picture could not be loaded.':!set.plain&&res&&!res.portrait?'The duelist\'s portrait could not be loaded.':'';
  }
  who.onchange=()=>{if(!ownColor)color.value=THEMES[chosen()?.name]||DEFAULT_TINT;draw()};
  card.onchange=draw;fade.oninput=draw;
  const field=(label,input)=>el('label',{class:'field'},el('span',{text:label}),input);
+ const only=[field('Duelist',who),field('Background colour',color),field('Card art strength',fade)];
+ const about=el('small',{class:'hint'});
+ const shown=()=>{const plain=kind.value==='plain';for(const f of only)f.hidden=plain;
+  about.textContent=plain?'Made like the game\'s own packs: the card\'s art fills the pack at full strength, with the logo on it.':'Made like the game\'s character packs: the duelist\'s colour, the card\'s art faded behind, the logo and the portrait.'};
+ kind.onchange=()=>{if(kind.value==='character'&&!list.length){kind.value='plain';toast('No duelist with a portrait to put on the pack.',{level:'error'})}shown();draw()};
  const body=el('div',{class:'pack-art-maker'},canvas,el('div',{class:'stack'},
-  field('Duelist',who),field('Card art behind',card),field('Background colour',color),field('Card art strength',fade),note,
-  el('small',{class:'hint',text:'Made like the game\'s character packs: the duelist\'s colour, the card\'s art faded behind, the logo and the portrait.'})));
- draw();
+  field('Template',kind),only[0],field('Card art',card),...only.slice(1),note,about));
+ shown();draw();
  const go=await ask({title:`Make a picture for ${pack.name||pack.id||'the pack'}`,icon:'image',text:body,buttons:[{label:'Use this picture',value:true,kind:'primary'},{label:'Cancel',value:null}]});
  if(!go)return null;
  const out=document.createElement('canvas');out.width=OUT_W;out.height=OUT_H;
- await drawPack(out,{portrait:chosen()?.picture,card:typedId(card.value)?cardPicture(typedId(card.value)):null,tint:color.value,artOpacity:Number(fade.value)});
+ await drawPack(out,settings());
  const blob=await new Promise(ok=>{try{out.toBlob(ok,'image/jpeg',0.92)}catch{ok(null)}});
  if(!blob){toast('The picture could not be made (a picture the browser may not use).',{level:'error'});return null}
  return new File([blob],`${pack.id||'pack'}.jpg`,{type:'image/jpeg'});
