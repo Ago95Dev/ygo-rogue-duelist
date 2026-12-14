@@ -5,7 +5,7 @@ import {CPUViewer} from './cpu-viewer.js';
 import {relicImage,relicArtwork} from './ui-art.js';
 import {relicCard} from './relic-inspect.js';
 import {randomSeat} from './free-tag-duel.js';
-import {loadTournament,saveTournament,nextMatch,matchList,recordDuel,resultNote,champion,playerSide,playerOut,isYou,settingsOf,deckLabel,FREE_SETTINGS_KEY} from './cpu-tournament.js';
+import {loadTournament,saveTournament,nextMatch,matchList,recordDuel,resultNote,champion,playerSide,playerOut,isYou,settingsOf,deckLabel,filled,fillRandomTiers,FREE_SETTINGS_KEY} from './cpu-tournament.js';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Relics per side (sandbox.py LIMIT).
 export const SANDBOX_LIMIT=30;
@@ -101,12 +101,31 @@ export class SandboxSetup extends CPUViewer{
  // seats for watched CPU matches, so the copy taken when the bracket opened counts then).
  yourEntry(){const pick=this.savedPick||{characters:this.characters,tiers:this.tiers,ownDecks:this.ownDecks},id=pick.characters[0],tier=pick.tiers[0],own=pick.ownDecks[0];
   const ch=this.content.characters[id],record=this.content.cpuDecks[id]?.[tier];
-  return own?{id,tier,you:true,title:own.title,deck:{main:[...own.deck.main],extra:[...(own.deck.extra||[])]}}:{id,tier,you:true,title:`${ch?.name||'CPU'} · ${deckLabel(record,tier)}`}}
+  return own?{id,tier,you:true,key:own.key,title:own.title,deck:{main:[...own.deck.main],extra:[...(own.deck.extra||[])]}}:{id,tier,you:true,title:`${ch?.name||'CPU'} · ${deckLabel(record,tier)}`}}
  showTournament(busy='',options={}){
   const t=this.tournament;
-  if(t&&!t.started){const at=t.slots.findIndex(isYou);t.slots[at<0?0:at]=this.yourEntry()}
+  if(t&&!t.started){const at=t.slots.findIndex(isYou);t.slots[at<0?0:at]=this.yourEntry();if(!filled(t))fillRandomTiers(t,this.content,this.ids)}
   saveTournament(t);return super.showTournament(busy,options);
  }
+ // Before the start: opponents are drawn at random (fillRandomTiers, 25% per tier) and are not picked by hand; New
+ // opponents draws them again. The player's own slot opens a deck picker (user, Dec 13: "allow players to also use custom
+ // decks for this tournament mode"): any character deck, or a saved deck from My decks. The choice is the Free Duel "You"
+ // seat, so it stays when the bracket is closed.
+ async tournamentAction(action,button){const t=this.tournament;
+  if(t&&!t.started){
+   if(action==='t-random'){t.slots=t.slots.map(s=>isYou(s)?s:null);t.picking=null;return this.showTournament()}
+   if(action==='t-slot'&&!isYou(t.slots[Number(button.dataset.slot)]))return;
+   const mine=t.picking!=null&&isYou(t.slots[t.picking]),pick=this.savedPick;
+   if(mine&&pick&&action==='t-pick'){const id=Number(button.dataset.id),tier=Number(button.dataset.tier);if(!this.content.cpuDecks[id]?.[tier]?.main?.length)return;
+    pick.characters[0]=id;pick.tiers[0]=tier;pick.ownDecks[0]=null;t.picking=null;return this.showTournament()}
+   if(mine&&pick&&action==='t-own'){const o=this.ownDeckList().find(x=>x.key===button.dataset.key);if(!o?.deck.main.length)return;
+    pick.ownDecks[0]={...o,deck:structuredClone(o.deck)};if(o.character!=null){pick.characters[0]=o.character;pick.tiers[0]=o.tier}t.picking=null;return this.showTournament()}
+  }
+  return super.tournamentAction(action,button);
+ }
+ // My decks for the player's deck picker, each with the picture My decks shows.
+ tournamentOwnDecks(){const monster=deck=>deck.main.find(i=>this.content.cards.find(c=>c.id===i)?.data?.type&1)??deck.main[0];
+  return this.ownDeckList().map(o=>({...o,picture:o.character!=null?this.content.characters[o.character]?.sprite:monster(o.deck)!=null?`cards/${monster(o.deck)}.jpg`:''}))}
  tournamentResult(...args){const r=super.tournamentResult(...args);saveTournament(this.tournament);return r}
  // Back from the player's duel (mobile.js): straight to the bracket, with the result's animation once.
  openBracket(){const fresh=freshResult;freshResult=null;if(this.tournament&&fresh&&this.tournament.won[fresh.key]===fresh.side){this.tournament.fresh={key:fresh.key,side:fresh.side};if(fresh.celebrate)this.tournament.celebrate=true}

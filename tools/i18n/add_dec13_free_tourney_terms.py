@@ -93,8 +93,36 @@ TERMS = {
         'Sair deste torneio? A chave será perdida.', 'このトーナメントをやめますか？トーナメント表は失われます。',
         '이 토너먼트를 그만둘까요? 대진표가 사라집니다.', '退出这场锦标赛？对阵表将会丢失。', '退出這場錦標賽？對陣表將會遺失。',
         'هل تنسحب من هذه البطولة؟ سيضيع جدولها.'),
+    # Dec 13, later: random opponents (25% per tier), the player's own deck picker with My decks.
+    'You take the first slot with your Free Duel deck.': (
+        'Du nimmst den ersten Platz mit deinem Freies-Duell-Deck ein.', 'Ocupas la primera plaza con tu baraja de Duelo libre.',
+        'Tu prends la première place avec ton deck de Duel libre.', 'Prendi il primo posto con il tuo mazzo del Duello libero.',
+        'Você ocupa a primeira vaga com seu deck do Duelo livre.', 'あなたはフリーデュエルのデッキで最初の枠に入ります。',
+        '프리 듀얼 덱으로 첫 번째 자리에 들어갑니다.', '你以自由决斗的卡组占据第一个位置。', '你以自由決鬥的牌組佔據第一個位置。',
+        'تأخذ المكان الأول بمجموعة المبارزة الحرة الخاصة بك.'),
+    'Opponents are drawn at random, each tier equally likely.': (
+        'Die Gegner werden zufällig gezogen, jede Stufe gleich wahrscheinlich.', 'Los rivales se eligen al azar, con la misma probabilidad para cada nivel.',
+        'Les adversaires sont tirés au hasard, chaque palier avec la même chance.', 'Gli avversari sono estratti a caso, ogni livello con la stessa probabilità.',
+        'Os oponentes são sorteados ao acaso, cada nível com a mesma chance.', '対戦相手はランダムに選ばれ、各ティアの確率は同じです。',
+        '상대는 무작위로 정해지며, 각 티어의 확률은 같습니다.', '对手随机抽取，每个等级的概率相同。', '對手隨機抽取，每個等級的機率相同。',
+        'يُختار الخصوم عشوائيًا، ولكل مستوى الفرصة نفسها.'),
+    'Tap your own slot to change your deck, saved decks from My decks included.': (
+        'Tippe auf deinen eigenen Platz, um dein Deck zu wechseln, auch gespeicherte Decks aus Meine Decks.',
+        'Toca tu propia plaza para cambiar de baraja, incluidas las guardadas en Mis barajas.',
+        'Touche ta propre place pour changer de deck, decks enregistrés de Mes decks compris.',
+        'Tocca il tuo posto per cambiare mazzo, compresi quelli salvati in I miei mazzi.',
+        'Toque na sua própria vaga para trocar de deck, incluindo os decks salvos em Meus decks.',
+        '自分の枠をタップするとデッキを変更できます。マイデッキの保存デッキも選べます。',
+        '내 자리를 탭하면 덱을 바꿀 수 있습니다. 내 덱에 저장된 덱도 포함됩니다.',
+        '点击自己的位置即可更换卡组，包括“我的卡组”中保存的卡组。', '點擊自己的位置即可更換牌組，包括「我的牌組」中儲存的牌組。',
+        'اضغط على مكانك لتغيير مجموعتك، بما فيها المجموعات المحفوظة في مجموعاتي.'),
+    'New opponents': (
+        'Neue Gegner', 'Nuevos rivales', 'Nouveaux adversaires', 'Nuovi avversari', 'Novos oponentes',
+        '対戦相手を選び直す', '상대 다시 뽑기', '重新抽取对手', '重新抽取對手', 'خصوم جدد'),
+    'Choose your deck': (
+        'Wähle dein Deck', 'Elige tu baraja', 'Choisis ton deck', 'Scegli il tuo mazzo', 'Escolha seu deck',
+        'デッキを選ぶ', '덱 선택', '选择你的卡组', '選擇你的牌組', 'اختر مجموعتك'),
 }
-# The tournament screen's existing strings Arabic had no entry for (shown again in Free Duels tournaments).
 AR_ONLY = {
     'Champion': 'البطل', 'Change size': 'تغيير الحجم', 'Choose the bracket size': 'اختر حجم الجدول',
     'Empty this slot': 'أفرغ هذا المكان', 'Every slot is filled.': 'كل الأماكن ممتلئة.',
@@ -108,7 +136,7 @@ AR_ONLY = {
     '{0} duelists': '{0} مبارزين', 'Tournament · {0} duelists': 'البطولة · {0} مبارزين',
     '{0} wins the tournament!': 'يفوز {0} بالبطولة!', 'Playing the duel…': 'تجري المبارزة…',
     'To be decided': 'لم يُحدَّد بعد', 'Restart duel': 'إعادة المبارزة', 'Leave Free Duels': 'مغادرة المبارزات الحرة',
-    'My decks': 'مجموعاتي', 'Change setup': 'تغيير الإعداد', 'Rematch': 'مبارزة ثأرية',
+    'My decks': 'مجموعاتي', 'No saved decks yet. Build one in the Deck editor.': 'لا توجد مجموعات محفوظة بعد. أنشئ واحدة في محرر المجموعات.', 'Change setup': 'تغيير الإعداد', 'Rematch': 'مبارزة ثأرية',
 }
 CTX = 'Dec 13 (free tourney): Free Duels tournaments where the player is in the bracket'
 

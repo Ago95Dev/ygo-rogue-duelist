@@ -110,6 +110,8 @@ export class CPUViewer {
  // Fast-forwarded steps (a restart, Step back) are not animated again.
  dropCues(){this.cues=[]}
  leavePlayback(){this.paused=true;clearTimeout(this.timer);this.scheduled=(this.scheduled||0)+1;this.options?.presenter?.leave();return this.playbackExit()}
+ // The watch bar's skip button label for a tournament duel.
+ skipLabel(){return settingsOf(this.tournament).bestOf>1?'Skip match':'Skip duel'}
  playbackExit(){return this.match||this.tournament?.started?this.showTournament():this.setup()}
  async stepBack(){if(!this.decisions?.length)return;this.paused=true;clearTimeout(this.timer);const replay=this.decisions.slice(0,-1);await this.start(true,{replay,paused:true});}
  applyDecision(saved){const prompt=this.engine.pending;const actor=this.content.characters[this.characters[prompt.player]].name;
@@ -185,6 +187,9 @@ export class CPUViewer {
   if(action==='t-start'&&filled(t)&&!t.started){const rules=settingsOf(t);if(rules.shuffle)shuffleSlots(t);if(rules.speed)this.speed=rules.speed;t.started=true;return this.playMatch()}
   if(action==='t-next')return this.playMatch();
   if(action==='t-skip')return this.skipMatch();
+  // Skip from the watch bar (user, Dec 13: "allow players to skip watching a cpu duel, in that case just run a quick
+  // simulation in the background and advance the winner"): the watched duel stops and the match is played out instantly.
+  if(action==='t-skip-live'&&this.match){this.paused=true;clearTimeout(this.timer);this.scheduled=(this.scheduled||0)+1;this.options?.presenter?.leave();return this.skipMatch()}
   // Player mode (Free Duels, sandbox-setup.js): the player's own match, every CPU match up to it, quitting.
   if(action==='t-play')return this.playMatch();
   if(action==='t-ahead')return this.skipAhead();
@@ -196,7 +201,7 @@ export class CPUViewer {
  showTournament(busy='',{advancing=false,intro=null}={}){
   const keep=this.root.querySelector('.t-bracket'),scroll=keep?[keep.scrollLeft,keep.scrollTop]:null,grid=this.root.querySelector('.t-picker-grid')?.scrollTop;
   clearTimeout(this.timer);clearTimeout(this.returnTimer);clearTimeout(this.advanceTimer);this.engine?.destroy();this.engine=null;this.generation++;this.state=null;this.paused=true;this.match=null;this.tournamentOpen=true;this.editor?.destroy();this.editor=null;
-  this.root.innerHTML=tournamentMarkup(this.tournament,{...this.content,watchIds:this.ids},{busy,advancing,intro,settings:this.tournamentSettings(),player:this.playerMode});
+  this.root.innerHTML=tournamentMarkup(this.tournament,{...this.content,watchIds:this.ids,ownDecks:this.tournament?.picking!=null?this.tournamentOwnDecks?.():undefined},{busy,advancing,intro,settings:this.tournamentSettings(),player:this.playerMode});
   const tree=this.root.querySelector('.t-tree'),t=this.tournament;this.lineObserver?.disconnect();this.lineObserver=null;
   if(tree){drawBracketLines(tree,t);this.lineObserver=new ResizeObserver(()=>{if(tree.isConnected)drawBracketLines(tree,t)});this.lineObserver.observe(tree)}
   const bracket=this.root.querySelector('.t-bracket');if(bracket&&scroll){bracket.scrollLeft=scroll[0];bracket.scrollTop=scroll[1]}
@@ -239,7 +244,7 @@ export class CPUViewer {
  advance(){const t=this.tournament;this.showTournament('',{advancing:true});const token=this.generation;this.advanceTimer=setTimeout(()=>{if(token===this.generation&&this.tournamentOpen&&t===this.tournament)this.playMatch().catch(error=>{this.showTournament();this.dialog('Tournament',`<p>${esc(error.message)}</p>`)})},5000)}
  // Skip duel: the same CPU duel played out at once with no screen, with the tournament's rules; a draw is played again.
  // In a best-of match, Skip match plays the rest of the match.
- async skipMatch(busy='Playing the duel…'){const t=this.tournament,n=t&&nextMatch(t);if(!n)return;this.showTournament(busy);const token=this.generation;
+ async skipMatch(busy='Playing the duel…',after=''){const t=this.tournament,n=t&&nextMatch(t);if(!n)return;this.showTournament(busy);const token=this.generation;
   const resources=await loadDuelResources();if(token!==this.generation)return;const rules=settingsOf(t);
   for(let duel=0;duel<16&&t.won[n.key]==null;duel++){
    const e=await new MobileDuel([...this.content.cards,...(this.content.tokenCards||[])]).init(resources);
@@ -251,14 +256,18 @@ export class CPUViewer {
     this.tournamentResult(n.key,f?.player===0||f?.player===1?f.player:2,f,n);
    }finally{e.destroy()}
   }
-  if(token===this.generation)this.showTournament();
+  if(token===this.generation)this.showTournament(after);
  }
  // Player mode: plays every CPU match out at once until the player's next match (or, once the player is out, to the
- // end). Stops when the screen changes (Back, Quit).
+ // end). Stops when the screen changes (Back, Quit). Each result stays on the bracket a moment with its win and advance
+// animation before the next match is played (user, Dec 13: "in that case still show the animations of who wins and
+// advances though").
  async skipAhead(){const t=this.tournament;let left=0;
   for(let n;(n=nextMatch(t))&&!champion(t)&&playerSide(n)<0;left++){
-   const total=this.cpuMatchesAhead();await this.skipMatch(`Playing the CPU matches… ${total} left`);
+   const total=this.cpuMatchesAhead(),more=total>1?`Playing the CPU matches… ${total-1} left`:'';
+   await this.skipMatch(`Playing the CPU matches… ${total} left`,more);
    if(t!==this.tournament||t.won[n.key]==null||!this.tournamentOpen)return;
+   if(more){const token=this.generation;await new Promise(r=>setTimeout(r,1300));if(token!==this.generation||!this.tournamentOpen)return;t.fresh=null}
   }
   // The status line names the player's next match rather than one note from the matches played out.
   if(left){t.note='';this.showTournament()}

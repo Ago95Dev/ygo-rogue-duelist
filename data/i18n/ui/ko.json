@@ -6719,5 +6719,10 @@
  "Add 1 \"Ninjitsu Art of Transformation\" to your starting hand. \"Ninja\" monsters you control gain 500 ATK/DEF. If a \"Ninja\" monster you control is destroyed by a card effect: Special Summon 1 \"Ninja\" monster with a different name from your hand or GY in face-down Defense Position.": "「인법 변신술」 1장을 자신의 첫 패에 넣는다. 자신 필드의 \"닌자\" 몬스터의 공격력 / 수비력은 500 올린다. 자신 필드의 \"닌자\" 몬스터가 카드의 효과로 파괴되었을 경우에 발동한다. 파괴된 몬스터와는 카드명이 다른 \"닌자\" 몬스터 1장을 패 / 묘지에서 뒷면 수비 표시로 특수 소환한다.",
  "Fusion Monsters you control gain 500 ATK. Any monster can be used as any Fusion Material for your Fusion Summons. During your Standby Phase, if you control no monsters, Special Summon 1 monster from your Fusion Deck.": "자신 필드의 융합 몬스터의 공격력은 500 올린다. 자신의 융합 소환에서는, 어떤 몬스터라도 모든 융합 소재로 사용할 수 있다. 자신 스탠바이 페이즈에, 자신 필드에 몬스터가 존재하지 않을 경우, 자신의 융합 덱에서 몬스터 1장을 특수 소환한다.",
  "Add 1 \"Necrovalley\" to your starting hand. Your Gravekeeper's monsters gain 800 ATK/DEF. Your Field Spell cannot be destroyed.": "「왕가의 골짜기－네크로밸리」 1장을 자신의 첫 패에 넣는다. 자신의 「묘지기」 몬스터의 공격력 / 수비력은 800 올린다. 자신의 필드 마법은 파괴되지 않는다.",
- "{0} can still attack: monsters you control must attack, if able.": "{0}은(는) 아직 공격할 수 있다: 자신 필드의 몬스터는 가능하면 공격해야 한다."
+ "{0} can still attack: monsters you control must attack, if able.": "{0}은(는) 아직 공격할 수 있다: 자신 필드의 몬스터는 가능하면 공격해야 한다.",
+ "You take the first slot with your Free Duel deck.": "프리 듀얼 덱으로 첫 번째 자리에 들어갑니다.",
+ "Opponents are drawn at random, each tier equally likely.": "상대는 무작위로 정해지며, 각 티어의 확률은 같습니다.",
+ "Tap your own slot to change your deck, saved decks from My decks included.": "내 자리를 탭하면 덱을 바꿀 수 있습니다. 내 덱에 저장된 덱도 포함됩니다.",
+ "New opponents": "상대 다시 뽑기",
+ "Choose your deck": "덱 선택"
 }

@@ -6132,5 +6132,11 @@
  "Add 1 \"Ninjitsu Art of Transformation\" to your starting hand. \"Ninja\" monsters you control gain 500 ATK/DEF. If a \"Ninja\" monster you control is destroyed by a card effect: Special Summon 1 \"Ninja\" monster with a different name from your hand or GY in face-down Defense Position.": "أضف 1 \"فن النينجوتسو التحول\" إلى يدك التي تبدأ بها. وحوش \"نينجا\" التي تتحكم فيها تكسب 500 هجوم/دفاع. إذا تم تدمير وحش \"نينجا\" تتحكم فيه بتأثير بطاقة: استدعِ استدعاءً خاصًا وحش \"نينجا\" واحدًا باسم مختلف من يدك أو مقبرتك في وضع الدفاع المقلوب.",
  "Fusion Monsters you control gain 500 ATK. Any monster can be used as any Fusion Material for your Fusion Summons. During your Standby Phase, if you control no monsters, Special Summon 1 monster from your Fusion Deck.": "تكسب وحوش الاندماج التي تتحكم فيها 500 هجوم. يمكن استخدام أي وحش كأي مادة اندماج لاستدعاءات الاندماج الخاصة بك. خلال مرحلة الاستعداد الخاصة بك، إذا لم تكن تتحكم في أي وحوش، فاستدع بشكل خاص وحشًا واحدًا من مجموعة المجموعة الإضافية الخاصة بك.",
  "Add 1 \"Necrovalley\" to your starting hand. Your Gravekeeper's monsters gain 800 ATK/DEF. Your Field Spell cannot be destroyed.": "أضف 1 \"وادي الموتى\" إلى يدك التي تبدأ بها. تكسب وحوش Gravekeeper 800 هجوم/دفاع. لا يمكن تدمير سحر الحقل الخاصة بك.",
- "{0} can still attack: monsters you control must attack, if able.": "لا يزال بإمكان {0} الهجوم: يجب على الوحوش التي تتحكم فيها أن تهاجم، إن أمكن."
+ "{0} can still attack: monsters you control must attack, if able.": "لا يزال بإمكان {0} الهجوم: يجب على الوحوش التي تتحكم فيها أن تهاجم، إن أمكن.",
+ "You take the first slot with your Free Duel deck.": "تأخذ المكان الأول بمجموعة المبارزة الحرة الخاصة بك.",
+ "Opponents are drawn at random, each tier equally likely.": "يُختار الخصوم عشوائيًا، ولكل مستوى الفرصة نفسها.",
+ "Tap your own slot to change your deck, saved decks from My decks included.": "اضغط على مكانك لتغيير مجموعتك، بما فيها المجموعات المحفوظة في مجموعاتي.",
+ "New opponents": "خصوم جدد",
+ "Choose your deck": "اختر مجموعتك",
+ "No saved decks yet. Build one in the Deck editor.": "لا توجد مجموعات محفوظة بعد. أنشئ واحدة في محرر المجموعات."
 }

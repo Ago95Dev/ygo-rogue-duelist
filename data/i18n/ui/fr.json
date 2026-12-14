@@ -6664,5 +6664,10 @@
  "Add 1 \"Ninjitsu Art of Transformation\" to your starting hand. \"Ninja\" monsters you control gain 500 ATK/DEF. If a \"Ninja\" monster you control is destroyed by a card effect: Special Summon 1 \"Ninja\" monster with a different name from your hand or GY in face-down Defense Position.": "Ajoutez 1 \"Art de la Métamorphose Nin-Jitsu\" à votre main de départ. Les monstres \"Ninja\" que vous contrôlez gagnent 500 ATK/DEF. Si un monstre \"Ninja\" que vous contrôlez est détruit par un effet de carte : Invoquez Spécialement 1 monstre \"Ninja\" avec un nom différent depuis votre main ou Cimetière en Position de Défense face verso.",
  "Fusion Monsters you control gain 500 ATK. Any monster can be used as any Fusion Material for your Fusion Summons. During your Standby Phase, if you control no monsters, Special Summon 1 monster from your Fusion Deck.": "Les Monstres Fusion que vous contrôlez gagnent 500 ATK. N'importe quel monstre peut être utilisé comme n'importe quel Matériel de Fusion pour vos Invocations Fusion. Durant votre Standby Phase, si vous ne contrôlez aucun monstre, Invoquez Spécialement 1 monstre depuis votre Fusion Deck.",
  "Add 1 \"Necrovalley\" to your starting hand. Your Gravekeeper's monsters gain 800 ATK/DEF. Your Field Spell cannot be destroyed.": "Ajoutez 1 \"Vallée Mortuaire\" à votre main de départ. Vos monstres \"Protecteurs du Tombeau\" gagnent 800 ATK/DEF. Votre Magie de Terrain ne peut pas être détruite.",
- "{0} can still attack: monsters you control must attack, if able.": "{0} peut encore attaquer : les monstres que vous contrôlez doivent attaquer, si possible."
+ "{0} can still attack: monsters you control must attack, if able.": "{0} peut encore attaquer : les monstres que vous contrôlez doivent attaquer, si possible.",
+ "You take the first slot with your Free Duel deck.": "Tu prends la première place avec ton deck de Duel libre.",
+ "Opponents are drawn at random, each tier equally likely.": "Les adversaires sont tirés au hasard, chaque palier avec la même chance.",
+ "Tap your own slot to change your deck, saved decks from My decks included.": "Touche ta propre place pour changer de deck, decks enregistrés de Mes decks compris.",
+ "New opponents": "Nouveaux adversaires",
+ "Choose your deck": "Choisis ton deck"
 }

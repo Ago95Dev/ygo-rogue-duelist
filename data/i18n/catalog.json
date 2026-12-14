@@ -34780,5 +34780,35 @@
   "en": "{0} can still attack: monsters you control must attack, if able.",
   "kind": "pattern",
   "ctx": "duel phase bar notice naming the monsters that can still attack (mobile.js forcedBattleNotice), flag fc040c92d1af, 2026-12-13"
+ },
+ {
+  "group": "ui",
+  "en": "You take the first slot with your Free Duel deck.",
+  "kind": "exact",
+  "ctx": "Dec 13 (free tourney): Free Duels tournaments where the player is in the bracket"
+ },
+ {
+  "group": "ui",
+  "en": "Opponents are drawn at random, each tier equally likely.",
+  "kind": "exact",
+  "ctx": "Dec 13 (free tourney): Free Duels tournaments where the player is in the bracket"
+ },
+ {
+  "group": "ui",
+  "en": "Tap your own slot to change your deck, saved decks from My decks included.",
+  "kind": "exact",
+  "ctx": "Dec 13 (free tourney): Free Duels tournaments where the player is in the bracket"
+ },
+ {
+  "group": "ui",
+  "en": "New opponents",
+  "kind": "exact",
+  "ctx": "Dec 13 (free tourney): Free Duels tournaments where the player is in the bracket"
+ },
+ {
+  "group": "ui",
+  "en": "Choose your deck",
+  "kind": "exact",
+  "ctx": "Dec 13 (free tourney): Free Duels tournaments where the player is in the bracket"
  }
 ]
