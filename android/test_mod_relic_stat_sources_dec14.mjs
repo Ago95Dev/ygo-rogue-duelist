@@ -31,6 +31,13 @@ add('twin_plate','Twin Plate','''local e=Effect.GlobalEffect()
 e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_UPDATE_DEFENSE) e:SetTargetRange(LOCATION_MZONE,0) e:SetValue(function(e,c) return 100*Duel.GetFieldGroupCount(0,LOCATION_MZONE,0) end)
 Duel.RegisterEffect(e,0)
 local e2=e:Clone() e2:SetValue(50) Duel.RegisterEffect(e2,0)''')
+# Sets ATK to a value (a field effect) and a temporary boost whose effect is reset before the window asks.
+add('iron_crown','Iron Crown','''local e=Effect.GlobalEffect()
+e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_SET_ATTACK_FINAL) e:SetTargetRange(LOCATION_MZONE,0) e:SetTarget(function(e,c) return c:IsCode(89631139) end) e:SetValue(2000)
+Duel.RegisterEffect(e,0)
+local t=Effect.GlobalEffect()
+t:SetType(EFFECT_TYPE_FIELD) t:SetCode(EFFECT_UPDATE_ATTACK) t:SetTargetRange(LOCATION_MZONE,0) t:SetValue(999)
+Duel.RegisterEffect(t,0) t:Reset()''')
 mod_hooks.CURSE_LUA['rust']='''local e=Effect.GlobalEffect()
 e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_UPDATE_ATTACK) e:SetTargetRange(LOCATION_MZONE,0) e:SetValue(-100)
 Duel.RegisterEffect(e,0)'''
@@ -61,9 +68,30 @@ const engine=async(script)=>{const duel=await new DuelEngine([...content.cards,.
  const explained=live.reduce((sum,x)=>sum+x.atk,0);assert.equal(mz[0].attack-1300,explained);
  duel.destroy();
 }
+// 1b. An effect that sets ATK shows the value it sets ("ATK → 2000"), and the arithmetic check leaves that stat alone.
+{
+ const duel=await engine(passives(['atium','iron_crown']));
+ assert.equal(duel.query(0,4)[2].attack,2000,'Iron Crown sets Blue-Eyes to 2000');
+ const rows=duel.relicStats(0,2);
+ assert.deepEqual(rows,[{key:'iron_crown',atk:0,def:0,setAtk:2000}],'a reset effect (+999) is gone from the core');
+ const merged=mergeStatSources([],rows);assert.equal(merged.length,1,'a set row stays with no amount');
+ assert.match(activeEffectsMarkup(merged.map(x=>({kind:'relic',src:'r.png',name:x.key,...x})),s=>s),/<b>ATK → 2,?000<\/b>/);
+ // 1c. The "On the field" forecast for a card in the hand: Atium's +400 reaches a Harpie Lady that is not on the field
+ // yet (its target asks IsFaceup), Iron Crown is no ATK change there, the reset boost counts nothing, and the Card
+ // functions the probe answers for that card are the core's own again afterwards.
+ duel.core.loadScript(duel.h,'hand.lua',`Debug.AddCard(${HARPIE},0,0,LOCATION_HAND,0,POS_FACEDOWN) Debug.AddCard(${BLUE_EYES},0,0,LOCATION_HAND,0,POS_FACEDOWN)`);
+ const hand=duel.query(0,2).filter(Boolean),harpie=hand.find(x=>x.code===HARPIE),blue=hand.find(x=>x.code===BLUE_EYES);
+ assert.deepEqual(duel.relicForecast(0,2,harpie.sequence),[{key:'atium',atk:400,def:0}]);
+ assert.deepEqual(duel.relicForecast(0,2,blue.sequence),[]);
+ const lines=[];duel.probe=lines;duel.core.loadScript(duel.h,'check.lua',`local g=Duel.GetFieldGroup(0,LOCATION_HAND,0) local c=g:GetFirst() Debug.Message("HAND "..tostring(c:IsLocation(LOCATION_MZONE)).." "..tostring(c:IsOnField()))`);duel.probe=null;
+ assert.deepEqual(lines,['HAND false false'],'Card.IsLocation and IsOnField answer for real again');
+ assert.deepEqual(duel.relicForecast(0,2,9),[],'no card there');
+ duel.destroy();
+}
 // 2. Code a mod adds to a game relic sums with the game's own row for that key; zero rows are dropped.
 assert.deepEqual(mergeStatSources([{key:'storm',atk:300,def:0}],[{key:'storm',atk:200,def:0},{key:'atium',atk:400,def:0},{key:'none',atk:0,def:0}]),[{key:'storm',atk:500,def:0},{key:'atium',atk:400,def:0}]);
 assert.deepEqual(parseRelicStats(['other','SHADOW_RELIC_STATS\natium\t1\t400\natium\t1\t400\nbanner\t2\t-300']),[{key:'atium',atk:800,def:0},{key:'banner',atk:0,def:-300}]);
+assert.deepEqual(parseRelicStats(['SHADOW_RELIC_STATS\ncrown\t3\t1500\ncrown\t3\t0\ncrown\t4\t800']),[{key:'crown',atk:0,def:0,setAtk:0,setDef:800}],'the last set value wins; 0 is a value');
 // 3. A duel without mod Lua never runs the probe (vanilla: no work at all).
 {
  const duel=await engine(passives([]));
@@ -74,4 +102,5 @@ assert.deepEqual(parseRelicStats(['other','SHADOW_RELIC_STATS\natium\t1\t400\nat
 // 4. The inspection window asks the core (mobile.js), and only for a monster on the field.
 const mobile=fs.readFileSync(new URL('mobile.js',web),'utf8');
 assert.match(mobile,/loc===L\.MZONE&&typeof engine\.relicStats==='function'\?engine\.relicStats\(p,live\.sequence\)/);
-console.log('PASS mod relic and curse Lua stat effects show in the inspection window with their exact amounts');
+assert.match(mobile,/engine\.relicForecast\(0,live\.location,live\.sequence\?\?seq\)/,'the hand forecast asks the core too');
+console.log('PASS mod relic and curse Lua stat effects show in the inspection window with their exact amounts, set values and the hand forecast');

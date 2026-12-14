@@ -1008,12 +1008,12 @@ function activeEffects(live,p,loc){
   // request, 2026-12-14: a Lua relic's +400 ATK showed no icon). Asked only here, when the window is drawn.
   const fromLua=loc===L.MZONE&&typeof engine.relicStats==='function'?engine.relicStats(p,live.sequence):[],cursed=x=>x.key.startsWith('curse:');
   const relics=mergeStatSources(computed.relics,negated?[]:fromLua.filter(x=>!cursed(x))),curses=mergeStatSources(computed.curses,fromLua.filter(cursed).map(x=>({...x,key:x.key.slice(6)})));
-  const rows=[...relics.filter(x=>content.artifactInfo[x.key]).map(x=>({kind:'relic',src:relicImage(content.artifactInfo[x.key].art),name:content.artifacts[x.key]?.[0]||'',atk:x.atk,def:x.def})),...curses.filter(x=>x.atk||x.def).map(x=>({kind:'curse',src:curseIconFile(x.key),name:content.curses?.[x.key]?.[0]||'',atk:x.atk,def:x.def}))];
+  const rows=[...relics.filter(x=>content.artifactInfo[x.key]).map(x=>({kind:'relic',src:relicImage(content.artifactInfo[x.key].art),name:content.artifacts[x.key]?.[0]||'',atk:x.atk,def:x.def,setAtk:x.setAtk,setDef:x.setDef})),...curses.filter(x=>x.atk||x.def||x.setAtk!=null||x.setDef!=null).map(x=>({kind:'curse',src:curseIconFile(x.key),name:content.curses?.[x.key]?.[0]||'',atk:x.atk,def:x.def,setAtk:x.setAtk,setDef:x.setDef}))];
   if(loc===L.MZONE){
    const here=(x,side)=>x?.position&5&&x.equipCard?.controller===p&&x.equipCard?.sequence===live.sequence&&x.equipCard?.location===L.MZONE;
    const backs=[0,1].flatMap(s=>engine.query(s,L.SZONE).filter(Boolean)),equips=backs.filter(here);
    for(const x of equips)rows.push({kind:'card',src:image(x.code),name:card(x.code)?.name||''});
-   const explained=(key)=>rows.reduce((sum,x)=>sum+(x[key]||0),0),unexplained=!equips.length&&base.atk>=0&&base.defense>=0&&(live.attack-base.atk!==explained('atk')||live.defense-base.defense!==explained('def'));
+   const explained=(key)=>rows.reduce((sum,x)=>sum+(x[key]||0),0),unexplained=!equips.length&&base.atk>=0&&base.defense>=0&&(!rows.some(x=>x.setAtk!=null)&&live.attack-base.atk!==explained('atk')||!rows.some(x=>x.setDef!=null)&&live.defense-base.defense!==explained('def'));
    if(unexplained){const others=[...backs.filter(x=>x.position&5),...[0,1].flatMap(s=>engine.query(s,L.MZONE).filter(x=>x&&x.position&5&&!(s===p&&x.sequence===live.sequence)))];const seen=new Set();for(const x of others){const f=card(x.code);if(f&&!seen.has(x.code)&&changesStats(f.desc,base)){seen.add(x.code);rows.push({kind:'card',src:image(x.code),name:f.name})}}}
   }
   return activeEffectsMarkup(rows,esc);
@@ -1021,7 +1021,8 @@ function activeEffects(live,p,loc){
 }
 
 // Tag's stand-in engine gets the team's relic and curse numbers from TagDuel.statModifiers; PvP gets none, so no forecast.
-function summonedStats(live,seq){if((tagUI&&!engine?.aiModifiers)||typeof engine?.query!=='function')return null;try{const smart=smartContext(engine,0,L),c={...live,controller:0,location:L.HAND,sequence:seq};return {atk:smart.projectedAttack(c,{equips:false}),defense:smart.projectedDefense(c,{equips:false}),attribute:smart.projectedAttributes?.(c)?.join(' / ')}}catch{return null}}
+// Mod relics' and curses' Lua field effects are asked from the core (engine.js relicForecast), only in duels with mod Lua.
+function summonedStats(live,seq){if((tagUI&&!engine?.aiModifiers)||typeof engine?.query!=='function')return null;try{const smart=smartContext(engine,0,L),c={...live,controller:0,location:L.HAND,sequence:seq};const lua=typeof engine.relicForecast==='function'&&live.location!=null?engine.relicForecast(0,live.location,live.sequence??seq).filter(x=>x.key.startsWith('curse:')||!relicNegated()):[],plus=(v,k)=>v<0?v:Math.max(0,v+lua.reduce((n,x)=>n+(x[k]||0),0));return {atk:plus(smart.projectedAttack(c,{equips:false}),'atk'),defense:plus(smart.projectedDefense(c,{equips:false}),'def'),attribute:smart.projectedAttributes?.(c)?.join(' / ')}}catch{return null}}
 
 let titleMotion=null;
 

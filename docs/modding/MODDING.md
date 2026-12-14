@@ -1827,7 +1827,11 @@ the duel gives that monster right now: the game asks the duel engine which of th
 range, target function, condition), so nothing else needs writing. Effects made with `Effect.GlobalEffect()`,
 `Effect.CreateEffect(c)` and `e:Clone()` all count, also those a relic puts on a monster later (`tc:RegisterEffect(x)`
 when it is Summoned); several relics each get their own icon. Curses from mods (`curses/<key>.lua`, blocks) show under
-the curse's icon the same way. `EFFECT_SET_ATTACK` and the other "becomes" effects are not listed. A relic whose "Crew
+the curse's icon the same way. Effects that set the stat to a value (`EFFECT_SET_ATTACK`, `EFFECT_SET_ATTACK_FINAL`,
+`EFFECT_SET_BASE_ATTACK` and their DEF ones) show the value they set ("ATK → 2000"). A monster in your hand, GY, Deck or
+Extra Deck, or Set, also shows its "On the field" ATK/DEF with your relic's field effects added: the game asks each
+effect's range, condition, target and value as if the card were face-up in Attack Position in your Monster Zone, so a
+target that checks `c:IsFaceup()` counts there too. A relic whose "Crew
 Member" monsters gain 400 ATK (`0xa42` is the set code the mod gives "Crew Member", see **An archetype's set code**
 under Cards; a made code is in the README of the Mod Maker's "Export the cards for EDOPro"):
 

@@ -36,18 +36,47 @@ export function engineErrorText(e,engine=null){
  return `EDOPro core error (WebAssembly.Exception)${step?' while '+step:''}${ocg?' · last script error: '+ocg:''}`;
 }
 // The Lua asked by DuelEngine.relicStats: every tagged EFFECT_UPDATE_ATTACK/DEFENSE applying to that Monster Zone card,
-// each value worked out as the core does (a function value gets the effect and the card).
+// each value worked out as the core does (a function value gets the effect and the card), and every tagged effect that
+// sets its ATK/DEF to a value (stat 3 and 4: the value it sets; SET_ATTACK, SET_ATTACK_FINAL and SET_BASE_ATTACK).
+const STAT_CODES='{EFFECT_UPDATE_ATTACK,EFFECT_UPDATE_DEFENSE,EFFECT_SET_ATTACK,EFFECT_SET_DEFENSE,EFFECT_SET_ATTACK_FINAL,EFFECT_SET_DEFENSE_FINAL,EFFECT_SET_BASE_ATTACK,EFFECT_SET_BASE_DEFENSE}';
 export function relicStatsProbe(player,sequence){
  return `do local c=Duel.GetFieldCard(${Number(player)},LOCATION_MZONE,${Number(sequence)}) local out={"SHADOW_RELIC_STATS"}
-if c and ShadowRelicFx then for i,code in ipairs({EFFECT_UPDATE_ATTACK,EFFECT_UPDATE_DEFENSE}) do for _,e in ipairs({c:IsHasEffect(code)}) do local k=ShadowRelicFx[e]
+if c and ShadowRelicFx then for i,code in ipairs(${STAT_CODES}) do local stat=i<=2 and i or (i%2==1 and 3 or 4) if code then for _,e in ipairs({c:IsHasEffect(code)}) do local k=ShadowRelicFx[e]
 if k then local ok,v=pcall(function() local v=e:GetValue() if type(v)=="function" then v=v(e,c) end return tonumber(v) or 0 end)
-if ok and v~=0 then out[#out+1]=k.."\\t"..i.."\\t"..math.floor(v) end end end end end
+if ok and (v~=0 or stat>2) then out[#out+1]=k.."\\t"..stat.."\\t"..math.floor(v) end end end end end end
+Debug.Message(table.concat(out,"\\n")) end`;
+}
+// The Lua asked by DuelEngine.relicForecast: what the tagged field effects (EFFECT_UPDATE_ATTACK/DEFENSE) would give a card
+// of yours that is not face-up on the field yet (in the hand, GY, Deck or Extra Deck, or Set), for the window's "On the
+// field" stats. Each effect's own range, condition, target and value decide, with the card seen as face-up in Attack
+// Position in your Monster Zone for the probe only (Card.IsFaceup, IsLocation... answer so for it, then go back).
+export function relicForecastProbe(player,location,sequence){
+ const P=Number(player),loc=Number(location),seq=Number(sequence);
+ return `do local c=nil for tc in aux.Next(Duel.GetFieldGroup(${P},${loc},0)) do if tc:GetSequence()==${seq} then c=tc end end local out={"SHADOW_RELIC_STATS"}
+if c and ShadowRelicFx then local C=Card local saved={} for _,n in ipairs({"IsFaceup","IsFacedown","IsLocation","GetLocation","IsPosition","GetPosition","IsAttackPos","IsDefensePos","IsOnField"}) do saved[n]=C[n] end
+local field={IsFaceup=true,IsFacedown=false,GetLocation=LOCATION_MZONE,GetPosition=POS_FACEUP_ATTACK,IsAttackPos=true,IsDefensePos=false,IsOnField=true}
+for n,v in pairs(field) do C[n]=function(x,...) if x==c then return v end return saved[n](x,...) end end
+C.IsLocation=function(x,l,...) if x==c then return (l&LOCATION_MZONE)~=0 end return saved.IsLocation(x,l,...) end
+C.IsPosition=function(x,p,...) if x==c then return (p&POS_FACEUP_ATTACK)~=0 end return saved.IsPosition(x,p,...) end
+pcall(function() for e,k in pairs(ShadowRelicFx) do if not (e.IsDeleted and e:IsDeleted()) and e:IsHasType(EFFECT_TYPE_FIELD) then
+local code=e:GetCode() local stat=(code==EFFECT_UPDATE_ATTACK and 1) or (code==EFFECT_UPDATE_DEFENSE and 2) or nil
+local s,o=e:GetTargetRange() local r=(e:GetHandlerPlayer()==${P}) and s or o
+if stat and r and (r&LOCATION_MZONE)~=0 then local ok,v=pcall(function()
+local cond=e:GetCondition() if cond and not cond(e) then return 0 end local tg=e:GetTarget() if tg and not tg(e,c) then return 0 end
+local v=e:GetValue() if type(v)=="function" then v=v(e,c) end return tonumber(v) or 0 end)
+if ok and v~=0 then out[#out+1]=k.."\\t"..stat.."\\t"..math.floor(v) end end end end end)
+for n,f in pairs(saved) do C[n]=f end end
 Debug.Message(table.concat(out,"\\n")) end`;
 }
 export function parseRelicStats(lines){
  const text=lines.find(x=>x.startsWith('SHADOW_RELIC_STATS'));if(!text)return [];
- const rows=new Map();
- for(const line of text.split('\n').slice(1)){const [key,stat,value]=line.split('\t');const n=Number(value);if(!key||!Number.isFinite(n))continue;const row=rows.get(key)||{key,atk:0,def:0};row[stat==='1'?'atk':'def']+=n;rows.set(key,row)}
+ const rows=new Map(),field={1:'atk',2:'def',3:'setAtk',4:'setDef'};
+ for(const line of text.split('\n').slice(1)){
+  const [key,stat,value]=line.split('\t'),n=Number(value),name=field[stat];if(!key||!name||!Number.isFinite(n))continue;
+  const row=rows.get(key)||{key,atk:0,def:0};
+  if(stat<'3')row[name]+=n;else row[name]=n;   // the last value set wins, as the core applies them in order
+  rows.set(key,row);
+ }
  return [...rows.values()];
 }
 export function loadDuelResources(){return Promise.all([loadEngineData(),loadScripts()]);}
@@ -67,10 +96,14 @@ for(const c of Object.values(data))if(typeof c.race!=='bigint')c.race=BigInt(c.r
  // What each mod relic's and mod curse's Lua adds to this monster's ATK/DEF right now, for the inspection window:
  // [{key, atk, def}] (curses as "curse:<key>"). Only when the inspection asks, and only in duels with mod Lua
  // (mod_hooks.STAT_TAGS). The probe only reads; its message (and any error in it) goes nowhere else.
- relicStats(player,sequence){
+ relicStats(player,sequence){return this.relicProbe(relicStatsProbe(player,sequence))}
+ // The same for a card not face-up on the field yet (hand, GY, Deck, Extra Deck, Set): what those effects would add once
+ // it is Summoned face-up, for the window's "On the field" stats. [{key, atk, def}].
+ relicForecast(player,location,sequence){return this.relicProbe(relicForecastProbe(player,location,sequence))}
+ relicProbe(code){
   if(!this.relicFx||!this.h||typeof this.core?.loadScript!=='function')return [];
   const lines=[];this.probe=lines;
-  try{this.core.loadScript(this.h,'shadow-relic-stats.lua',relicStatsProbe(player,sequence))}catch{return []}finally{this.probe=null}
+  try{this.core.loadScript(this.h,'shadow-relic-stats.lua',code)}catch{return []}finally{this.probe=null}
   return parseRelicStats(lines);
  }
  query(player,location){if(!location)return [];return this.core.duelQueryLocation(this.h,{controller:player,location,flags:Q.CODE|Q.POSITION|Q.ATTACK|Q.DEFENSE|Q.LEVEL|Q.IS_PUBLIC|Q.COUNTERS|Q.STATUS|Q.ATTRIBUTE|Q.RACE|Q.EQUIP_CARD|Q.OWNER})?.map((c,sequence)=>c?{...c,controller:player,location,sequence,type:this.data[c.code]?.type||0}:null)||[];}
