@@ -116,7 +116,7 @@ CHARACTER_KEYS = {}
 roster_order = None
 SPECIAL_RELICS = ('random', 'random_archetype', 'random_pack_archetype', 'none')
 NOT_STORED = ('key', 'unlock', 'playable', 'loadouts', 'hide_loadouts')
-LOADOUT_FIELDS = ('name', 'cards', 'starting_relic', 'more_starting_relics', 'supporting_packs', 'starting_packs', 'background_card')
+LOADOUT_FIELDS = ('name', 'cards', 'starter_core', 'starting_relic', 'more_starting_relics', 'supporting_packs', 'starting_packs', 'background_card')
 
 
 def _character_ref(content, ref):
@@ -1874,6 +1874,18 @@ def cards_installed(game):
                 row['cards'] = [n for n in row.get('cards', []) if n in game.BY_NAME]
                 problems.append(f"{c['name']}: unknown signature cards {', '.join(missing)} (left out: no card has that name; "
                                 "pick them again in the Mod Maker)")
+            # starter_core (gonferzika, GitHub PR #7): more guaranteed starting cards after the signature cards.
+            if 'starter_core' not in row:
+                continue
+            core = row['starter_core']
+            if not isinstance(core, list) or not all(isinstance(name, str) for name in core):
+                problems.append(f"{c['name']}: starter_core must be a list of card names")
+                row['starter_core'] = []
+                continue
+            missing = [name for name in core if name not in game.BY_NAME]
+            if missing:
+                problems.append(f"{c['name']}: unknown starter_core cards {', '.join(missing)}")
+                row['starter_core'] = [name for name in core if name in game.BY_NAME]
     run('cards_installed', game=game)
 
 

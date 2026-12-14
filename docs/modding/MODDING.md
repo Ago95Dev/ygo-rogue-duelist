@@ -591,6 +591,8 @@ Example: `examples/roster-sample`.
   same; Challenge LVL -1 starts with none; `starting_relic` may also be a list, its first is the starting relic), `cards` (the
   signature cards every run starts with, by name; a name no card has is left out and shown as a problem), `race`, `attribute`, `theme`, `bonus` and `loadout_name` are the
   same fields the game's own duelists have.
+- Optional `starter_core` adds guaranteed cards by name after the signature cards. A loadout can provide its own
+  list or use `[]` to clear an inherited list. The core follows the same starting pool and Deck rules as signature cards.
 - A new duelist is unlocked from the start, unless it has `"unlock": {"metric": "won_as:0", "target": 1,
   "description": "Win a run with Yami Yugi"}` or `"unlock": {"achievement": "<id>"}` (see "Unlocks" under
   Achievements). `"playable": false` keeps it off the roster.
@@ -598,12 +600,12 @@ Example: `examples/roster-sample`.
   `"pack"` gives one a new character pack: their shop offers it, and it takes the old pack's places in every
   loadout's starting packs. `"loadouts": {"0": {...}, "1": {...}}` changes a loadout (0 the main one, 1 the second):
   its `name`, `starting_relic`, `more_starting_relics`, `starting_packs` (a whole list) or `supporting_packs` (the 2 after the character
-  pack), `cards` and `background_card`. `"hide_loadouts": [1, 2, 3]` takes loadouts away (1 the second, 2 and 3 the
+  pack), `cards`, `starter_core` and `background_card`. `"hide_loadouts": [1, 2, 3]` takes loadouts away (1 the second, 2 and 3 the
   extra ones); the main loadout always stays.
 - **loadouts** gives any duelist (by id or key) loadouts 3 and 4: a character has at most 4 (main, alternate and
   two more). Each needs a `name`; `starting_relic`, `more_starting_relics` (a loadout with its own `starting_relic`
   keeps only its own), `supporting_packs` (the 2 packs after the character pack),
-  `starting_packs`, `cards` and `background` replace the main loadout's. `unlock_level` is the Challenge Level to
+  `starting_packs`, `cards`, `starter_core` and `background` replace the main loadout's. `unlock_level` is the Challenge Level to
   beat with that duelist first (0 = open from the start; default 2). An `unlock` (see "Unlocks" under Achievements)
   locks the loadout behind an achievement instead.
 - **roster**: `order` puts duelists first on the character screen (ids or keys), `hide` takes duelists off it (not
