@@ -261,8 +261,6 @@ export class MobileDuel extends DuelEngine {
    this.tributeSets.delete(old);this.tributeSets.delete(next);
    if(was&&m.from.location===L.MZONE&&m.to.location===L.MZONE)this.tributeSets.add(next);
    if(m.from.location===L.MZONE&&(reason&2)&&(reason&16))this.releasedForSet[m.from.controller]++;
-  }
-  if(m.type===M.SWAP){const a=this.fieldKnowledge.key(m.card1),b=this.fieldKnowledge.key(m.card2),wasA=this.tributeSets.has(a),wasB=this.tributeSets.has(b);this.tributeSets.delete(a);this.tributeSets.delete(b);if(wasA)this.tributeSets.add(b);if(wasB)this.tributeSets.add(a);}
    // cpu-decks forum review 2026-12-14 (Black Luster Soldier deck, Super Rejuvenation): Dragons each player Tributed from
    // the hand or field, or discarded, this turn; Super Rejuvenation draws that many in the End Phase. smart_policy reads it
    // (rejuvenationDraws); with no count it was never activated (0 of 4,907 offers). The core's MOVE carries no reason
@@ -274,6 +272,8 @@ export class MobileDuel extends DuelEngine {
     const spent=m.from.location===L.HAND?!/Fusion Summon/i.test(solving?.desc||''):m.from.location===L.MZONE&&(ritual||!solving&&this.phase!==8);
     if(spent){if(this.dragonsSpent?.turn!==this.turn)this.dragonsSpent={turn:this.turn,n:[0,0]};this.dragonsSpent.n[m.from.controller]++;}
    }
+  }
+  if(m.type===M.SWAP){const a=this.fieldKnowledge.key(m.card1),b=this.fieldKnowledge.key(m.card2),wasA=this.tributeSets.has(a),wasB=this.tributeSets.has(b);this.tributeSets.delete(a);this.tributeSets.delete(b);if(wasA)this.tributeSets.add(b);if(wasB)this.tributeSets.add(a);}
   if(m.type===M.SHUFFLE_SET_CARD){for(const c of m.cards||[]){this.tributeSets.delete(this.fieldKnowledge.key(c.from));this.tributeSets.delete(this.fieldKnowledge.key(c.to));}}
   if(m.type===M.SET&&m.location===L.MZONE){if(this.releasedForSet[m.controller])this.tributeSets.add(this.fieldKnowledge.key(m));this.releasedForSet[m.controller]=0;}
   if([M.SUMMONING,M.SPSUMMONING,M.CHAIN_END].includes(m.type))this.releasedForSet=[0,0];
@@ -685,11 +685,11 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
   const rank=rankedDecision(this,m);
   if(m.type===M.SELECT_OPTION){const index=smart.resourceOption(m.options);if(index!==null)return {type:R.SELECT_OPTION,index};}
   if(m.type===M.ANNOUNCE_RACE&&this.name(this.effect?.code)==='DNA Surgery'&&m.count===1){const race=dnaSurgeryRace(this,p,L,m.available);if(race!==null)return {type:R.ANNOUNCE_RACE,races:[race]};}
-  if(m.type===M.ANNOUNCE_RACE&&this.name(this.effect?.code)==='Tribe-Infecting Virus'&&m.count===1){const race=smart.virusRace(m.available);if(race!==null)return {type:R.ANNOUNCE_RACE,races:[race]};}
-  // flag/Discord Nov 30b: Rivalry of Warlords / Gozen Match keep the Type/Attribute worth the most (warlords-policy.js).
   // cpu-decks forum review 2026-12-14 (plants group, Ultimate Baseball Kid): DNA Transplant declares the Attribute our own
   // cards name (FIRE for the Kid: "AI should always declare Fire type"); the generic pick below kept the first one offered.
   if(m.type===M.ANNOUNCE_ATTRIB&&this.name(this.effect?.code)==='DNA Transplant'&&m.count===1){const a=smart.dnaTransplantAttribute(),bit={EARTH:1,WATER:2,FIRE:4,WIND:8,LIGHT:16,DARK:32}[a];if(bit&&(BigInt(m.available)&BigInt(bit)))return {type:R.ANNOUNCE_ATTRIB,attributes:[bit]};}
+  if(m.type===M.ANNOUNCE_RACE&&this.name(this.effect?.code)==='Tribe-Infecting Virus'&&m.count===1){const race=smart.virusRace(m.available);if(race!==null)return {type:R.ANNOUNCE_RACE,races:[race]};}
+  // flag/Discord Nov 30b: Rivalry of Warlords / Gozen Match keep the Type/Attribute worth the most (warlords-policy.js).
   if((m.type===M.ANNOUNCE_RACE||m.type===M.ANNOUNCE_ATTRIB)&&m.count===1&&!['DNA Surgery','Tribe-Infecting Virus'].includes(this.name(this.effect?.code))){const kind=m.type===M.ANNOUNCE_RACE?'race':'attribute',v=warlordsKeep(this,p,L,m.available,kind);if(v!==null)return kind==='race'?{type:R.ANNOUNCE_RACE,races:[v]}:{type:R.ANNOUNCE_ATTRIB,attributes:[v]};}
   if(m.type===M.SELECT_UNSELECT_CARD&&this.name(this.effect?.code)==='Axe of Despair'){
    if(m.can_finish)return {type:R.SELECT_UNSELECT_CARD,index:null};
