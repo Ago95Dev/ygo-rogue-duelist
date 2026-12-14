@@ -74,11 +74,11 @@ const until=async(test,ms=3000)=>{const end=Date.now()+ms;while(!test()){if(Date
  c.qm.start();await until(()=>c.qm.state==='searching');d.qm.start();
  await until(()=>d.qm.state==='done');assert.equal(d.left,0,'the host arrived inside the wait: the joiner stays');
 }
-{ // 2v2 Draft: four players, one host and three joiners; Starter relics only when everyone ticked them.
- const {player}=world('draft'),p=[player({size:4,starterRelics:true}),player({size:4,starterRelics:true}),player({size:4}),player({size:4,starterRelics:true})];
+{ // Draft Quick Match is always 1v1 with relics and no starter relics (user, Dec 14), whatever the room boxes say.
+ const {player}=world('draft'),p=[player({size:4,starterRelics:true}),player({size:4,noRelics:true})];
  for(const x of p){x.qm.start();await until(()=>['searching','found','hosting','done'].includes(x.qm.state))}
  await until(()=>p.every(x=>x.qm.state==='done'));
- assert.deepEqual(p[0].hosted,[{size:4,noRelics:false,starterRelics:false}]);assert.deepEqual(p.slice(1).map(x=>x.joined[0]),['ABCDE','ABCDE','ABCDE']);
+ assert.deepEqual(p[0].hosted,[{size:2,noRelics:false,starterRelics:false}]);assert.deepEqual(p[1].joined,['ABCDE']);
 }
 { // A lost connection reconnects and queues again; then the match still happens.
  const {net,player}=world('collector'),a=player(),b=player();

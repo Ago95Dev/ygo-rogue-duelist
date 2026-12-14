@@ -34912,5 +34912,11 @@
   "en": "Deck name",
   "kind": "exact",
   "ctx": "Dec 14 (run deck save): run end screen \"Add to saved decks\" and its name window"
+ },
+ {
+  "group": "ui",
+  "en": "Quick Match is always 1v1 with relics, no starter relics, first to 3 wins.",
+  "kind": "exact",
+  "ctx": "Draft Quick Match window note: the fixed room setup (android/web/quick-match.js HINT.draft)"
  }
 ]

@@ -6739,5 +6739,6 @@
  "It joins My decks in Free Duels and Watch CPU duel.": "它会出现在自由决斗和观看CPU决斗的我的卡组中。",
  "1 randomized card is left out.": "1张随机卡不会包含在内。",
  "{0} randomized cards are left out.": "{0}张随机卡不会包含在内。",
- "Saved to My decks.": "已保存到我的卡组。"
+ "Saved to My decks.": "已保存到我的卡组。",
+ "Quick Match is always 1v1 with relics, no starter relics, first to 3 wins.": "快速匹配始终为1对1，有遗物，无初始遗物，先赢3场者获胜。"
 }

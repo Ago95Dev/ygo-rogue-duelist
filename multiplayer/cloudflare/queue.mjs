@@ -44,14 +44,18 @@ export function readTicket(mode,raw,build=''){
   const group=easy?'easy':tagMode?'mode:'+tagMode:level===-1?'relicless':'normal';
   return {...base,size:2,group,level:easy?0:level,easy,mode:tagMode};
  }
- if(mode==='draft'){const size=v.size===4?4:2,noRelics=v.noRelics===true;return {...base,size,group:'draft'+size,noRelics,starterRelics:!noRelics&&v.starterRelics===true}}
+ // Draft Quick Match always plays one setup (user, 2026-12-14: "Best of 5, no starting relics, relics on, 1v1"): whatever a
+ // ticket's room boxes say, it waits for one opponent and the room has relics and no starter relics. Best of 5 is the
+ // Draft loop's first to 3 (collector.mjs, target 3). Host and Join keep every room option.
+ if(mode==='draft')return {...base,...DRAFT_QUICK,group:'draft2'};
  return {...base,size:2,group:'collector'};
 }
+export const DRAFT_QUICK=Object.freeze({size:2,noRelics:false,starterRelics:false});
 export const ticketKey=(mode,t)=>[mode,t.build,t.version,t.group].join('|');
 // The room the host makes for a matched group (tickets in queue order).
 export function matchSettings(mode,tickets){
  if(mode==='tag')return {level:Math.min(...tickets.map(t=>t.level)),easy:tickets[0].easy,mode:tickets[0].mode};
- if(mode==='draft'){const noRelics=tickets.every(t=>t.noRelics);return {size:tickets[0].size,noRelics,starterRelics:!noRelics&&tickets.every(t=>t.starterRelics)}}
+ if(mode==='draft')return {...DRAFT_QUICK};
  return {};
 }
 

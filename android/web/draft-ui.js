@@ -190,13 +190,12 @@ export class DraftUI extends CollectorUI {
    ticket:()=>this.queued(async()=>{
     if(this.room&&this.room.phase!=='complete')throw Error('Finish your active match first.');
     if(!ready||ready!==this.duelist){this.duelist={id:crypto.randomUUID(),token:crypto.randomUUID()+crypto.randomUUID(),character,variant:this.variantFor(character),name:this.content.characters[character].name,pool:[],deck:{main:[],side:[],extra:[]}};this.save();await this.sync(await this.api('register',{duelist:this.duelist}));ready=this.duelist;}
-    return {id:this.duelist.id,name:this.duelist.name,character,size:this.teamRoom?4:2,noRelics:!!this.noRelics,starterRelics:!!this.starterRelics&&!this.noRelics,version:roomVersion(replayVersion)};
+    return {id:this.duelist.id,name:this.duelist.name,character,size:2,noRelics:false,starterRelics:false,version:roomVersion(replayVersion)};
    }),
    nameOf:p=>this.content.characters[p.character]?.name||p.name||'',portrait:p=>{const c=this.content.characters[p.character];return c?`<img src="assets/${c.sprite}" alt="">`:''},
-   host:settings=>this.queued(async()=>{
-    const starters=!!settings.starterRelics&&!settings.noRelics;ready=null;
-    await this.accept(await this.api('host',{...(settings.noRelics?{noRelics:true}:{}),...(starters?{starterRelics:true}:{}),...(settings.size===4?{size:4}:{})}));
-    this.starterMissing=starters&&this.room&&!this.room.starterRelics?this.room.code:null;if(this.starterMissing)this.render();
+   // Always a plain 1v1 room with relics and no starter relics (user, 2026-12-14), whatever the queue's settings say.
+   host:()=>this.queued(async()=>{
+    ready=null;await this.accept(await this.api('host',{}));
     this.schedule();return this.room?.code;
    }),
    join:code=>this.queued(async()=>{ready=null;await this.accept(await this.api('join',{code}));this.schedule()}),
@@ -257,8 +256,8 @@ export class DraftUI extends CollectorUI {
   // Random: any character Draft Duels lets you play, like a tap on its portrait (random-character.js).
   if(action==='random-character'){if(this.mode!=='characters')return;const pool=this.content.playable.filter(i=>draftCharacterOpen(this.content.characters[i],alternateUnlocked(this.profile,i)));this.selectedCharacter=pickRandomCharacter(pool,this.selectedCharacter);this.render();this.root.querySelector(`.roster .portrait[data-character="${this.selectedCharacter}"]`)?.scrollIntoView({block:'nearest'});return;}
   if(action==='choose-variant'){const c=this.selectedCharacter??this.content.playable[0];if(!alternateUnlocked(this.profile,c)||draftBlocked(this.content.characters[c],+el.dataset.variant?1:0))return;this.variants={...this.variants,[c]:+el.dataset.variant?1:0};this.render();return;}
-  // Quick Match (user, 2026-12-10; quick-match.js): 1v1 meets 1v1 and 2v2 meets 2v2; No relics and Starter relics are on
-  // only if every matched player ticked them. "Search again" in the window sends 'quick'.
+  // Quick Match (user, 2026-12-10; quick-match.js): always 1v1, relics on, no starter relics, first to 3 wins (user,
+  // 2026-12-14); the room boxes apply to Host only. "Search again" in the window sends 'quick'.
   if(action==='draft-quick'||action==='quick'){if(this.mode!=='characters')return;const character=this.selectedCharacter??this.content.playable[0];if(draftBlocked(this.content.characters[character],this.variantFor(character)))throw Error('This loadout is not available in Draft Duels.');this.startQuickMatch(character);return;}
   if(action==='quick-cancel'){this.quick?.cancel();return;}
   if(action==='draft-host'||action==='draft-join'){

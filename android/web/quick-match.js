@@ -21,7 +21,7 @@ export const QUEUE_MAX=600000,SLOW_NOTE=60000,ARRIVE_WAIT=45000,FOUND_PAUSE=1500
 const PING_EVERY=20000,PONG_WAIT=8000,CONNECT_WAIT=12000,MAX_RETRY=15000,JOIN_TRIES=3;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-const HINT={tag:'Easy only meets Easy. Otherwise the room plays the lower of both LVLs.',draft:'No relics and Starter relics are on only if every player ticked them.'};
+const HINT={tag:'Easy only meets Easy. Otherwise the room plays the lower of both LVLs.',draft:'Quick Match is always 1v1 with relics, no starter relics, first to 3 wins.'};
 
 // The queue address for one ticket: wss:// for https endpoints, ws:// for a local http one (wrangler dev).
 export function queueURL(endpoint,mode,ticket){

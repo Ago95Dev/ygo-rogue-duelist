@@ -43,17 +43,12 @@ test('Easy only meets Easy; LVL -1 and mod modes keep apart; other versions, mod
  assert.equal(relicless.last('host'),undefined);assert.equal(endless.last('host'),undefined);
 });
 
-test('2v2 Draft waits for four; room boxes are on only when every player ticked them',async()=>{
+test('Draft Quick Match is always 1v1 with relics and no starter relics, whatever the ticket asks (user, Dec 14)',async()=>{
  const {join}=setup('draft');
- const one=await join({size:2,noRelics:true});
- const p=[await join({size:4,noRelics:true}),await join({size:4,noRelics:true,starterRelics:true}),await join({size:4,noRelics:true})];
- for(const x of [one,...p])assert.equal(x.last('host'),undefined);
- const fourth=await join({size:4,noRelics:true});
- assert.deepEqual(p[0].last('host').settings,{size:4,noRelics:true,starterRelics:false});
- assert.deepEqual([p[1],p[2],fourth].map(x=>x.last('match').you),[1,2,3]);
- assert.equal(one.last('host'),undefined,'a 1v1 ticket never fills a 2v2 room');
- assert.deepEqual(matchSettings('draft',[{size:2,noRelics:false,starterRelics:true},{size:2,noRelics:false,starterRelics:true}]),{size:2,noRelics:false,starterRelics:true});
- assert.deepEqual(matchSettings('draft',[{size:2,noRelics:true,starterRelics:false},{size:2,noRelics:false,starterRelics:true}]),{size:2,noRelics:false,starterRelics:false});
+ const one=await join({size:4,noRelics:true,starterRelics:true}),two=await join({size:2,starterRelics:true});
+ assert.deepEqual(one.last('host').settings,{size:2,noRelics:false,starterRelics:false});
+ assert.equal(two.last('match').you,1,'a 2v2 ticket and a 1v1 ticket meet in one 1v1 room');
+ assert.deepEqual(matchSettings('draft',[{size:4,noRelics:true,starterRelics:true},{size:4,noRelics:true,starterRelics:true}]),{size:2,noRelics:false,starterRelics:false});
 });
 
 test('Ultimate Collector matches anyone on the same build; names are cleaned',async()=>{
