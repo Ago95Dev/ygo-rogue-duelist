@@ -1341,15 +1341,29 @@ def duel_ended(run, won, boss, duel_number, opponent, rng=None, final_blow=None)
             _code(rule, run, dict(ctx, when=when, won=won))
 
 
+def run_over(run):
+    """The run_won / run_lost moment: the run is complete or lost, and this loop has not had its moment yet.
+    update_profile runs after every won duel and every purchase, so without this run_won fired after each duel win and
+    run_lost after each purchase (GitHub PR #8 review, 2026-12-14; the once-per-loop guard follows gonferzika's PR #8).
+    An Endless run has one moment per loop: the first of complete / game over in that loop."""
+    return run.get('stage') in ('complete', 'gameover') and run.get('mod_run_over_loop') != run.get('loop', 0)
+
+
 def run_ended(run, profile, won):
-    """update_profile: run_won / run_lost counters, and the run's own counters, go into the profile ("mod:<name>")."""
-    import mod_modes
-    mod_modes.count_run(run, won)  # mode_<id>_runs / mode_<id>_wins of a mod mode
-    for rule in _matching('run_won' if won else 'run_lost', run):
-        if (rule.get('do') or {}).get('count'):
-            counts = run.setdefault('mod_counts', {})
-            counts[str(rule['do']['count'])] = counts.get(str(rule['do']['count']), 0) + 1
-        _code(rule, run, {'when': 'run_won' if won else 'run_lost', 'won': won, 'profile': profile})
+    """update_profile: run_won / run_lost counters, and the run's own counters, go into the profile ("mod:<name>").
+    The counters of duel rules (duel_won, boss_won...) are written on every call; mode runs and wins and the run_won /
+    run_lost rules only once per loop, when the run is over (run_over). won is the run's stage then, not the caller's
+    flag: accepting the last reward updates the profile without it."""
+    if run_over(run):
+        run['mod_run_over_loop'] = run.get('loop', 0)
+        won = run.get('stage') == 'complete'
+        import mod_modes
+        mod_modes.count_run(run, won)  # mode_<id>_runs / mode_<id>_wins of a mod mode
+        for rule in _matching('run_won' if won else 'run_lost', run):
+            if (rule.get('do') or {}).get('count'):
+                counts = run.setdefault('mod_counts', {})
+                counts[str(rule['do']['count'])] = counts.get(str(rule['do']['count']), 0) + 1
+            _code(rule, run, {'when': 'run_won' if won else 'run_lost', 'won': won, 'profile': profile})
     for name, n in (run.pop('mod_counts', None) or {}).items():
         profile['mod:' + name] = int(profile.get('mod:' + name, 0)) + int(n)
 

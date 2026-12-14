@@ -421,9 +421,10 @@ def count_run(run, won):
 def counters_only(run, won):
     """update_profile of a run that earns no achievements: a mod mode's own counters (and its mods' run_won / run_lost
     counters) still go into the profile, so the mode's own achievements can count them. Easy runs touch nothing."""
-    if not spec(run):
-        return
     import storage, mod_hooks
+    # Nothing to write: no mode, or a mode run that is not over and has no duel counters waiting (mod_hooks.run_over).
+    if not spec(run) or not (mod_hooks.run_over(run) or run.get('mod_counts')):
+        return
     p = storage.profile()
     mod_hooks.run_ended(run, p, won)
     storage.write(storage.ROOT / 'profile.json', p)
