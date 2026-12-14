@@ -9,6 +9,7 @@ export const CREDITS_HTML=`<div class="credits">
 <summary>Art</summary>
 <ul>
   <li><strong>Deds</strong>: made and edited card sleeves and relic art.</li>
+  <li><strong>Nori</strong>: relic art.</li>
 </ul>
 </details>
 <details class="set-group credits-group">
