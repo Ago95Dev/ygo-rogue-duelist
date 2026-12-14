@@ -10,8 +10,8 @@ way and nothing here is a new effect engine. The user's rules:
   - the relic shows the current effect's text, written as card text (TEMPLATES' patterns; official rulings).
 If the Deck changes in the shop so the effect no longer touches it, the next duel rolls a new one first (before_duel).
 
-Not offered yet (content.RETIRED_ARTIFACTS): the user reviews sample effects first (D:/Codex Exports/Pure Chaos/2026-12-14/samples.md,
-tools/pure_chaos_samples.py).
+The user approved the sample effects (D:/Codex Exports/Pure Chaos/2026-12-14/samples.md, tools/pure_chaos_samples.py) on
+2026-12-14. Every run keeps an effect even before it owns the relic, so a shop offer or relic choice already shows it.
 """
 import math
 import random
@@ -495,27 +495,31 @@ def roll(run, rng=random):
     return effect
 
 
+def _stale(run):
+    """No effect yet, or the kept one no longer touches any card of the run's Deck (a Deck edit in the shop)."""
+    kept = current(run)
+    return kept is None or not touches(kept, deck_ids(run))
+
+
 def ensure(run):
-    """An effect for a run that owns the relic but has none yet (campaign_expansion.save), rolled from the run's own seed so
-    the same save always gets the same one."""
-    if current(run) is None and owns(run):
-        roll(run, random.Random(f"{run.get('started_at')}:{run.get('loop', 0)}:{run.get('round', 0)}:{KEY}"))
+    """campaign_expansion.save: every run with a Deck keeps an effect, owned or not, so the relic shows it wherever it is
+    seen (owned, on a shop shelf, in a relic choice) and a player knows what it will do before buying it or the next Duel
+    (user, 2026-12-14). A Deck edit that leaves the effect with no card rolls a new one at once, so the shop already shows
+    it. Rolled from the run's own seed, so the same save always gets the same one."""
+    if deck_ids(run) and _stale(run):
+        roll(run, random.Random(f"{run.get('started_at')}:{run.get('loop', 0)}:{run.get('round', 0)}:{len(run.get('selected', []))}:{KEY}"))
 
 
 def before_duel(run, rng=random):
-    """campaign_expansion.prepare_duel: an effect for a run that has none yet (just gained the relic), or a new one when the
-    Deck changed so the kept effect no longer touches any card of it."""
-    if not owns(run):
-        return
-    kept = current(run)
-    if kept is None or not touches(kept, deck_ids(run)):
+    """campaign_expansion.prepare_duel: the same check as ensure, for a run that reaches a duel without a save first."""
+    if _stale(run):
         roll(run, rng)
 
 
 def after_duel(run, rng=random):
-    """campaign_expansion.finish_duel: the effect changes after every duel."""
-    if owns(run):
-        roll(run, rng)
+    """campaign_expansion.finish_duel: the effect changes after every duel (also before the relic is owned, so an offer in
+    the next shop shows the effect it would have)."""
+    roll(run, rng)
 
 
 def lua(run):

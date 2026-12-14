@@ -288,8 +288,9 @@ def install(g):
   if '_save_slot' not in run:run['_save_slot']=storage.active_slot()
   run['gold']=min(run['gold'],MAX_COINS)
   run['last_played_at']=time.time()
-  # Pure Chaos shows its effect as soon as it is owned (bought, chosen or given), not only from the next duel.
-  if 'pure_chaos' in run.get('artifacts',()):__import__('pure_chaos').ensure(run)
+  # Pure Chaos: every run keeps an effect, owned or not, so a shop offer shows it too, and a Deck edit that leaves it
+  # with no card rolls a new one at once (user, 2026-12-14: players see what to prepare for).
+  __import__('pure_chaos').ensure(run)
   storage.archive_run(run)
   if run.get('stage')=='gameover':storage.clear_run(run['_save_slot'])
   else:storage.write(storage.run_path(run['_save_slot']),run)

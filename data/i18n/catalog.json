@@ -34972,5 +34972,869 @@
   "en": "Blast Magician gathers a Spell Counter for every Spell, while Messenger of Peace and Spell Absorption keep it safe and Giant Trunade sends the Spells back to be played again.",
   "kind": "exact",
   "ctx": "opponent theme added 2026-12-14 (Blast Magician)"
+ },
+ {
+  "group": "relic",
+  "en": "Pure Chaos",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Randomly generates an effect that works with your current Deck. The effect of this relic changes after every Duel.",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Current effect",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "{0} you control gain {1} ATK.",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "{0} you control gain {1} DEF.",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "If {0} you control attacks a Defense Position monster, inflict piercing battle damage to your opponent.",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "{0} you control cannot be destroyed by battle.",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "{0} you control cannot be destroyed by card effects.",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "{0} you control cannot be targeted by your opponent's card effects.",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "You can Normal Summon 1 {0} in addition to your Normal Summon/Set. (You can only gain this effect once per turn.)",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "{0} you control can make a second attack during each Battle Phase.",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "While you control a face-up \"{0}\", monsters you control gain {1} ATK.",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "While you control a face-up {0}, monsters your opponent controls lose {1} ATK.",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "{0} you control gain {1} ATK for each monster in your GY.",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "At the start of the Duel: Add 1 {0} from your Deck to your hand.",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "At the start of the Duel: Add 1 \"{0}\" from your Deck to your hand.",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "At the start of the Duel: Add 1 Spell from your Deck to your hand.",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "At the start of the Duel: Add 1 Trap from your Deck to your hand.",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "At the start of the Duel: Set 1 random Spell/Trap from your Deck, except a Field Spell.",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "During your Standby Phase, if you control a face-up {0}: Draw 1 card.",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per turn, when {0} is Normal Summoned to your field: Draw 1 card.",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Each time {0} is Summoned to your field: That monster gains {1} ATK.",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Each time {0} is Summoned to your field: That monster inflicts piercing battle damage to your opponent.",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Each time {0} is Summoned to your field: That monster cannot be destroyed by battle.",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Each time {0} you control destroys an opponent's monster by battle: Inflict {1} damage to your opponent.",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per turn, if {0} you control destroys an opponent's monster by battle: Draw 1 card.",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per turn, if {0} you control is destroyed by battle: Draw 1 card.",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per Duel, at the start of your Main Phase 1, if {0} is in your GY: You can Special Summon 1 {1} from your GY.",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per Duel, during your Standby Phase: You can Special Summon 1 random Level 4 or lower {0} from your Deck.",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Each time you Tribute Summon a monster: Draw 1 card.",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Each time you Tribute Summon a monster: That monster gains {0} ATK.",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per turn, if a monster you control is flipped face-up: Draw 1 card.",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per Duel, at the start of your Main Phase 1, if \"{0}\" is in your GY: You can add 1 \"{1}\" from your GY to your hand.",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per Duel, during your End Phase: You can add 1 random Spell from your GY to your hand.",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "During your End Phase, if you control a face-up {0}: Gain {1} LP.",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "\"{0}\" monsters",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a \"{0}\" monster",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "an \"{0}\" monster",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "\"{0}\" monster",
+  "kind": "pattern",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Aqua monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "an Aqua monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Aqua monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Beast monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a Beast monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Beast monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Beast-Warrior monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a Beast-Warrior monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Beast-Warrior monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Dinosaur monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a Dinosaur monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Dinosaur monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Divine-Beast monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a Divine-Beast monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Divine-Beast monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Dragon monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a Dragon monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Dragon monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Fairy monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a Fairy monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Fairy monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Fiend monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a Fiend monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Fiend monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Fish monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a Fish monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Fish monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Insect monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "an Insect monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Insect monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Machine monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a Machine monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Machine monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Plant monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a Plant monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Plant monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Psychic monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a Psychic monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Psychic monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Pyro monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a Pyro monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Pyro monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Reptile monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a Reptile monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Reptile monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Rock monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a Rock monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Rock monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Sea Serpent monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a Sea Serpent monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Sea Serpent monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Spellcaster monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a Spellcaster monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Spellcaster monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Thunder monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a Thunder monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Thunder monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Warrior monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a Warrior monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Warrior monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Winged Beast monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a Winged Beast monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Winged Beast monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Zombie monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a Zombie monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Zombie monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "DARK monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a DARK monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "DARK monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "DIVINE monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a DIVINE monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "DIVINE monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "EARTH monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "an EARTH monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "EARTH monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "FIRE monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a FIRE monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "FIRE monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "LIGHT monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a LIGHT monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "LIGHT monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "WATER monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a WATER monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "WATER monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "WIND monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a WIND monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "WIND monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Normal Monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a Normal Monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Normal Monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Effect Monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "an Effect Monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Effect Monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Fusion Monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a Fusion Monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Fusion Monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Ritual Monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a Ritual Monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Ritual Monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Level 4 or lower monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a Level 4 or lower monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Level 4 or lower monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Level 5 or higher monsters",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "a Level 5 or higher monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "relic",
+  "en": "Level 5 or higher monster",
+  "kind": "exact",
+  "ctx": "relic effect (pure_chaos)"
  }
 ]

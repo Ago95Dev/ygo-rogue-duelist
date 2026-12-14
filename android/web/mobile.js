@@ -234,7 +234,7 @@ import {shuffleCPUMainDecks} from './cpu-deck-model.js';
 import {addSavedCPUDeck,savedRunDeck,setSavedDeckScope} from './cpu-deck-editor.js';
 
 import {relicImage,relicArtwork,activeTagCharacters} from './ui-art.js';
-import {relicCard,relicLedger,permanentCurseEntries,fusionHint,setFusionState} from './relic-inspect.js';
+import {relicCard,relicLedger,permanentCurseEntries,fusionHint,setFusionState,setPureChaosText,pureChaosMarkup} from './relic-inspect.js';
 import {usableRelicsCached} from './relic-usable.js';
 import {deckKindsMarkup,extraDeckMarkup,deckTraitsMarkup,useDeckTraits} from './deck-counts.js';
 // 50K survey, Dec 10: the Tag and Draft deck editors read the same "Deck Attribute and Type Counts" toggle.
@@ -4473,14 +4473,13 @@ function fusionMaterialMarkup(id){
 const relicInfoMarkup=id=>relicCard(content,id,{count:relicCopies(id),extra:fusionMaterialMarkup(id),status:esc(modLockText(state.profile,'relic',id))});
 // Fusion hints on piece relics (relic-inspect.js fusionHint): discovered fusions, and this run's (or Tag run's) relics.
 setFusionState(()=>({found:state.profile?.fused_relics||[],owned:(tagUI?.view?.run||state.run)?.artifacts||null}));
+setPureChaosText(()=>(tagUI?.view?.run||state.run)?.pure_chaos?.text||'');
 // Relic windows share relic-inspect.js (2026-11-11): one relic is a single card, the run's relics are an icon grid
 // beside the picked relic's card.
 const relicCopies=id=>(state.run?.artifacts||[]).filter(x=>x===id).length;
 // Relics that grow with the run's Ritual Summons show where they stand now (Discord, Nov 15: Ritual Scar's current ATK).
-// Pure Chaos (pure_chaos.py): the effect this run rolled, in full, under the relic's own text.
-function pureChaosStatus(id){const now=id==='pure_chaos'&&state.run?.pure_chaos?.text;return now?`<div class="relic-card-text pure-chaos-now"><p><small>Current effect</small><br>${esc(now)}</p></div>`:''}
 function ritualCountStatus(id){const n=ritualScarCount(state.run),atk=id==='cursed_ritual_scar'?100*n-300:id==='grand_ritual_altar'?200*n:null;return atk===null?'':`<small>Currently ${atk>0?'+':''}${atk} ATK</small>`}
-function ownedRelicCard(id,allowSell=true){const cursed=(state.run?.cursed_artifacts||[]).includes(id),coins=Math.floor((content.artifacts[id]?.[1]||0)/2);return relicCard(content,id,{count:relicCopies(id),negated:relicNegated(id),status:relicNegated(id)?'NEGATED THIS DUEL':'',extra:fusionMaterialMarkup(id)+(id==='cursed_ominous_clock'?clockStatus():'')+(id==='magic_mirror'&&state.run.mirror_copy?`<small>Current copy: ${esc(content.artifacts[state.run.mirror_copy]?.[0]||'')}</small>`:'')+ritualCountStatus(id)+pureChaosStatus(id),action:allowSell&&screen==='shop'&&!cursed?`<button class="sell-owned-relic" data-do="sell-relic" data-relic="${esc(id)}" aria-label="Sell ${esc(content.artifacts[id][0])} for ${coins} coins">Sell · ${coins} coins</button>`:''})}
+function ownedRelicCard(id,allowSell=true){const cursed=(state.run?.cursed_artifacts||[]).includes(id),coins=Math.floor((content.artifacts[id]?.[1]||0)/2);return relicCard(content,id,{count:relicCopies(id),negated:relicNegated(id),status:relicNegated(id)?'NEGATED THIS DUEL':'',extra:fusionMaterialMarkup(id)+(id==='cursed_ominous_clock'?clockStatus():'')+(id==='magic_mirror'&&state.run.mirror_copy?`<small>Current copy: ${esc(content.artifacts[state.run.mirror_copy]?.[0]||'')}</small>`:'')+ritualCountStatus(id),action:allowSell&&screen==='shop'&&!cursed?`<button class="sell-owned-relic" data-do="sell-relic" data-relic="${esc(id)}" aria-label="Sell ${esc(content.artifacts[id][0])} for ${coins} coins">Sell · ${coins} coins</button>`:''})}
 // curses: list the Level 6 permanent curses too; never in a duel, where the Curses window shows them.
 function relicLedgerMarkup(only=null,allowSell=true,curses=screen!=='duel',pick=null){if(only)return ownedRelicCard(only,allowSell);const r=state.run||{};return relicLedger(content,ownedRelics(),{curses:curses&&r.challenge_level>=6?permanentCurseEntries(content,r.persistent_curses,key=>curseDescription(content,key,r.challenge_level)):[],intro:`Permanent run relics · ${relicNegated()?'Relic Seal negates all duel effects until this duel ends.':relicSealPartial()?'Relic Seal negates half of your relics until this duel ends.':'Effects apply when their listed conditions are met.'}`,cards:id=>ownedRelicCard(id,allowSell),counts:relicCopies,negated:relicNegated(),level:state.run?r.challenge_level??0:null,pick})}
 
@@ -5161,7 +5160,7 @@ installMouseDetails(app,el=>{
   const item=run?.shop?.[Number(el.dataset.shopItem)];if(!item)return null;
 
   if(item.kind==='mod')return modShopInfo(item);
-  if(item.kind==='artifact'){const a=content.artifacts[item.id];return a?`<h3>${esc(a[0])}</h3><p>${esc(a[2])}</p>${fusionHint(content,item.id)}`:null;}
+  if(item.kind==='artifact'){const a=content.artifacts[item.id];return a?`<h3>${esc(a[0])}</h3><p>${esc(a[2])}</p>${pureChaosMarkup(item.id)}${fusionHint(content,item.id)}`:null;}
 
   if(item.kind==='pack')return packDetails(item.id);
 

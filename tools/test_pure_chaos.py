@@ -176,26 +176,42 @@ for i in range(20):
     check_effect(run[pc.KEY], pc.deck_ids(run), f'after duel {i}')
     changes += run[pc.KEY] != before
 assert changes >= 18, f'the effect changed after only {changes} of 20 duels'
-# A Deck change that leaves the kept effect nothing to work with: the next duel rolls a new one for the new Deck.
+# A Deck change in the shop that leaves the kept effect nothing to work with: the save rolls a new one for the new Deck at
+# once, so the shop already shows it (user, 2026-12-14); before_duel does the same for a run that reaches a duel unsaved.
 pool = run['pool']
 keep = [i for i in run['selected'] if pool[i] not in set(run[pc.KEY]['touches'])]
-if keep:
-    run['selected'] = keep
-    pc.before_duel(run, random.Random(3))
-    assert set(run[pc.KEY]['touches']) & set(pc.deck_ids(run)), 'before_duel must roll for the new Deck'
+assert keep
+edited = json.loads(json.dumps(run))
+edited['selected'] = keep
+g.save(edited)
+assert set(edited[pc.KEY]['touches']) & set(pc.deck_ids(edited)), 'a Deck edit must roll for the new Deck when it saves'
+saved = edited[pc.KEY]
+g.save(edited)
+assert edited[pc.KEY] == saved, 'saving again must not roll again'
+run['selected'] = keep
+pc.before_duel(run, random.Random(3))
+assert set(run[pc.KEY]['touches']) & set(pc.deck_ids(run)), 'before_duel must roll for the new Deck'
 # Its Lua goes into the duel script, inside its own relic block (so the window credits its ATK/DEF).
 import passives
 script = passives.script(dict(run, round=1, curses=[]), telemetry=False)
 assert 'ShadowRelicEffect("pure_chaos")' in script
 assert mrb.lua(run[pc.KEY]['blocks']) in script
-# Without the relic: nothing kept, nothing rolled.
+# Without the relic: an effect is kept all the same (a shop offer or relic choice shows it, user 2026-12-14) and changes
+# after every duel, but the duel script has no Pure Chaos in it.
 plain = g.new_run(1, random.Random(6))
 g.auto_deck(plain)
 g.save(plain)
-pc.after_duel(plain)
-assert pc.KEY not in plain
-# Not offered until the user approves the samples.
-assert pc.KEY in content.RETIRED_ARTIFACTS and pc.KEY in content.ARTIFACTS
+check_effect(plain[pc.KEY], pc.deck_ids(plain), 'run without the relic')
+first = plain[pc.KEY]
+pc.after_duel(plain, random.Random(1))
+assert plain[pc.KEY] != first
+assert 'ShadowRelicEffect("pure_chaos")' not in passives.script(dict(plain, round=1, curses=[]), telemetry=False)
+# An empty Deck keeps nothing.
+empty = dict(plain, selected=[])
+pc.after_duel(empty)
+assert pc.KEY not in empty
+# Offered since the user approved the samples (2026-12-14): in the shop, relic choices and the collection.
+assert pc.KEY not in content.RETIRED_ARTIFACTS and pc.KEY in content.ARTIFACTS
 arts = Counter(v.get('art') for v in content.ART_INFO.values())
 assert arts[pc.ART] == 1, f'{pc.ART} is used by another relic too'
 print(f'Pure Chaos: {rolled} effects over {len(all_decks)} Decks, {len(used)} kinds; ok')

@@ -118,9 +118,7 @@ CHARACTERS.append(dict(name='Dueling Engine',pack='ENGINE',sprite='dueling-engin
 
 # Retain definitions for existing saves; exclude these from new offers and the collection.
 # Fusion Weapon (fusion_insignia) removed from the game by the user, 2026-12-13 (and from Fusion Gate's recipe).
-# Pure Chaos (pure_chaos.py) waits here until the user has reviewed its sample effects (user, 2026-12-14: not in the drop
-# pool before then); debug code relic:pure_chaos still gives it.
-RETIRED_ARTIFACTS=frozenset({'feather','fusion_insignia','pure_chaos'})
+RETIRED_ARTIFACTS=frozenset({'feather','fusion_insignia'})
 ARTIFACTS={}
 ART_INFO={}
 def artifact(key,name,price,desc,art,effect='',amount=0,tag='economy',filter=''):
