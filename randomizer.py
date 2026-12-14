@@ -2821,11 +2821,49 @@ def _history_contradiction(parts,slot):
    if NEEDS_PAST.search(_piece_text(cat,p,slot)):return cat,i,'contradiction: this card has just arrived, but this needs it to have been on the field before'
  return None
 
+# Phases (second 500-card audit, Dec 14): a timing that only happens in one phase or step with a condition that needs
+# another ("During your Standby Phase, if it is your Main Phase ...", "When this card destroys a monster by battle, if
+# during the Battle Step", "After this card battles, if it is not the Battle Phase") never activates.
+PHASES={'draw','standby','main','battle:step','battle:damage','end'}
+STATE_PHASES={'opp_bp':{'battle:step','battle:damage'},'battle_phase':{'battle:step','battle:damage'},'during_battle_phase':{'battle:step','battle:damage'},
+ 'your_standby_phase_state':{'standby'},'opp_standby_phase':{'standby'},'main_phase':{'main'},'opp_main1':{'main'},'main1':{'main'},
+ 'main1_first':{'main'},'can_enter_bp':{'main'},'not_battle_phase':{'draw','standby','main','end'},'metalmorph_damage_step':{'battle:damage'},
+ 'ultimate_offering_window':{'main','battle:step','battle:damage'},'battle_step':{'battle:step'}}
+def _event_phases(t):
+ if re.search(r'(?i)Standby Phase',t):return {'standby'}
+ if re.search(r'(?i)End Phase',t):return {'end'}
+ if re.search(r'(?i)Draw Phase|normal draw',t):return {'draw'}
+ if re.search(r'(?i)damage calculation|Damage Step|by battle|battle damage|\bbattles?\b|\bbattled\b',t):return {'battle:damage'}
+ if re.search(r'(?i)declares? an attack|\battacks?\b|attacked\b|Battle Step',t):return {'battle:step','battle:damage'}
+ return set(PHASES)
+SUMMON_EVENT=re.compile(r'(?i)\bthis card is (?:(?:Normal|Special|Flip|Tribute|Fusion|Ritual),? (?:or )?)*Summoned\b')
+def _phase_contradiction(parts,slot):
+ conds=parts.get('conds',[]);ev=_event(parts)
+ et=_piece_text('conds',next(p for p in conds if p['k']==ev),slot) if ev else ''
+ now=_event_phases(et) if ev else set(PHASES)
+ # an always-on rule about Standby Phase costs that only applies in another phase (Archfiend Abyssal Designator)
+ if parts.get('acts') and parts['acts'][0]['k'] in AURAS and any(re.search(r'(?i)Standby Phase',_piece_text('acts',p,slot)) for p in parts['acts']):now&={'standby'}
+ for i,p in enumerate(conds):
+  if p['k'] in STATE_PHASES:
+   now&=STATE_PHASES[p['k']]
+   if not now:return 'conds',i,'contradiction: its timing and this condition are in different phases'
+ # "When this card is Flip Summoned, if this card was not Summoned this turn" (Ryu-Ran); "If this card is Special
+ # Summoned, if this card was Normal or Special Summoned this turn" says the same thing twice (Boo Koo)
+ if ev and SUMMON_EVENT.search(et):
+  for i,p in enumerate(conds):
+   if p['k']=='not_summoned_this_turn':return 'conds',i,'contradiction: this card was just Summoned'
+   if p['k']=='summoned_this_turn':return 'conds',i,'says twice that this card was Summoned'
+ # "FLIP: If this card was destroyed by battle and sent to the GY during the previous turn" (Morinphen)
+ if ev and _fresh_timing(parts,slot):
+  for i,p in enumerate(conds):
+   if p['k']=='battle_destroyed_last_turn':return 'conds',i,'contradiction: this card is on the field, the condition needs it in the GY'
+ return None
+
 FORCES_ATTACK={'last_turn'}
 BATTLE_EVENT=re.compile(r'attack|battle|damage')
 def problem(parts,slot):
  """The first part that breaks a rule, as (category, index, reason), or None when the card is valid."""
- bad=_contradiction(parts,slot) or _place_contradiction(parts) or _history_contradiction(parts,slot)
+ bad=_contradiction(parts,slot) or _place_contradiction(parts) or _history_contradiction(parts,slot) or _phase_contradiction(parts,slot)
  if bad:return bad
  # An effect that starts its own attack (Last Turn's Duel.ForceAttack) cannot use a battle timing: forcing an attack
  # while another attack is being declared or resolved hung the engine (Nov 19, Eatgaboon: opp_attack + last_turn).
@@ -4571,6 +4609,9 @@ def _ignition_locked(parts,slot):
  if parts.get('acts') and all(p['k'] in AURAS for p in parts['acts']):return False
  return any(TURN_LOCK.search(_fmt(CONDS[c['k']].get('text',''),c,{'slot':slot,'name':'X'})) for c in parts.get('conds',[]) if CONDS.get(c['k'],{}).get('kind')=='state')
 SELF_REF=re.compile(r"(?i)\bthis card\b(?!'s)(?! (?:from|in) your GY)")
+TRIBUTE_COST=re.compile(r'(?i)\bTribut(?:e|ing)\b')
+DISCARD_COST=re.compile(r'(?i)\bdiscard\b')
+EQUIP_GAINS=re.compile(r'(?i)(?:the equipped monster|it) gains \d+ (?:ATK|DEF)')
 LP_COST=re.compile(r'(?i)\bpay\b[^;,]*\bLP\b')
 SELF_OFF_FIELD_ACTS={'destroy_self','send_self_gy','destroy_self_end_phase','send_self_gy_end_phase','destroy_self_after_damage_calc','destroy_self_battle'}
 SELF_GONE_EVENT=re.compile(r'(?i)this (?:face-up )?card (?:leaves the field|is (?:destroyed|sent to the GY|banished|returned to the hand|Tributed))')
@@ -4589,8 +4630,18 @@ def _deal_ok(parts,slot,kind):
  # Summon this card from your hand", audit of 500 cards, Dec 13): the action finds nothing
  if any(c['k'] in SELF_GONE_COSTS for c in parts['costs']) and any(SELF_REF.search(_piece_text('acts',p,slot)) for p in acts):
   DEAL_WHY['a cost sends this card away from its own action']+=1;return False
- # two LP costs on one effect ("pay 800 LP and pay half your LP", audit of 500 cards, Dec 13): real cards pay LP once
- if sum(1 for c in parts['costs'] if LP_COST.search(_piece_text('costs',c,slot)))>1:DEAL_WHY['two LP costs']+=1;return False
+ # two LP costs on one effect ("pay 800 LP and pay half your LP", audit of 500 cards, Dec 13): real cards pay LP once;
+ # two Tribute or two discard costs read as nonsense too ("Tribute 1 monster you control to gain LP based on its ATK or
+ # DEF and Tribute 1 monster", second audit, Dec 14)
+ for fam,rx in (('LP',LP_COST),('Tribute',TRIBUTE_COST),('discard',DISCARD_COST)):
+  if sum(1 for c in parts['costs'] if rx.search(_piece_text('costs',c,slot)))>1:DEAL_WHY[f'two {fam} costs']+=1;return False
+ # a lock ("You cannot Normal Summon ... this turn (but you can Set)") is a cost of its own: beside another it read
+ # "Tribute 1 monster and You cannot ..." (Dec 14)
+ if len(parts['costs'])>1 and any(_piece_text('costs',c,slot).strip().startswith('You cannot') for c in parts['costs']):
+  DEAL_WHY['a lock beside another cost']+=1;return False
+ # an Equip Spell with two stat lines ("gains 800 ATK/DEF for each face-up monster you control. The equipped monster
+ # gains 800 ATK.", Dec 14)
+ if slot=='s_equip' and sum(1 for p in acts if EQUIP_GAINS.search(_piece_text('acts',p,slot)))>1:DEAL_WHY['two stat lines on an Equip Spell']+=1;return False
  # an action that moves this card off the field on a timing where it already left ("When this face-up card leaves the
  # field: Send this card to the GY during the End Phase", audit of 500 cards, Dec 13): it does nothing
  ev=_event(parts)

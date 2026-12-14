@@ -12,6 +12,9 @@ tools/test_randomizer_audit.mjs (it plays a fixed-seed batch); this checks the g
   - no effect pays LP twice, no cost sends this card away from its own action ("discard this card; Special Summon this
     card"), no card that cannot be Special Summoned keeps an "If this card is Special Summoned" timing
   - every Lua action that reads its target as it resolves also chooses one as it is activated (6 never did)
+  - second audit (Dec 14): no timing with a condition from another phase, no "Flip Summoned, if this card was not
+    Summoned this turn", no two Tribute or two discard costs, no lock beside another cost, no Equip Spell with two stat
+    lines
 
   python/python.exe -B tools/test_randomizer_audit_dec13.py"""
 import re
@@ -110,6 +113,26 @@ for i, m in enumerate(starts):
        and not re.search(r'SelectTarget|targeted\(|SetTargetCard', body):
         bad.append(m.group(1))
 check(not bad, f'every targeting Lua action chooses its target {bad[:6]}')
+
+# 11. second audit (Dec 14): conditions that can never hold together, costs that read as nonsense
+P = lambda conds, acts=None, costs=None: {'conds': conds, 'costs': costs or [], 'acts': acts or [{'k': 'draw', 'n': 1}], 'limits': [], 'others': []}
+never = [('During your Standby Phase, if it is your Main Phase or your opponent\'s Battle Phase', P([{'k': 'standby_mandatory'}, {'k': 'ultimate_offering_window'}]), 't_cont'),
+         ('ATK changing during the Damage Step and it is your Standby Phase', P([{'k': 'metalmorph_damage_step'}, {'k': 'your_standby_phase_state'}]), 't_normal'),
+         ('After this card battles, if it is not the Battle Phase', P([{'k': 'battled'}, {'k': 'not_battle_phase'}]), 'm_main'),
+         ('destroys a monster by battle, if during the Battle Step', P([{'k': 'battle_destroying'}, {'k': 'battle_step'}]), 'm_main'),
+         ('Flip Summoned, if this card was not Summoned this turn', P([{'k': 'flip_summoned'}, {'k': 'not_summoned_this_turn'}]), 'm_main'),
+         ('FLIP: if this card was destroyed by battle during the previous turn', P([{'k': 'flip'}, {'k': 'battle_destroyed_last_turn'}]), 'm_main'),
+         ('While it is the Battle Phase, no Standby Phase costs', P([{'k': 'battle_phase'}], [{'k': 'archetype_no_standby_cost', 'setcode': 69, 'filter': 'Archfiend'}]), 's_cont')]
+for what, parts, slot in never:
+    check(bool(R._phase_contradiction(parts, slot)), f'refused: "{what}"')
+for what, parts, slot in [('When an opponent\'s monster declares an attack, if it is the Battle Phase', P([{'k': 'opp_attack'}, {'k': 'battle_phase'}]), 't_normal'),
+                          ('During your Standby Phase, if it is your Standby Phase', P([{'k': 'standby'}, {'k': 'your_standby_phase_state'}]), 'm_main')]:
+    check(not R._phase_contradiction(parts, slot), f'kept: "{what}"')
+check(not R._deal_ok(P([{'k': 'covering_fire_window'}], [{'k': 'covering_fire'}], [{'k': 'tribute_recover_stat', 'mode': 'choose'}, {'k': 'tribute_other'}]), 't_normal', 'activated'), 'refused: two Tribute costs')
+check(not R._deal_ok(P([], [{'k': 'ss_fusion_same_level'}], [{'k': 'tribute_level_for_fusion'}, {'k': 'stray_lambs_lock'}]), 's_normal', 'activated'), 'refused: "Tribute 1 monster and You cannot Normal Summon ..."')
+check(not R._deal_ok({**P([], [{'k': 'united_we_stand'}, {'k': 'equip_atk', 'n': 800}]), 'limits': [{'k': 'equip_only', 'filter': 'an Insect monster', 'kind': 'monster', 'race': 'Insect'}]}, 's_equip', 'continuous'), 'refused: an Equip Spell with two stat lines')
+bad = [c['card']['name'] for c in cards for e in c['effects'] if e.get('acts') and R._phase_contradiction({k: e.get(k, []) for k in R.CATEGORIES}, c['slot'])]
+check(not bad, f'no effect of the batch has a timing and a condition that cannot meet {bad[:3]}')
 
 print(f'{len(fails)} FAILED' if fails else 'all passed')
 sys.exit(1 if fails else 0)
