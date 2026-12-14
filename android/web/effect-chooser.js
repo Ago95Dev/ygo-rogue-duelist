@@ -106,22 +106,27 @@ const show=(units,local,i)=>local?.[i]?.text||units[i]?.text||'';
 // Returns [{head, source, text, number}] in the order of `entries`.
 export function effectChoices(entries,ctx){
  const code=ctx.code,own=[],out=entries.map(()=>null);
- const script=String(ctx.script?.(code)||''),cardName=ctx.name(code),randomized=!!ctx.randomized?.(code);
+ // script(code) is null when the scripts are not loaded (a Tag partner's screen): then nothing is said to come from another card.
+ const rawScript=ctx.script?.(code),scriptKnown=rawScript!=null,script=String(rawScript||''),cardName=ctx.name(code),randomized=!!ctx.randomized?.(code);
  const ownCode=c=>c===code||ctx.alias?.(code)===c||ctx.alias?.(c)===code||ctx.name(c)===cardName;
+ const seen=new Map();
  entries.forEach((entry,i)=>{
-  const where=descriptionOwner(entry.description,ctx),said=String(ctx.describe(entry.description)||'').trim();
+  const where=descriptionOwner(entry.description,ctx),said=String(ctx.describe(entry.description)||'').trim(),key=String(entry.description??'');
   // A Union's unequip is the Union rule's "Special Summon" string (system string 2): it says Unequip.
-  const head=ctx.union?.(code)&&String(entry.description??'')==='2'?'Unequip':GENERIC.test(said)?'':said;
+  const head=ctx.union?.(code)&&key==='2'?'Unequip':GENERIC.test(said)?'':said;
+  // An effect one of your relics gave this card (passives.py marks each description a relic registers; user, 2026-12-14:
+  // Living Monolith's "change to face-down" showed as the monster's own effect, with the monster's text). The card's own
+  // effect with the same description comes first: a card registers its effects before any relic gives it one.
+  const givers=ctx.granted?.(entry.description)||[],nth=seen.get(key)||0;seen.set(key,nth+1);
+  if(givers.length){const first=ownsDescription(script,where,key,ownCode)?1:0;
+   if(nth>=first){const r=givers[Math.min(nth-first,givers.length-1)];out[i]={head,source:r.name,text:relicPart(r,head,ctx)};return}}
   // Another card's string, from a card this card's script never names: that card gave the effect.
-  if(where.owner&&!ownCode(where.owner)&&!randomized&&ctx.hasCard(where.owner)&&!script.includes(String(where.owner))){
+  if(scriptKnown&&where.owner&&!ownCode(where.owner)&&!randomized&&ctx.hasCard(where.owner)&&!script.includes(String(where.owner))){
    out[i]={head,source:ctx.name(where.owner),text:cardPart(where.owner,head,ctx)};return;
   }
-  // A system string the card's own script never sets, while a relic names this card: the relic gave it.
-  if(where.system&&!script.includes(`SetDescription(${String(entry.description)})`)){
-   const quoted=`"${cardName}"`,relics=(ctx.relics||[]).filter(r=>r.text?.includes(quoted));
-   if(relics.length){const best=relics.map(r=>({r,s:Math.max(0,...splitEffects(r.text,{spellTrap:true}).map(u=>matchScore(head,u.text)))})).sort((a,b)=>b.s-a.s)[0];
-    out[i]={head,source:best.r.name,text:relicPart(best.r,head,ctx)};return}
-  }
+  // A system string the card's own script never sets, while it is unknown which relics gave effects (no grant list): no
+  // source and no text, rather than a guess. A relic that only mentions the card by name ("Kazejin") is not proof.
+  if(where.system&&!ctx.granted&&!(scriptKnown&&script.includes(`SetDescription(${key})`))){out[i]={head,source:'',text:''};return}
   // A randomized card's effect k uses its string k (randomizer.lua R.BuildReal; the first uses string 0) and shows that
   // effect's own text; its plain activation (a lasting card's, an Equip Spell's) shows its lasting effects (flag Dec 9,
   // 47859d3323: the effects were matched by position among those usable at the time, so the texts did not match).
@@ -145,6 +150,21 @@ export function effectChoices(entries,ctx){
  // Unnamed effects are numbered by where their text sits on the card (or by their place in the list).
  return out.map((x,i)=>({head:x.head||'',source:x.source||'',text:x.text||'',number:x.part||i+1}));
 }
+// Whether the card's own script registers an effect with this description (a system string it sets, or its own string).
+function ownsDescription(script,where,key,ownCode){
+ if(where.system)return [...script.matchAll(/SetDescription\(\s*(\d+)\s*\)/g)].some(m=>m[1]===key);
+ return !!where.owner&&ownCode(where.owner);
+}
+// passives.py marks every description a relic gives a card: "SetDescription(1153) --[[grant:living_monolith]]".
+// Returns {description (as the core sends it): [relic keys in script order]}; aux.Stringid(code,n) is code<<20|n.
+export function relicGrants(passives){
+ const out={};
+ for(const m of String(passives||'').matchAll(/SetDescription\((?:(\d+)|aux\.Stringid\((\d+),(\d+)\))\) --\[\[grant:([\w-]+)\]\]/g)){
+  const d=String(m[1]?BigInt(m[1]):BigInt(m[2])<<20n|BigInt(m[3])&0xfffffn);
+  if(!(out[d]||=[]).includes(m[4]))out[d].push(m[4]);
+ }
+ return out;
+}
 // The part of a card's text that best explains `head` (the whole text when none shares a word).
 function cardPart(owner,head,ctx){
  const spellTrap=ctx.spellTrap?.(owner),units=splitEffects(ctx.text(owner),{spellTrap}),local=localParts(units,ctx.localText?.(owner),spellTrap);
@@ -153,8 +173,12 @@ function cardPart(owner,head,ctx){
 }
 function relicPart(relic,head,ctx){
  const units=splitEffects(relic.text,{spellTrap:true}),local=localParts(units,ctx.localRelic?.(relic.text),true);
- const best=units.map((u,i)=>({i,s:matchScore(head,u.text)})).sort((a,b)=>b.s-a.s||a.i-b.i)[0];
- return best&&best.s>0?show(units,local,best.i):(ctx.localRelic?.(relic.text)||relic.text);
+ // An effect a relic gives to activate is one of its "You can" parts: those first (Living Monolith's effect is named
+ // "Set", which its lasting "...Summoned or Set." sentence also says).
+ const all=units.map((u,i)=>({u,i})),can=all.filter(({u})=>/\byou can\b/i.test(u.text)),pool=can.length?can:all;
+ const best=pool.map(({u,i})=>({i,s:matchScore(head,u.text)})).sort((a,b)=>b.s-a.s||a.i-b.i)[0];
+ if(best&&best.s>0)return show(units,local,best.i);
+ return can.length===1?show(units,local,can[0].i):(ctx.localRelic?.(relic.text)||relic.text);
 }
 
 // Summoning procedures (Discord, 2026-11-29: a card had two summon conditions, one from Dragon Lord's Decree). The core
@@ -164,16 +188,19 @@ function relicPart(relic,head,ctx){
 // card best (its quoted name, its Type, Attribute, Fusion/Ritual frame, "Level N or higher").
 // facts(code): {race, attribute, level, type}. Returns [{own, source, text}] in the order of `options`.
 export function procedureChoices(options,ctx){
- const code=ctx.code,cardName=ctx.name(code),script=String(ctx.script?.(code)||''),facts=ctx.facts?.(code)||{};
+ const code=ctx.code,cardName=ctx.name(code),rawScript=ctx.script?.(code),scriptKnown=rawScript!=null,script=String(rawScript||''),facts=ctx.facts?.(code)||{};
  const spellTrap=false,units=splitEffects(ctx.text(code),{spellTrap}),local=localParts(units,ctx.localText?.(code),spellTrap);
  const rule=units.map((u,i)=>({u,i})).filter(({u})=>/summon/i.test(u.text)&&(RULE.test(u.text)||/special summon (this card|it)\b|can be special summoned|must (first )?be special summoned/i.test(u.text)));
  const ownText=rule.map(({i})=>show(units,local,i)).join(' ');
  const usedRelics=new Set();let ownTaken=false;
  return options.map(desc=>{
-  const where=descriptionOwner(desc,ctx),fits=()=>(ctx.relics||[]).filter(r=>!usedRelics.has(r.name)).map(r=>({r,s:relicFit(r.text,cardName,facts)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s);
+  // A system-string procedure (Dragon Lord's Decree's 1104) is one of the relics that register it (passives.py grant
+  // marks), when those are known: a relic whose text only fits the card did not give it (user, 2026-12-14).
+  const where=descriptionOwner(desc,ctx),givers=where.system&&ctx.granted?new Set(ctx.granted(desc).map(r=>r.name)):null;
+  const fits=()=>(ctx.relics||[]).filter(r=>!usedRelics.has(r.name)&&(!givers||givers.has(r.name))).map(r=>({r,s:relicFit(r.text,cardName,facts)})).filter(x=>x.s>0||givers&&givers.size===1).sort((a,b)=>b.s-a.s);
   // No description and no summoning rule in the card's text (Black Chaos Rite on Dark Magician of Chaos): a relic's.
   if(!ownTaken&&(where.none&&(ownText||!fits().length)||where.owner&&(where.owner===code||ctx.name(where.owner)===cardName||ctx.randomized?.(code)))){ownTaken=true;return {own:true,source:'',text:ownText}}
-  if(where.owner&&ctx.hasCard(where.owner)&&ctx.name(where.owner)!==cardName&&!script.includes(String(where.owner)))return {own:false,source:ctx.name(where.owner),text:cardPart(where.owner,'Special Summon',ctx)};
+  if(scriptKnown&&where.owner&&ctx.hasCard(where.owner)&&ctx.name(where.owner)!==cardName&&!script.includes(String(where.owner)))return {own:false,source:ctx.name(where.owner),text:cardPart(where.owner,'Special Summon',ctx)};
   const relic=fits()[0];
   if(relic){usedRelics.add(relic.r.name);return {own:false,source:relic.r.name,text:relicPart(relic.r,'Special Summon',ctx)}}
   if(!ownTaken){ownTaken=true;return {own:true,source:'',text:ownText}}
@@ -226,12 +253,12 @@ export function bulletParts(text,joinTail=false){
 export function optionChoices(options,ctx){
  const owners=options.map(desc=>descriptionOwner(desc,ctx));
  const code=ctx.code&&ctx.hasCard(ctx.code)?ctx.code:owners.find(w=>w.owner&&ctx.hasCard(w.owner))?.owner||0;
- const script=String(ctx.script?.(code)||''),cardName=code?ctx.name(code):'',randomized=!!(code&&ctx.randomized?.(code));
+ const rawScript=ctx.script?.(code),scriptKnown=rawScript!=null,script=String(rawScript||''),cardName=code?ctx.name(code):'',randomized=!!(code&&ctx.randomized?.(code));
  const ownCode=c=>c===code||ctx.alias?.(code)===c||ctx.alias?.(c)===code||!!cardName&&ctx.name(c)===cardName;
  const items=options.map(()=>null),own=[];
  options.forEach((desc,i)=>{
   const said=String(ctx.describe(desc)||'').trim().replace(/^●\s*/,''),head=GENERIC_OPTION.test(said)?'':said,where=owners[i];
-  if(where.owner&&code&&!ownCode(where.owner)&&!randomized&&ctx.hasCard(where.owner)&&!script.includes(String(where.owner))){
+  if(scriptKnown&&where.owner&&code&&!ownCode(where.owner)&&!randomized&&ctx.hasCard(where.owner)&&!script.includes(String(where.owner))){
    // Without a string of its own the option is named after that card (Lightforce Sword's turn count has none).
    items[i]={head:head||ctx.name(where.owner),source:head?ctx.name(where.owner):'',text:cardPart(where.owner,head,ctx)};return}
   own.push({i,head});

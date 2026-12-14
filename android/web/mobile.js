@@ -2247,11 +2247,15 @@ function greyedActivate(pop,reason,el,label='Activate'){const b=document.createE
 function isActivationChoice(a){const r=a?.response||{};return r.type===R.SELECT_CHAIN?Number.isInteger(r.index)&&r.index>=0:r.type===R.SELECT_IDLECMD?r.action===I.SELECT_ACTIVATE:r.type===R.SELECT_BATTLECMD&&r.action===B.SELECT_CHAIN}
 function activationDescription(a,m=engine?.pending){const r=a?.response||{};if(!m)return null;if(r.type===R.SELECT_CHAIN)return m.selects?.[r.index]?.description;if(r.type===R.SELECT_IDLECMD)return m.activates?.[r.index]?.description;if(r.type===R.SELECT_BATTLECMD)return m.chains?.[r.index]?.description;return null}
 function chooserContext(code){
- const relics=(engine?.aiModifiers?.activeRelics?.[0]||[]).map(k=>content.artifacts?.[k]).filter(x=>x?.[0]&&x[2]).map(x=>({name:x[0],text:x[2]}));
+ const mine=engine?.aiModifiers?.activeRelics?.[0],relic=k=>{const x=content.artifacts?.[k];return x?.[0]&&x[2]?{key:k,name:x[0],text:x[2]}:null};
+ const relics=(mine||[]).map(relic).filter(Boolean);
+ // Which of your relics gave an effect with this description (passives.py grant marks, duel.js relicGrants); unknown
+ // (no grant list, as in an older replay) leaves granted out, and the chooser then names no relic at all.
+ const grants=engine?.relicGrants,granted=grants?d=>(grants[String(d??'')]||[]).filter(k=>!mine||mine.includes(k)).map(relic).filter(Boolean):undefined;
  const known=c=>card(c)||engine?.cards?.get?.(c);
  // Other languages: the card's localized text (i18n card data) and the relic's translated text, used part by part
  // when they split into as many parts as the English text.
- return {code,relics,name:c=>known(c)?.name||'',text:c=>known(c)?.desc||'',spellTrap:c=>!(Number(known(c)?.data?.type)&1),describe:d=>engine?.description?.(d)||'',isSystem:k=>k in systemStrings,hasCard:c=>!!known(c),script:c=>engine?.scripts?.[`c${c}.lua`]||'',randomized:c=>!!known(c)?.randomized,effectTexts:c=>known(c)?.randomized?.effect_texts||null,alias:c=>Number(engine?.data?.[c]?.alias)||0,
+ return {code,relics,granted,name:c=>known(c)?.name||'',text:c=>known(c)?.desc||'',spellTrap:c=>!(Number(known(c)?.data?.type)&1),describe:d=>engine?.description?.(d)||'',isSystem:k=>k in systemStrings,hasCard:c=>!!known(c),script:c=>engine?.scripts?engine.scripts[`c${c}.lua`]||'':null,randomized:c=>!!known(c)?.randomized,effectTexts:c=>known(c)?.randomized?.effect_texts||null,alias:c=>Number(engine?.data?.[c]?.alias)||0,
   union:c=>!!(Number(known(c)?.data?.type)&0x400),localText:c=>{const k=known(c);return k&&!k.randomized?localCardText(k)?.desc||null:null},localRelic:text=>{const v=tr(text);return v&&v!==text?v:null},
   facts:c=>{const k=known(c);return {race:k?.race||'',attribute:k?.attribute||'',level:Number(k?.level)||0,type:k?.type||''}}};
 }

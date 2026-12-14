@@ -2,6 +2,7 @@ import {rankedDecision} from './cpu-ranking.js';
 import {tributeSelection} from './cpu-card-plans.js';
 import {trackEffectTargets} from './selection-feedback.js';
 import {forcedSourceCode,battleLockState} from './prompt-sources.js';
+import {relicGrants} from './effect-chooser.js';
 import {dnaSurgeryRace} from './dna-surgery-policy.js';
 import {warlordsKeep} from './warlords-policy.js';
 import {effectMessageCue,effectChoiceCue} from './effect-feedback.js';
@@ -17,6 +18,8 @@ export {M,R,I,B,L,P};
 // Player relics that negate the CPU's first negatable activation once per Duel (negateShieldUp).
 const NEGATE_SHIELDS=new Set(['solemn_relic','royal_guard']);
 const RELIC_PROMPTS=new Set([M.SELECT_CARD,M.SELECT_YESNO,M.SELECT_OPTION,M.SELECT_POSITION,M.SELECT_PLACE,M.SELECT_DISFIELD,M.SELECT_TRIBUTE,M.SELECT_SUM,M.SELECT_UNSELECT_CARD,M.SELECT_COUNTER,M.SORT_CARD,M.ANNOUNCE_RACE,M.ANNOUNCE_ATTRIB,M.ANNOUNCE_CARD,M.ANNOUNCE_NUMBER]);
+// The core's own prompts that finish a relic's action: where and how what it summons or moves goes.
+const FOLLOW_UPS=new Set([M.SELECT_PLACE,M.SELECT_DISFIELD,M.SELECT_POSITION]);
 export class MobileDuel extends DuelEngine {
  // Room tool and cheat mode changes (room-admin.js, cheat-mode.js), applied between two answers at the same log step on both devices. Only direct
  // state edits are safe while a prompt waits: Duel.SetLP from a Lua chunk, and a new card in the hand. Neither starts
@@ -93,7 +96,7 @@ export class MobileDuel extends DuelEngine {
   if(m.type===M.SHUFFLE_SET_CARD)for(const c of m.cards||[]){memory.delete(key(c.from));memory.delete(key(c.to));}
   }
  }
- start(...args){this.selfReturns=null;this.zeroBlows=null;this.metalmorphShields=null;this.effectShieldUsed=new Map();this.solvingMoves=null;this.ritualScarSummons=0;this.finalCountdowns=[];this.normalSummonTurn=null;this.ordealKnown=[[],[]];this.handSeen=null;this.handNameGuesses=0;this.misprintedHandStats=[new Map(),new Map()];this.misprintedHands=[new Set(),new Set()];this.cancelledAttacks=new Map();this.tributeSets=new Set();this.releasedForSet=[0,0];this.piercingTurn={};this.piercingCards=new Map();this.feedbackStats=new Map();this.orDealGuesses=0;this.hiddenAttackGuesses=[0,0];this.reasoningSeed=Number(args[5])>>>0;this.questionGuesses=0;this.summoningPlayer=null;this.expertTarget=null;this.attackLocks=new Map();this.cardTargets=new Map();this.limiterDoom=new Set();this.cardTurnCounts=new Map();this.activationCounts=new Map();this.disabledField=0;this.trapMonsterZones=[new Map(),new Map()];this.declaredRaces=new Map();this.rebornMonsters=new Map();this.summonedMonsters=new Map();this.specialMonsters=new Map();this.resolvingChain=0;this.fieldKnowledge=new FieldKnowledge();this.exodiaPlan=[false,false];this.fieldToGraveTurn=[0,0];this.aiModifiers=JSON.parse(String(args[8]||'').match(/^-- SHADOW_RUN_AI (.+)$/m)?.[1]||'{}');this.fusionSupport={};this.fusionMaterialCandidates=[];this.fusionMaterialCandidateKeys=new Set();this.pendingSummons=[];this.events=[];this.visuals=[];this.selectionHint=null;this.peak={peak_attack:0,peak_defense:0,peak_field:0,turns:0};this.sleeveMetrics=null;this.effect=null;this.materialSubject=null;this.attacker=null;this.chainDepth=0;this.battleOpen=false;this.chainedSinceAttack=false;this.activeChain=[];this.effectTargets=[];this.battleProtected=[false,false];this.attackCard=null;this.attackTarget=null;this.inDamageStep=false;this.lastSummoned=[];this.revealedHands=[{},{}];this.resolutionSource=0;
+ start(...args){this.selfReturns=null;this.zeroBlows=null;this.metalmorphShields=null;this.effectShieldUsed=new Map();this.solvingMoves=null;this.ritualScarSummons=0;this.finalCountdowns=[];this.normalSummonTurn=null;this.ordealKnown=[[],[]];this.handSeen=null;this.handNameGuesses=0;this.misprintedHandStats=[new Map(),new Map()];this.misprintedHands=[new Set(),new Set()];this.cancelledAttacks=new Map();this.tributeSets=new Set();this.releasedForSet=[0,0];this.piercingTurn={};this.piercingCards=new Map();this.feedbackStats=new Map();this.orDealGuesses=0;this.hiddenAttackGuesses=[0,0];this.reasoningSeed=Number(args[5])>>>0;this.questionGuesses=0;this.summoningPlayer=null;this.expertTarget=null;this.attackLocks=new Map();this.cardTargets=new Map();this.limiterDoom=new Set();this.cardTurnCounts=new Map();this.activationCounts=new Map();this.disabledField=0;this.trapMonsterZones=[new Map(),new Map()];this.declaredRaces=new Map();this.rebornMonsters=new Map();this.summonedMonsters=new Map();this.specialMonsters=new Map();this.resolvingChain=0;this.fieldKnowledge=new FieldKnowledge();this.exodiaPlan=[false,false];this.fieldToGraveTurn=[0,0];this.aiModifiers=JSON.parse(String(args[8]||'').match(/^-- SHADOW_RUN_AI (.+)$/m)?.[1]||'{}');this.relicGrants=relicGrants(args[8]);this.fusionSupport={};this.fusionMaterialCandidates=[];this.fusionMaterialCandidateKeys=new Set();this.pendingSummons=[];this.events=[];this.visuals=[];this.selectionHint=null;this.peak={peak_attack:0,peak_defense:0,peak_field:0,turns:0};this.sleeveMetrics=null;this.effect=null;this.materialSubject=null;this.attacker=null;this.chainDepth=0;this.battleOpen=false;this.chainedSinceAttack=false;this.activeChain=[];this.effectTargets=[];this.battleProtected=[false,false];this.attackCard=null;this.attackTarget=null;this.inDamageStep=false;this.lastSummoned=[];this.revealedHands=[{},{}];this.resolutionSource=0;
   // Secret (time-wizard-growth.js): only for human seats (humanSeats) holding a Time Wizard; recorded with the duel.
   if(this.humanSeats?.length)args[8]=withGrowth(args[8],args,this.humanSeats,this.data);
   return super.start(...args)}
@@ -214,13 +217,19 @@ export class MobileDuel extends DuelEngine {
  // pick). It labels the prompts that follow with only hints in between; anything else ends it.
  trackPromptRelic(m){
   if(m.type===M.HINT){if(m.hint_type!==2)return;const v=Number(m.hint),k=v>=1800000000&&v<1870000000?(v-1800000000)%10000000:-1,band=Math.floor((v-1800000000)/10000000);
-   const relic=[0,5,6].includes(band)?this.aiModifiers?.relicFeedback?.[k]:null;if(relic)this.promptRelic={relic,player:m.player,plain:band===0};return}
+   const relic=[0,5,6].includes(band)?this.aiModifiers?.relicFeedback?.[k]:null;if(relic){this.promptRelic={relic,player:m.player,plain:band===0,asked:null};return}
+   // A card named as the source of what follows (prompt-sources.js) is not the relic (user, 2026-12-14).
+   if(forcedSourceCode(m.hint))this.promptRelic=null;return}
   const ask=this.promptRelic;if(!ask)return;
-  // A plain "the relic acted" hint (band 0) only names a summon's position or zone pick: a relic's own card choice always
-  // carries its ask or name hint (passives.feedback). A card choice after a plain hint is someone else's, such as the
-  // End Phase hand-size discard that read "Relic effect Healing Echo" (Discord, Kamon, 2026-11-29).
-  if(ask.plain&&[M.SELECT_CARD,M.SELECT_UNSELECT_CARD,M.SELECT_TRIBUTE,M.SELECT_SUM].includes(m.type)){this.promptRelic=null;return}
-  if(RELIC_PROMPTS.has(m.type)&&m.player===ask.player){m.relic=ask.relic;return}
+  // Wrong sources in prompts (user, 2026-12-14: "effects credited to the wrong source"). Every prompt in a relic's Lua has
+  // its own ask or name hint right before it (test_relic_ask.mjs audits all of them), so the label covers only the prompt
+  // after that hint and the core's own follow-ups to it: the zone and position picks of what it summons or moves, and
+  // the next round of a pick-and-unpick choice. A card's prompt after the relic's (a "No" to the relic, then the card's
+  // own Yes/No or option with only selection hints between) read "Relic effect <relic>".
+  // A plain "the relic acted" hint (band 0) names only those follow-ups: its card choices, Yes/No and options are someone
+  // else's, such as the End Phase hand-size discard that read "Relic effect Healing Echo" (Discord, Kamon, 2026-11-29).
+  const followUp=FOLLOW_UPS.has(m.type)||m.type===M.SELECT_UNSELECT_CARD&&ask.asked===m.type;
+  if(m.player===ask.player&&RELIC_PROMPTS.has(m.type)&&(ask.asked===null&&!ask.plain||followUp)){m.relic=ask.relic;ask.asked??=m.type;return}
   this.promptRelic=null;
  }
  onMessage(m){
@@ -422,6 +431,10 @@ export class MobileDuel extends DuelEngine {
   // An effect that resolves outside any chain (Maharaghi's Draw Phase look) must not borrow an older card's name: the
   // reveal window was titled "Swords of Revealing Light" turns later (Discord, Eriko, 2026-11-18).
   if([M.NEW_PHASE,M.NEW_TURN].includes(m.type)&&!this.activeChain?.length)this.effect=null;
+  // The same back in an open game state: an activation that was cancelled before it chained, or a Yes to a lasting
+  // effect that starts no chain, left its card as the "effect" until the phase ended, and the next option question
+  // outside a chain showed that card's text (user, 2026-12-14: effects credited to the wrong source).
+  if([M.SELECT_IDLECMD,M.SELECT_BATTLECMD].includes(m.type)&&!this.activeChain?.length)this.effect=null;
   if(m.type===M.HINT&&m.hint_type===3)this.selectionHint=Number(m.hint);
   // Card sleeve feats (sleeve-metrics.js), read before this damage lowers the LP.
   observeSleeveMessage(this,m);
