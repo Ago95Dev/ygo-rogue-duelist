@@ -2275,7 +2275,8 @@ function chooserContext(code){
   union:c=>!!(Number(known(c)?.data?.type)&0x400),localText:c=>{const k=known(c);return k&&!k.randomized?localCardText(k)?.desc||null:null},localRelic:text=>{const v=tr(text);return v&&v!==text?v:null},
   facts:c=>{const k=known(c);return {race:k?.race||'',attribute:k?.attribute||'',level:Number(k?.level)||0,type:k?.type||''}}};
 }
-function effectChooserEntries(acts,code){return effectChoices(acts.map(a=>({description:activationDescription(a)})),chooserContext(code))}
+// clientMode 2: a control change ending in the End Phase (Change of Heart), not an effect of the card (effect-chooser.js).
+function effectChooserEntries(acts,code){const m=engine?.pending;return effectChoices(acts.map(a=>({description:activationDescription(a,m),clientMode:a?.response?.type===R.SELECT_CHAIN?m?.selects?.[a.response.index]?.client_mode:0})),chooserContext(code))}
 // A Special Summon with 2+ procedures (its own condition, Dragon Lord's Decree ...): the core asks which with a
 // SELECT_OPTION of their descriptions. stageChoice remembers the card; that window then explains each condition.
 let summonProcedure=null;

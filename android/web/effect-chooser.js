@@ -100,17 +100,27 @@ function localParts(units,local,spellTrap){
 }
 const show=(units,local,i)=>local?.[i]?.text||units[i]?.text||'';
 
-// entries: [{description}] for the activations of one card. ctx: {code, name(code), text(code), spellTrap(code),
+// A control change "until the End Phase" ending (Change of Heart) is listed in the End Phase chain window under the taken
+// card, beside its own End Phase triggers, so the turn player picks which happens first (ocgcore processor.cpp; client_mode
+// 2 = EFFECT_CLIENT_MODE_RESET, description 0). Nori, Discord 2026-12-14: under a taken Spirit monster it showed as
+// "Effect 1" with the card's text, next to "Send to Hand" with the same text, like the same effect twice.
+export const CONTROL_RETURN_HEAD='Control returns';
+export const CONTROL_RETURN_TEXT="The effect that took control of this card ends, and it goes back to its owner. Pick this or the card's End Phase effect to choose which happens first.";
+const controlReturn=entry=>Number(entry?.clientMode)===2;
+
+// entries: [{description, clientMode}] for the activations of one card. ctx: {code, name(code), text(code), spellTrap(code),
 // describe(desc), isSystem(key), hasCard(code), script(code), randomized(code), effectTexts(code), alias(code), union(code),
 // localText(code) (null in English), localRelic(text), relics:[{key,name,text}]}
 // Returns [{head, source, text, number}] in the order of `entries`.
 export function effectChoices(entries,ctx){
  const code=ctx.code,own=[],out=entries.map(()=>null);
+ entries.forEach((entry,i)=>{if(controlReturn(entry))out[i]={head:CONTROL_RETURN_HEAD,source:'',text:CONTROL_RETURN_TEXT}});
  // script(code) is null when the scripts are not loaded (a Tag partner's screen): then nothing is said to come from another card.
  const rawScript=ctx.script?.(code),scriptKnown=rawScript!=null,script=String(rawScript||''),cardName=ctx.name(code),randomized=!!ctx.randomized?.(code);
  const ownCode=c=>c===code||ctx.alias?.(code)===c||ctx.alias?.(c)===code||ctx.name(c)===cardName;
  const seen=new Map();
  entries.forEach((entry,i)=>{
+  if(out[i])return;
   const where=descriptionOwner(entry.description,ctx),said=String(ctx.describe(entry.description)||'').trim(),key=String(entry.description??'');
   // A Union's unequip is the Union rule's "Special Summon" string (system string 2): it says Unequip.
   const head=ctx.union?.(code)&&key==='2'?'Unequip':GENERIC.test(said)?'':said;

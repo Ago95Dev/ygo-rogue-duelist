@@ -35836,5 +35836,17 @@
   "en": "Level 5 or higher monster",
   "kind": "exact",
   "ctx": "relic effect (pure_chaos)"
+ },
+ {
+  "group": "ui",
+  "en": "Control returns",
+  "kind": "exact",
+  "ctx": "Dec 15 (control return): End Phase chooser entry for a control change ending (Change of Heart)"
+ },
+ {
+  "group": "ui",
+  "en": "The effect that took control of this card ends, and it goes back to its owner. Pick this or the card's End Phase effect to choose which happens first.",
+  "kind": "exact",
+  "ctx": "Dec 15 (control return): End Phase chooser entry for a control change ending (Change of Heart)"
  }
 ]
