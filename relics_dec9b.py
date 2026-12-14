@@ -135,11 +135,13 @@ def crump_card():
 
 def tainted_goddess():
  """An Ignition Effect on each face-up monster you control (Maelstrom's way), so it is offered with your other actions.
- The first monster chosen becomes the first Fusion Material named on the revealed monster, the second the second."""
+ The first monster chosen becomes the first Fusion Material named on the revealed monster, the second the second.
+ Only Fusion Monsters that name exactly 2 materials can be revealed (flag 2e2289b1, Dec 14: XYZ-Dragon Cannon names 3, so
+ 2 targets could never make it)."""
  from approved_relic_effects import each_card
  start,finish=each_card('c','Duel.GetMatchingGroup(Card.IsMonster,0,LOCATION_HAND|LOCATION_DECK|LOCATION_EXTRA|LOCATION_GRAVE|LOCATION_REMOVED|LOCATION_MZONE,LOCATION_HAND|LOCATION_DECK|LOCATION_EXTRA|LOCATION_GRAVE|LOCATION_REMOVED|LOCATION_MZONE,nil)')
  return f'''do local used=-1
-local function fus(c) return c:IsType(TYPE_FUSION) and type(c.material)=='table' and #c.material>=2 end
+local function fus(c) return c:IsType(TYPE_FUSION) and type(c.material)=='table' and #c.material==2 end
 {start}
  local s=Effect.CreateEffect(c) s:SetDescription(1150) s:SetType(EFFECT_TYPE_IGNITION) s:SetProperty(EFFECT_FLAG_UNCOPYABLE|EFFECT_FLAG_CARD_TARGET) s:SetRange(LOCATION_MZONE)
  s:SetCondition(function(e,tp) local h=e:GetHandler() return tp==0 and used~=Duel.GetTurnCount() and h:IsControler(0) and h:IsFaceup() end)

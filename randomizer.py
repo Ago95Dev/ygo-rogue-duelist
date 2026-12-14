@@ -354,7 +354,7 @@ UNIQUE_ACTS={
   tclause='target 1 other monster your opponent controls',text='take control of it until the end of the Battle Phase, then the attacking monster battles it'),
  # 6. Monsters with unusual mechanics
  'mass_revive':dict(fits=UA,ss=True,text='Special Summon up to {n} Level {l} or lower Normal Monsters from your GY',n=R(2,4),l=R(2,4),label='Special Summon'),
- 'ss_self':dict(fits={'m_main'},ss=True,hand=True,ctx='coin_heads',text='Special Summon this card from your hand or Deck',label='Special Summon'),
+ 'ss_self':dict(fits={'m_main'},ss=True,hand=True,ctx='coin_heads',text='Special Summon this card from your hand',label='Special Summon'),
  'absorb':dict(fits=MONSTER_SLOTS,self=True,target=True,label='Absorb',
   tclause='target 1 monster your opponent controls',text="equip it to this card. While it is equipped, this card's ATK and DEF become that monster's"),
  'steal_equip_self':dict(fits=MONSTER_SLOTS,ctx='destroyed_by_opp',target=True,label='Possess',
@@ -1998,7 +1998,9 @@ ACTS['tribute_other_effect']=dict(fits=MONSTER_SLOTS,text='Tribute 1 other monst
 ACTS['destroy_moved_end_phase']=dict(fits=ACTIVATED,text='destroy it during the End Phase of this turn',real_only=True)
 ACTS['steal_equip_self_gy']=dict(fits=MONSTER_SLOTS,grave=True,target=True,tclause='target 1 face-up monster your opponent controls',text='equip this card to that target. While this card is equipped to a monster by this effect, take control of that monster',real_only=True)
 ACTS['ss_self_from_hand']=dict(fits=MONSTER_SLOTS,ss=True,hand=True,text='Special Summon this card from your hand',real_only=True)
-ACTS['ss_self_hand_deck_proper']=dict(fits=MONSTER_SLOTS,ss=True,hand=True,text='Special Summon this card from your hand or Deck',real_only=True)
+# Discord, Sigma, Dec 14: "...from your hand or Deck" was never offered from the Deck. A card in the Deck cannot activate its
+# effects (official rules; the core lists no Deck activations), so these two say what works: from the hand.
+ACTS['ss_self_hand_deck_proper']=dict(fits=MONSTER_SLOTS,ss=True,hand=True,text='Special Summon this card from your hand',real_only=True)
 ACTS['ss_event_monster']=dict(fits=MONSTER_SLOTS|{'t_normal','t_cont','s_quick'},ctx='own_sel_destroyed_to_gy',target=True,tclause='target that {filter} in your GY',text='Special Summon it',real_only=True)
 ACTS['atk_gain_other_target_opp_turn']=dict(fits=ACTIVATED,target=True,tclause='target 1 other face-up monster you control',text="it gains {n} ATK until the end of your opponent's turn",real_only=True)
 ACTS['banish_target_return_end_phase']=dict(fits=ACTIVATED,target=True,tclause='target 1 {filter} you control',text='banish it, and if you do, Special Summon it during your End Phase',real_only=True)

@@ -743,7 +743,9 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
   // Monster Gate's Tribute (Gatling Hex deck review, 2026-11-30): a Token first, then the cheapest, as its rule assumed. The
   // first card listed was paid: a 1600 Breaker beside a Set Spirit Reaper.
   // flag Dec 11 (503b1087): Horn of Heaven's Tribute the same way; it paid a Set Botanical Lion beside two Lamb Tokens.
-  if(m.type===M.SELECT_UNSELECT_CARD&&m.player===p&&['Monster Gate','Horn of Heaven'].includes(this.name(this.effect?.code))){
+  // flag Dec 14 (22c2d24d): Hand of Nephthys's other Tribute too; it paid Sacred Phoenix of Nephthys (Tributed, so it
+  // never revives) beside a Dark Cat with White Tail.
+  if(m.type===M.SELECT_UNSELECT_CARD&&m.player===p&&['Monster Gate','Horn of Heaven','Hand of Nephthys'].includes(this.name(this.effect?.code))){
    if(m.can_finish)return {type:R.SELECT_UNSELECT_CARD,index:null};
    const cost=c=>(stat(c).type&0x4000?-1:smart.expendable(c))-smart.tributeAdj(c),choices=(m.select_cards||[]).map((c,i)=>({c:live(c)||c,i})).sort((a,b)=>cost(a.c)-cost(b.c));
    if(choices.length)return {type:R.SELECT_UNSELECT_CARD,index:choices[0].i};

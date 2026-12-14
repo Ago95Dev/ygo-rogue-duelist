@@ -98,6 +98,11 @@ try{
    m=>seen.blessed?activateOn(1,c=>c.code===id('Polymerization'))(m):null)});
  assert.ok(seen.offered,'Tainted Goddess Blessing: offered as an action');
  assert.equal(named('Flame Swordsman').length,1,'Tainted Goddess Blessing: Polymerization accepts them');
+ // Flag 2e2289b1 (Dec 14): XYZ-Dragon Cannon names 3 materials, so 2 targets can never make it: not offered for it.
+ seen={};
+ play('tainted_goddess_blessing',{deck:fill('Kuriboh'),setup:[at(id('Celtic Guardian')),at(id('Battle Ox')),toExtra(id('XYZ-Dragon Cannon'))].join(' '),turns:1,
+  look:(t,m)=>{seen.offered3=m.activates.some(c=>Number(c.description)===1150)}});
+ assert.equal(seen.offered3,false,'Tainted Goddess Blessing: a 3-material Fusion is not offered');
 
  // Silent Rite: Paladin of White Dragon (Level 4) from the hand by Tributing Celtic Guardian, no Ritual Spell.
  play('silent_rite',{deck:fill('Mystical Space Typhoon'),setup:at(id('Celtic Guardian'))+' '+toHand(id('Paladin of White Dragon')),turns:1,plan:specialOn(1,'Paladin of White Dragon')});
