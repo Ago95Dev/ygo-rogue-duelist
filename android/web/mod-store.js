@@ -62,9 +62,11 @@ const storedKey=async(id,names)=>(await keysOf(id,names).catch(()=>[]))[0]??id;
 async function repairOrphans(metas){
  const keys=await run('readonly',s=>typeof s.mods.getAllKeys==='function'?s.mods.getAllKeys():null,['mods']).catch(()=>null);
  if(!Array.isArray(keys)||keys.length<=metas.length)return metas;
- const listed=new Set(metas.map(m=>m.id));
+ const listed=new Set(metas.map(m=>m.id)),texts=new Set(metas.map(m=>String(m.id)));
  for(const key of keys){
   if(listed.has(key))continue;
+  // The files of an old copy (key 1013) of a mod listed under "1013": removed, not listed a second time (dropOldCopies).
+  if(texts.has(String(key))){await run('readwrite',s=>s.mods.delete(key),['mods']).catch(()=>{});continue}
   try{
    const record=await run('readonly',s=>s.mods.get(key),['mods']);if(!record?.manifest)continue;
    const meta={...metaOf(record),id:key,enabled:false,order:metas.length};
@@ -73,9 +75,26 @@ async function repairOrphans(metas){
  }
  return metas;
 }
+// Two copies of one mod (Dec 14): a mod stored under a number id by a version before 0.2.61 (key 1013) and its update
+// installed by 0.2.61 (key "1013") were both kept, both on, and both listed ("I have a phantom mod", Discord, Dec 14:
+// tKwNw's All in One, mod.json "id": 1013). The copy under the text key is the newer one (ids are text since 0.2.61):
+// the others go, in both stores. Only when a duplicate is found, so a normal list costs nothing more.
+async function dropOldCopies(metas){
+ const byId=new Map();for(const m of metas){const k=String(m.id);byId.set(k,[...(byId.get(k)||[]),m])}
+ const stale=[];
+ for(const [text,copies] of byId){
+  if(copies.length<2)continue;
+  const keep=copies.find(m=>m.id===text)||[...copies].sort((a,b)=>(b.updatedAt||b.installedAt||0)-(a.updatedAt||a.installedAt||0))[0];
+  for(const m of copies)if(m!==keep)stale.push(m);
+ }
+ if(!stale.length)return metas;
+ try{await run('readwrite',s=>{for(const m of stale){s.meta.delete(m.id);s.mods.delete(m.id)}},['mods','meta'])}
+ catch(error){console.warn('Mods: an old copy of a mod could not be removed',error);return metas}
+ return metas.filter(m=>!stale.includes(m));
+}
 // The installed mods without their files (manifest, choices, changes, looksOnly, icon), in load order. repair: the Mods
 // window also lists mods that lost their meta record (repairOrphans); the start does not spend time on it.
-export const listMods=async({repair=false}={})=>{const metas=(await run('readonly',s=>s.meta.getAll()))||[];return (repair?await repairOrphans(metas):metas).sort(byOrder)};
+export const listMods=async({repair=false}={})=>{const metas=await dropOldCopies((await run('readonly',s=>s.meta.getAll()))||[]);return (repair?await repairOrphans(metas):metas).sort(byOrder)};
 // One mod without its files (null when it is not installed).
 export const getModInfo=async id=>(await run('readonly',s=>s.meta.get(id)))||await infoByKey(id);
 async function infoByKey(id){const key=await storedKey(id,['meta']);return key===id?null:(await run('readonly',s=>s.meta.get(key)))||null}
@@ -89,9 +108,10 @@ export async function getMod(id){
 // A full device says so in words. Large mods (mod-zip.js, up to 2 GB) ask the browser to keep the mods' storage, so it
 // is not cleared when the device runs low on space.
 const BIG=64*1024*1024;
-export const putMod=async record=>{
+// replaces: other keys the same mod is stored under (an older version's number id), removed in the same transaction.
+export const putMod=async(record,replaces=[])=>{
  if((record?.size||0)>BIG)try{await navigator.storage?.persist?.()}catch{}
- try{return await run('readwrite',s=>{s.meta.put(metaOf(record));return s.mods.put(record)},['mods','meta'])}
+ try{return await run('readwrite',s=>{for(const key of replaces)if(key!==record.id){s.meta.delete(key);s.mods.delete(key)}s.meta.put(metaOf(record));return s.mods.put(record)},['mods','meta'])}
  catch(error){
   if(error?.name!=='QuotaExceededError')throw error;
   let room='';try{const e=await navigator.storage?.estimate?.();if(e?.quota)room=` (about ${Math.max(0,Math.round((e.quota-e.usage)/1048576))} MB free for the game)`}catch{}
@@ -129,7 +149,8 @@ export async function installMod({files,manifest,code,hash,size},{trusted=false,
   // takes fall back to its defaults (optionValues).
   ...(old?.options?{options:old.options}:{}),
   ...(from||old?.from?{from:String(from||old.from)}:{})};
- await putMod(record);
+ // An update of a mod an older version stored under its number id (1013) replaces that copy (dropOldCopies).
+ await putMod(record,old?(await keysOf(manifest.id).catch(()=>[])).filter(key=>key!==record.id):[]);
  // Another version of an installed mod: its "What's new" window opens at the next start (mod-updates.js showModNews).
  if(old&&old.manifest.version!==manifest.version)try{const key='ygo-mod-news-v1',news=JSON.parse(localStorage.getItem(key)||'{}')||{};news[manifest.id]={from:news[manifest.id]?.from??old.manifest.version,to:manifest.version};localStorage.setItem(key,JSON.stringify(news))}catch{}
  return record;
