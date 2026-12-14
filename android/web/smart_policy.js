@@ -46,6 +46,8 @@ export function diceJarOdds(ownLp,theirLp){const chance=lp=>DICE_JAR_HITS.reduce
 const BURN_ONLY=new Set(['Stealth Bird','Cannon Soldier','Catapult Turtle','Bowganian','Ookazi','Hinotama','Tremendous Fire','Just Desserts','Wave-Motion Cannon','Secret Barrel','Sparks','Solar Flare Dragon','Mine Golem']);
 // flag Dec 11 (556a5b17): Field Spells whose whole value is the ATK/DEF change fieldSpellBonus prices (fieldSwapLoses).
 const STAT_FIELDS=new Set(['Yami','Mountain','Forest','Umi','Wasteland','Sogen','Luminous Spark','Mystic Plasma Zone','Rising Air Current','Molten Destruction','Umiiruka','Gaia Power','Jurassic World']);
+// Guardian's Armory (relic): each Guardian's own Equip Spell, by code (relic_fusions.py).
+const GUARDIAN_EQUIPS={73544866:68427465,10755153:95638658,74367458:69243953,47150851:32022366,9633505:95515060,46037213:21900719};
 export const FLIP_LOOPERS=['Des Lacooda','Golem Sentry','Medusa Worm','Swarm of Scarabs','Swarm of Locusts'];
 export function smartContext(e,p,L,prompt=null){
  const replayRule=key=>e.cpuTrialRules?e.cpuTrialRules.includes(key):acceptedReplayRules.has(key);
@@ -643,6 +645,18 @@ export function smartContext(e,p,L,prompt=null){
    if(targeting&&opponent&&lvl(target)>=7&&relic(side,'overwhelming_power')&&e.overwhelmingTurn?.[side]!==e.turn)return true;
    if(targeting&&opponent&&relic(side,'substitution_jutsu')&&setMatch(target,0x2b))return true;
    if((kind&6)&&setMatch(target,0x44)&&(relic(side,'blessing_of_mars')&&!(sourceCard&&name(sourceCard)==='The Sanctuary in the Sky')||opponent&&relic(side,'agents_of_heaven'))&&[0,1].some(s=>q(s,L.SZONE).some(x=>x.sequence===5&&face(x)&&name(x)==='The Sanctuary in the Sky')))return true;
+   // More relic protections the CPU did not read (user, 2026-12-14: "make the existing AI more relic aware"). A wipe such as
+   // Raigeki or Mirror Force was valued as if it destroyed these monsters. Invincible: their monsters cannot be targeted or
+   // destroyed by our Spell/Trap effects. Commoner's Crown: their Normal Monsters cannot be destroyed by our card effects.
+   // Living Traps: their Trap Monsters cannot be destroyed by our Spell/Trap effects. Guardian's Armory: a Guardian with its
+   // own Equip Spell face-up cannot be targeted or destroyed by our card effects (pairs as in relic_fusions.py).
+   if(opponent&&(kind&6)&&(targeting||destroy)&&relic(side,'invincible'))return true;
+   if(opponent&&destroy&&relic(side,'commoners_crown')&&normalMonster(target))return true;
+   if(opponent&&destroy&&(kind&6)&&relic(side,'living_traps')&&(data(target).type&4))return true;
+   if(opponent&&(targeting||destroy)&&relic(side,'guardians_armory')){
+    const equip=GUARDIAN_EQUIPS[target.code];
+    if(equip&&[0,1].some(s=>q(s,L.SZONE).some(x=>face(x)&&x.code===equip)))return true;
+   }
    return destroy&&relic(side,'legacy_of_the_sword')&&equippedCount(target,0x40000)>=2;
   }
  const umi=activeLocks.some(c=>['Umi','A Legendary Ocean'].includes(name(c)));
@@ -3584,8 +3598,10 @@ export function smartContext(e,p,L,prompt=null){
    return e.player===p&&e.lp[p]-2000>Math.max(1000,threat)&&mine>=2000&&mine-theirs>=1500?84:-1;
   }
   if(n==='Confiscation'||n==='The Forceful Sentry')return e.lp[p]>(n==='Confiscation'?2000:0)&&q(1-p,L.HAND).length?92:-1;
-  if(n==='Raigeki')return enemy.length?120:-1;
-  if(n==='Dark Hole'||n==='Torrential Tribute')return enemy.length&&enemyPower>ownPower+800?120:-1;
+  // Only the monsters it can destroy count: a relic or card may keep theirs on the field (Invincible, Commoner's Crown,
+  // user 2026-12-14), and Dark Hole then takes ours alone.
+  if(n==='Raigeki')return candidates(n,c).length?120:-1;
+  if(n==='Dark Hole'||n==='Torrential Tribute'){const hit=candidates(n,c);return hit.length&&hit.reduce((s,x)=>s+power(x),0)>ownPower+800?120:-1;}
   if(n==='Heavy Storm')return theirBack.length>=2&&theirBack.length>back.filter(x=>x.code!==c.code).length?115:-1;
   if(n==="Harpie's Feather Duster")return theirBack.length?115:-1;
   if(['Mystical Space Typhoon','Dust Tornado','Breaker the Magical Warrior'].includes(n)){

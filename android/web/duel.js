@@ -14,6 +14,8 @@ import {withGrowth,GROWTH_HINT} from './time-wizard-growth.js';
 import {statText} from './stat-cap.js';
 export {M,R,I,B,L,P};
 // Prompts a relic's own code can open (MobileDuel.trackPromptRelic). Turn flow and chain prompts are never a relic's.
+// Player relics that negate the CPU's first negatable activation once per Duel (negateShieldUp).
+const NEGATE_SHIELDS=new Set(['solemn_relic','royal_guard']);
 const RELIC_PROMPTS=new Set([M.SELECT_CARD,M.SELECT_YESNO,M.SELECT_OPTION,M.SELECT_POSITION,M.SELECT_PLACE,M.SELECT_DISFIELD,M.SELECT_TRIBUTE,M.SELECT_SUM,M.SELECT_UNSELECT_CARD,M.SELECT_COUNTER,M.SORT_CARD,M.ANNOUNCE_RACE,M.ANNOUNCE_ATTRIB,M.ANNOUNCE_CARD,M.ANNOUNCE_NUMBER]);
 export class MobileDuel extends DuelEngine {
  // Room tool and cheat mode changes (room-admin.js, cheat-mode.js), applied between two answers at the same log step on both devices. Only direct
@@ -242,7 +244,9 @@ export class MobileDuel extends DuelEngine {
   if(m.type===M.HINT&&m.hint_type===2&&this.aiModifiers?.relicFeedback?.[Number(m.hint)-1800000000]==='straw_doll')this.strawDollTurn=this.presentationDuel+':'+this.turn;
   // flag Dec 7 (05f83c7b2d): the cue says whose relic acted. Relic Mirror gives the CPU copies of the player's relics and their
   // hints go to player 1; the player's own Solemn relic used to flash (and count as spent) when the CPU's copy negated a card.
-  if(m.type===M.HINT&&m.hint_type===2){const id=Number(m.hint)-1800000000,relic=this.aiModifiers?.relicFeedback?.[id];if(relic)this.visuals.push({kind:'relic',relic,player:m.player});const asking=this.aiModifiers?.relicFeedback?.[Number(m.hint)-1850000000];if(asking)this.visuals.push({kind:'relic-ask',relic:asking,player:m.player});}
+  if(m.type===M.HINT&&m.hint_type===2){const id=Number(m.hint)-1800000000,relic=this.aiModifiers?.relicFeedback?.[id];if(relic)this.visuals.push({kind:'relic',relic,player:m.player});
+   // Solemn Relic / Royal Guard: the player's once-per-Duel negate is spent (negateShieldUp, user 2026-12-14).
+   if(m.player===0&&NEGATE_SHIELDS.has(relic))this.negateShieldsSpent={duel:this.presentationDuel,n:this.negateShieldsUsed()+1};const asking=this.aiModifiers?.relicFeedback?.[Number(m.hint)-1850000000];if(asking)this.visuals.push({kind:'relic-ask',relic:asking,player:m.player});}
   this.trackPromptRelic(m);
   if([M.NEW_TURN,M.NEW_PHASE].includes(m.type))this.cancelledAttacks?.clear();
   if(m.type===M.NEW_TURN)this.releasedForSet=[0,0];
@@ -613,6 +617,8 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
    if(m?.type===M.SELECT_IDLECMD&&r?.action===I.SELECT_MONSTER_SET&&this.name(m.monster_sets[r.index]?.code)==='Mushroom Man #2'&&this.cpuReviewRules?.mushroom!==false&&this.query(m.player,L.MZONE).some(x=>x&&this.name(x.code)!=='Mushroom Man #2')){
     const index=m.summons.findIndex(c=>this.name(c.code)==='Mushroom Man #2');if(index>=0)r={...r,action:I.SELECT_SUMMON,index};
    }
+   if(m?.type===M.SELECT_IDLECMD)r=this.potOfGreedFirst(m,r);
+   if(m?.type===M.SELECT_IDLECMD&&r?.action===I.SELECT_ACTIVATE)r=this.negateBaitFirst(m,r);
    // flag Dec 12 (8f64fc8e): the CPU never takes back a card it picked. Kaiser Sea Horse alone pays both Tributes for
    // Blue-Eyes White Dragon, so its pick left only "Unselect" and "Finish"; no rule matched an empty pick list, the first
    // choice (Unselect) went, and Select / Unselect repeated forever. Finish when it can, else pick a card.
@@ -621,6 +627,45 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
    }
    return r;
   }finally{this.decisionQueries=previous;this.decisionViewer=previousViewer;}
+ }
+ // Discord 2026-12-14 (Phazon): with only Pot of Greed and Dark Core in hand, the CPU discarded Pot of Greed to Dark Core.
+ // Pot of Greed is two free cards: it goes before any other main-phase play, unless the policy rejects it (drawing 2 would
+ // leave too few cards to draw, or Spells are being negated).
+ potOfGreedFirst(m,r){
+  const index=m.activates.findIndex(c=>this.name(c.code)==='Pot of Greed'&&(c.location===L.HAND||c.location===L.SZONE));
+  if(index<0||(r?.action===I.SELECT_ACTIVATE&&this.name(m.activates[r.index]?.code)==='Pot of Greed'))return r;
+  // A monster that gains a Spell Counter for each Spell is summoned first on purpose (flag Dec 7, ad7805e64f).
+  if(r?.action===I.SELECT_SUMMON&&/place 1 Spell Counter on this card/i.test(this.cards.get(m.summons[r.index]?.code)?.desc||''))return r;
+  const score=smartContext(this,m.player,L,m).activation(m.activates[index],false);
+  return score!==null&&score>=0?{type:R.SELECT_IDLECMD,action:I.SELECT_ACTIVATE,index}:r;
+ }
+ // Solemn Relic and Royal Guard (player relics): once per Duel, the CPU's first negatable activation is negated. While one
+ // is unspent, lead with the cheapest activation the policy already wants, so the stronger card resolves after it
+ // (user, 2026-12-14: "make the existing AI more relic aware"; the case the duelist-ai fork showed: Red Medicine before
+ // Raigeki). Nothing is held back when no cheaper activation is offered.
+ negateShieldUp(p){
+  if(p!==1)return false;
+  const shields=(this.aiModifiers?.activeRelics?.[0]||[]).filter(k=>NEGATE_SHIELDS.has(k)).length;
+  return shields>this.negateShieldsUsed();
+ }
+ // How many of them this Duel has spent (kept with the Duel it belongs to).
+ negateShieldsUsed(){const s=this.negateShieldsSpent;return s&&s.duel===this.presentationDuel?s.n:0;}
+ negateBaitFirst(m,r){
+  if(!this.negateShieldUp(m.player))return r;
+  const main=m.activates[r.index];if(!main)return r;
+  const smart=smartContext(this,m.player,L,m);
+  // What negating it costs us: a Spell/Trap or a card activated from the hand is lost; a monster on the field or in the GY
+  // only loses that effect.
+  const lost=c=>{const type=this.data[c.code]?.type||0;return (type&6)||c.location===L.HAND?smart.handLoss(c):300;};
+  const mainCost=lost(main),mainName=this.name(main.code);
+  let best=null;
+  m.activates.forEach((c,index)=>{
+   if(index===r.index||this.name(c.code)===mainName)return;
+   const score=smart.activation(c,false);if(score===null||score<0)return;
+   const cost=lost(c);if(cost+200>=mainCost)return;
+   if(!best||cost<best.cost)best={index,cost};
+  });
+  return best?{type:R.SELECT_IDLECMD,action:I.SELECT_ACTIVATE,index:best.index}:r;
  }
  // Dice Jar flips when attacked: not Set or summoned while its roll is likelier to finish us than them. Set at 2800 LP
  // against 7200 beside a monster, it was attacked and dealt us 6000 (Lamp deck review, 2026-11-22). An empty field takes
