@@ -382,7 +382,9 @@ function auditCard(entry) {
             // "Cannot be Normal Summoned/Set" against what the engine offers, the first time the card is in the hand
             if (place === 'hand' && !summonChecked && duel.turn === 1 && t & T.MONSTER && !(t & (T.FUSION | T.RITUAL))) {
               summonChecked = true;
-              const offered = m.summons.some(c => c.code === id) || m.monster_sets.some(c => c.code === id);
+              // "Cannot be Normal Summoned, but can be Normal Set": only the Summon is refused (second audit, Dec 14)
+              const setOk = /but can be Normal Set/i.test(card.desc);
+              const offered = m.summons.some(c => c.code === id) || (!setOk && m.monster_sets.some(c => c.code === id));
               if (process.env.AUDIT_DEBUG) console.log('DBG', variant, JSON.stringify(m.summons.map(c => c.code)), JSON.stringify(m.monster_sets.map(c => c.code)), JSON.stringify(m.activates.map(c => c.code + ':' + c.location)), JSON.stringify(duel.query(0, L.HAND).map(c => c?.code)), JSON.stringify(duel.query(0, L.MZONE).map(c => c?.code)), id);
               const says = /Cannot be (?:Normal )?Summoned|cannot be Normal Summoned|Must be Special Summoned|Cannot be Summoned unless|cannot be Normal Set|Requires \d+ Tributes/i.test(card.desc);
               const unless = /unless|Cannot be Summoned unless|Requires/i.test(card.desc);
@@ -535,7 +537,7 @@ function auditCard(entry) {
       for (const [re, k] of checks) if (re.test(bodyText) && !did(k) && !/\bif\b|\bthen\b.*\bif\b|Heads|Tails|result|roll|toss|1:|2-/i.test(bodyText.split(re)[0] || '') && !/Heads|Tails|toss|roll|\bif\b|for each/i.test(bodyText))   // "for each" can count none
         flag(e.i, 'missing', `text "${bodyText.match(re)[0]}" but ${resolved.length} resolutions never did it`);
       if (!resolved.some(a => a.res.some(o => !['shift', 'reveal', 'lpset', 'set'].includes(o.kind))) && resolved.length >= 2
-        && !/\ball\b|Normal Summon|until|this turn|cannot|can make|can attack|gains?|loses?|becomes?|\bnegate|\bdeclare|\blook|\breveal|\bconfirm|\bmust|\bskip|\bswap|\bchoose|\bchange|\binstead|\bnext|\bactivate|\bunaffected|piercing|\bdouble|\bhalve|\bdirect/i.test(bodyText))
+        && !/\ball\b|\bcontrol of\b|that can hold|Normal Summon|until|this turn|cannot|can make|can attack|gains?|loses?|becomes?|\bnegate|\bdeclare|\blook|\breveal|\bconfirm|\bmust|\bskip|\bswap|\bchoose|\bchange|\binstead|\bnext|\bactivate|\bunaffected|piercing|\bdouble|\bhalve|\bdirect/i.test(bodyText))
         flag(e.i, 'missing', `the effect resolved ${resolved.length} times and never did anything visible`);
     }
     // timing and conditions at activation

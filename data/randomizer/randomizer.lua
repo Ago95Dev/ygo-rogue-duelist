@@ -14000,10 +14000,15 @@ local function activated(c,id,rand)
 	end
 	e:SetProperty(prop)
 	--Once-per-turn limits. Cards used once count activations of the card instead.
-	if limit(rand,'opt') then e:SetCountLimit(1)
+	--A second timing below is a clone: a plain once per turn shares its count with it (EFFECT_COUNT_CODE_SINGLE, as
+	--official scripts do). "Once per turn, when your opponent Normal, Flip or Special Summons" was usable once per
+	--kind of Summon (second audit of 500 cards, Dec 14).
+	local clones=evt and ((evt.codes and #evt.codes>1) or evt.code2 or (ONE_SHOT[slot] and evt.trap_code2))
+	local soft=clones and function() e:SetCountLimit(1,0,EFFECT_COUNT_CODE_SINGLE) end or function() e:SetCountLimit(1) end
+	if limit(rand,'opt') then soft()
 	elseif limit(rand,'hopt') then e:SetCountLimit(1,id,(ONE_SHOT[slot] or equips_self) and EFFECT_COUNT_CODE_OATH or 0)
 	elseif limit(rand,'once_duel') then e:SetCountLimit(1,id,((ONE_SHOT[slot] or equips_self) and EFFECT_COUNT_CODE_OATH or 0)|EFFECT_COUNT_CODE_DUEL)
-	elseif evt and evt.once then e:SetCountLimit(1) end
+	elseif evt and evt.once then soft() end
 	e:SetCondition(function(e,tp,eg,ep,ev,re,r,rp)
 		if evt and evt.con and not evt.con(e,tp,eg,ep,ev,re,r,rp) then return false end
 		return states_ok(rand,e,tp)

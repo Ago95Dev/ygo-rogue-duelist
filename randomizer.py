@@ -485,7 +485,7 @@ AURAS['hourglass_of_courage']=dict(fits={'m_main'},text='When Normal or Flip Sum
 AURAS['jam_breeding_machine']=dict(fits={'s_cont'},text='During each of your Standby Phases, Special Summon 1 Slime Token; you cannot Summon monsters except Slime Tokens.',real_only=True)
 AURAS['mirror_of_yata']=dict(fits={'s_equip'},text='The equipped Spirit monster may decline its return-to-hand effect; if it would be destroyed by battle, destroy this Equip Spell instead.',real_only=True)
 AURAS['metalsilver_armor']=dict(fits={'s_equip'},text='While you control the equipped monster, your opponent cannot target other monsters with card effects.',real_only=True)
-AURAS['sacred_phoenix_nephthys']=dict(fits={'m_main'},text='If destroyed by a card effect and sent to the GY, Special Summon this card during your next Standby Phase; if you do, destroy all Spells/Traps on the field.',real_only=True)
+AURAS['sacred_phoenix_nephthys']=dict(fits={'m_main'},text='If destroyed by a card effect and sent to the GY, Special Summon this card during your next Standby Phase. If you do, destroy all Spells/Traps on the field.',real_only=True)
 AURAS['talisman_sealing']=dict(fits={'s_cont','t_cont'},text='While you control Sealmaster Meisei, prevent the activation and effects of the specified card type; destroy this card if you no longer control that monster.',real_only=True)
 AURAS['equip_indes_effect_targeted']=dict(fits={'s_equip'},text='The equipped monster cannot be destroyed by effects that target it.',real_only=True)
 AURAS['equip_self_destroy_atk']=dict(fits={'s_equip'},text='Destroy this card if the equipped monster has {n} or more ATK.',n=R(1300,1300),real_only=True)
@@ -1347,7 +1347,7 @@ ACTS['declare_race_hunter']=dict(fits={'m_main'},text='declare 1 monster Type; t
 COSTS['dark_curtain_cost']=dict(fits={'s_normal'},spends=True,text='Pay half your LP; you cannot Summon or Special Summon other monsters for the rest of this turn',real_only=True)
 ACTS['summon_dark_magician']=dict(fits={'s_normal'},text='Special Summon 1 "Dark Magician" from your Deck',real_only=True)
 AURAS['umi_fisherman']=dict(fits={'m_main'},text='While Umi is the active Field Spell, this card is unaffected by Spell effects and cannot be targeted for attacks',real_only=True)
-ACTS['illusionist_fusion']=dict(fits={'m_main'},text='Tribute 1 other monster; Special Summon 1 Fusion Monster from your Extra Deck, then destroy it during the End Phase',real_only=True)
+ACTS['illusionist_fusion']=dict(fits={'m_main'},text='Tribute 1 other monster, and if you do, Special Summon 1 Fusion Monster from your Extra Deck, then destroy it during the End Phase',real_only=True)
 ACTS['dice_jar']=dict(fits={'m_main'},text='Both players roll a die; the lower result takes 500 damage per point, but if the winner rolls 6 the loser takes 6000, and ties are rerolled',real_only=True)
 CONDS['bounder_attacked_faceup']=dict(kind='event',fits={'m_main'},text='When this face-up Attack Position monster is attacked',real_only=True)
 ACTS['reflect_attacker_atk']=dict(fits={'m_main'},text='inflict damage to your opponent equal to the attacking monster’s ATK; if damage is inflicted, destroy this card after damage calculation',real_only=True)
@@ -2658,9 +2658,13 @@ ORPHANS=[(r'for each (?:Spell/Trap|card|monster) sent\b',r'\bsend\b'),(r'for eac
  # drew by this effect" with no draw, "destroy it during the End Phase of this turn" with no "it", "the controller of the
  # monster that attacked this card" with no attack, "1 card of the same type ... as that card" with no card activated,
  # "the monsters banished by its effect" with nothing banished
- (r'cards? you drew by this effect',r'\bdraw'),(r'(?i)\bdestroy it during the End Phase\b',r'\btarget|Summon|[Ee]quip|Token'),
+ (r'cards? you drew by this effect',r'\bdraw(?!\s+Phase)'),(r'(?i)\bdestroy it during the End Phase\b',r'\btarget|Summon|[Ee]quip|Token'),
  (r'the monster that attacked this card',r'attack'),(r'same type \(Monster, Spell, or Trap\) as that card',r'activat|chain'),
- (r'(?:monsters?|cards?) banished by (?:its|this) effect',r'\bbanish')]
+ (r'(?:monsters?|cards?) banished by (?:its|this) effect',r'\bbanish'),
+ # second audit (Dec 14): "Special Summon ... up to the number of monsters destroyed" with nothing destroyed
+ (r'the number of (?:monsters|cards) destroyed\b',r'\bdestroy'),
+ # "You can pay 1000 LP; inflict damage to your opponent equal to its ATK" with no monster for "its" (Dec 14)
+ (r'equal to its (?:original )?(?:ATK|DEF)\b',r'\btarget|\bmonster|Summon|\bdestroy|[Ee]quip|this card')]
 GONE_EVENT=re.compile(r'(?i)this (?:face-up )?card(?: you control)? is (?:destroyed|sent|banished|Tributed|returned|discarded)|this card leaves the field|this face-up card leaves')
 ON_FIELD_ACT=re.compile(r'(?i)switch control of [^;.]*\bthis card|equip[^;.]*\bto this card|(?:^|[;:,.] |then |effect; |[Yy]ou can )(?:this card (?:permanently )?(?:gains|loses|cannot|can attack|is unaffected|is treated)|change this card|this card\'s (?:ATK|DEF))')
 def _orphan(t):
@@ -3588,6 +3592,9 @@ def _tidy(text):
  text=re.sub(r'(Cannot be Normal Summoned/Set\. )\1+',r'\1',text)   # a limit and a Summon block that both say it (Dec 13)
  # "Special Summon 1 Level 4 monster; it cannot attack this turn from your Deck" (Nov 25): the place goes with the monster
  text=re.sub(r'(; it cannot attack this turn)((?: from (?:your|the) [\w ,]{0,30}?(?:Deck|GY|hand))(?: in (?:face-up )?(?:Attack|Defense) Position)?)(?=[.;,]|$)',r'\2\1',text)
+ # a semicolon only follows a cost or a target (official wording): "Special Summon 1 Level 7 monster from your hand; it
+ # cannot attack this turn" read the Summon as a cost (second 500-card audit, Dec 14)
+ text=re.sub(r'(Special Summon[^;.:]*); (it|they) cannot attack this turn\b',lambda m:m.group(1)+'. '+m.group(2).capitalize()+' cannot attack this turn',text)
  text=re.sub(r'\b(\d+) \1 ',r'\1 ',text)                 # "target 1 1 monster" -> "target 1 monster"
  text=re.sub(r'\b(all|All|the|The) (all|the) ',r'\1 ',text)  # "return all all Set cards" -> "return all Set cards"
  text=re.sub(r'\bSummons monster\b','Summons a monster',text)       # a summon timing with no filter
@@ -4391,6 +4398,7 @@ DEAL_OFF={'dna_transplant','emperor_holiday','spellbinding_circle','wall_of_reve
 TURN_LOCK=re.compile(r"(?i)opponent's turn|opponent's (standby|main|battle|end)|battle phase|battle step|damage step|damage calculation|standby phase|draw phase|end phase|main phase 2|either player's turn")
 MAIN_ONLY={'s_normal','s_equip','s_field','s_ritual'}
 LUA_RULES=set((DECK or {}).get('lua_rules',()))
+SHUFFLED_RULES={'archetype_no_standby_cost','archetype_destroyed_search'}   # rules built to be dealt (tools/build_randomizer_templates.py)
 OWN_TRIGGER=re.compile(r'^(when|if|once|while|after)\b',re.I)
 _SLOT_OF={('monster','normal'):'m_none',('monster','effect'):'m_main',('monster','fusion'):'m_fusion',('monster','ritual'):'m_ritual',
  ('spell','Normal'):'s_normal',('spell','Quick-Play'):'s_quick',('spell','Continuous'):'s_cont',('spell','Equip'):'s_equip',('spell','Field'):'s_field',
@@ -4620,6 +4628,10 @@ FROM_HAND=re.compile(r'(?i)\b(?:from|in) your hand\b(?<!this card from your hand
 def _deal_ok(parts,slot,kind):
  acts=parts['acts']
  if not acts:return False
+ # a Lua rule (a Summoning procedure, a lasting rule) comes whole with its own card's effect, never dealt as a piece:
+ # "Once per turn: You can Tribute 1 monster; Special Summon this card from your hand by banishing 1 LIGHT and 1 DARK
+ # monster from your GY" was made a rule by the engine, which then refused the Normal Summon (second audit, Dec 14)
+ if any(p['k'] in LUA_RULES and p['k'] not in SHUFFLED_RULES for p in acts):DEAL_WHY['a Lua rule dealt as a piece']+=1;return False
  if kind=='activated' and acts[0]['k'] in AURAS:return False
  if slot in MAIN_ONLY:
   if _event(parts):return False
@@ -4639,6 +4651,18 @@ def _deal_ok(parts,slot,kind):
  # "Tribute 1 monster and You cannot ..." (Dec 14)
  if len(parts['costs'])>1 and any(_piece_text('costs',c,slot).strip().startswith('You cannot') for c in parts['costs']):
   DEAL_WHY['a lock beside another cost']+=1;return False
+ # an action written as two sentences goes last: what follows it reads as part of its second sentence ("... before you
+ # draw. You can place it on the bottom of your Deck, then destroy it", Dec 14)
+ if any(re.search(r'\.\s+[A-Z]',_piece_text('acts',p,slot).strip()) for p in acts[:-1]):DEAL_WHY['an action after a two-sentence action']+=1;return False
+ # a timing with an action that has its own time reads as two timings ("During your End Phase, during your next Draw
+ # Phase: You can look at ...", second audit, Dec 14)
+ if _event(parts) and not parts['costs'] and re.match(r'(?i)\s*during\b',_piece_text('acts',acts[0],slot)):DEAL_WHY['a timing and an action with its own time']+=1;return False
+ # a target chosen after another action reads that action as a cost ("Your opponent discards 1 random card, then target 1
+ # face-up monster; ...", Dec 14): the target is chosen as the card is activated, before anything happens
+ for i,p in enumerate(acts[1:],1):
+  if 'tclause' in ACTS.get(p['k'],{}) or re.search(r'(?i)\btarget\b[^;.]*;',_piece_text('acts',p,slot)):
+   if any(re.search(r'(?i)\b(?:discards?|Tribute|banish|pay|send)\b',_piece_text('acts',q,slot)) for q in acts[:i]):
+    DEAL_WHY['a cost-like action before a later target']+=1;return False
  # an Equip Spell with two stat lines ("gains 800 ATK/DEF for each face-up monster you control. The equipped monster
  # gains 800 ATK.", Dec 14)
  if slot=='s_equip' and sum(1 for p in acts if EQUIP_GAINS.search(_piece_text('acts',p,slot)))>1:DEAL_WHY['two stat lines on an Equip Spell']+=1;return False
@@ -4671,6 +4695,8 @@ DRAWBACK_ONLY={'give_self','mask_remnants_shuffle','draw_until_seven','skip_next
 def _drawback_only(p):
  if p['k'] in DRAWBACK_ONLY or (p['k']=='skip_phase' and p.get('phase')=='standby'):return True   # "skip your next Standby Phase"
  # your own monster destroyed or banished, or a card from your hand shuffled away, for nothing (Nov 24)
+ # "give control of it to your opponent" with your own monster as the target, for nothing (second audit, Dec 14)
+ if p['k']=='give_control_target' and p.get('side')=='you':return True
  return p['k'] in ('move_select','move_target','move_all') and p.get('side')=='you' and p.get('zone') in ('hand','mzone','field','st')   and p.get('to') in ('deck','decktop','destroy','banish')
 DEAL_WHY=Counter();DEAL_FAILED=Counter()   # why dealt effects were tried again, and the ones never dealt (diagnostics)
 GY_SOURCE=re.compile(r'(?i)\b(?:in|from) (?:your |either |both |the )?(?:hand, Deck, or |Deck or |hand or )?GYs?\b')

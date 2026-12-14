@@ -134,5 +134,34 @@ check(not R._deal_ok({**P([], [{'k': 'united_we_stand'}, {'k': 'equip_atk', 'n':
 bad = [c['card']['name'] for c in cards for e in c['effects'] if e.get('acts') and R._phase_contradiction({k: e.get(k, []) for k in R.CATEGORIES}, c['slot'])]
 check(not bad, f'no effect of the batch has a timing and a condition that cannot meet {bad[:3]}')
 
+# 12. second audit, engine round (Dec 14): a semicolon only follows a cost or a target; riders need what they follow
+check(R._orphan('At the start of your Draw Phase: discard cards from your hand at random equal to the number of cards you drew by this effect'),
+      'refused: "cards you drew by this effect" when only "Draw Phase" was said')
+check(R._orphan('you can Special Summon WATER monsters from your hand, up to the number of monsters destroyed'), 'refused: "the number of monsters destroyed" with nothing destroyed')
+check(not R._orphan('destroy all monsters, then you can Special Summon WATER monsters from your hand, up to the number of monsters destroyed'), 'kept: a destroy before "the number of monsters destroyed"')
+t = R._tidy('Special Summon 1 Level 7 monster that can be Normal Summoned/Set from your hand; it cannot attack this turn, then gain 1500 LP.')
+check('; it cannot' not in t and '. It cannot attack this turn' in t, f'"Special Summon ...; it cannot attack this turn" becomes two sentences ({t})')
+check('Target 1 monster; it cannot attack this turn.' == R._tidy('Target 1 monster; it cannot attack this turn.'), 'kept: a target before "; it cannot attack this turn"')
+for k in ('magic_drain', 'sixth_sense', 'sacred_phoenix_nephthys'):
+    d = R.ACTS.get(k) or R.AURAS.get(k)
+    check(';' not in d['text'], f'{k}: no semicolon inside what it does ({d["text"][:60]})')
+
+check(R._orphan('You can pay 1000 LP; inflict damage to your opponent equal to its ATK'), 'refused: "equal to its ATK" with no monster')
+check(R._drawback_only({'k': 'give_control_target', 'side': 'you'}), 'giving your own monster to the opponent is only a drawback')
+check(not R._deal_ok(P([{'k': 'end_phase'}], [{'k': 'maharaghi_next_draw'}]), 'm_main', 'activated'), 'refused: "During your End Phase, during your next Draw Phase: ..."')
+check(not R._deal_ok(P([], [{'k': 'discard_opp'}, {'k': 'secret_of_bandit'}]), 's_normal', 'activated'), 'refused: "Your opponent discards 1 random card, then target 1 face-up monster; ..."')
+for k in ('witch_search_lock', 'maharaghi_next_draw', 'illusionist_fusion'):
+    check(';' not in R.ACTS[k]['text'], f'{k}: no semicolon inside what it does')
+
+# Lua rules are known to the generator (the R.Rule={...} table too) and never dealt as loose pieces
+lua = (ROOT / 'data/randomizer/randomizer.lua').read_text(encoding='utf8')
+check({'ss_chaos_light_dark', 'lava_golem_procedure', 'mask_of_dispel', 'victory_dragon_tribute'} <= R.LUA_RULES, 'the R.Rule={...} table entries are Lua rules')
+check(not R._deal_ok({'conds': [], 'costs': [{'k': 'tribute_sel', 'n': 1, 'side': 'you', 'zone': 'mzone', 'kind': 'monster', 'filter': '1 monster you control'}],
+                      'acts': [{'k': 'ss_chaos_light_dark'}], 'limits': [{'k': 'opt'}], 'others': []}, 'm_main', 'activated'), 'refused: a Summoning procedure dealt as an activated effect')
+check(not R._deal_ok(P([], [{'k': 'maharaghi_next_draw'}, {'k': 'draw', 'n': 1}]), 'm_main', 'activated'), 'refused: an action after a two-sentence action')
+# a plain once per turn shares its count with the clones of a second timing ("Normal, Flip or Special Summons")
+check("local clones=evt and ((evt.codes and #evt.codes>1)" in lua and 'e:SetCountLimit(1,0,EFFECT_COUNT_CODE_SINGLE)' in lua and "if limit(rand,'opt') then soft()" in lua,
+      'once per turn is shared by the clones of a multi-timing effect')
+
 print(f'{len(fails)} FAILED' if fails else 'all passed')
 sys.exit(1 if fails else 0)

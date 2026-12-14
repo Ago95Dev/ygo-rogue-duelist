@@ -55,7 +55,23 @@ def lua_facts(keys):
 KIND_TAGS=('spirit','toon','union')
 # Blocks that are a whole effect, not a piece: the Lua builds them on their own (R.Rule), or their text is a whole
 # sentence with its own trigger ("when this card inflicts Battle Damage, ..."). They stay with their card, whole.
-LUA_RULES=set(re.findall(r'^R\.Rule\.(\w+)=',(ROOT/'data/randomizer/randomizer.lua').read_text(encoding='utf8'),re.M))
+def _lua_rules(lua):
+ """Every R.Rule block: the "R.Rule.name=" lines and the "name={reg=" entries of the R.Rule={...} table (the table's
+ 120 were missed until Dec 14, and 7 of them were dealt as loose actions: "Once per turn: You can Tribute 1 monster;
+ Special Summon this card from your hand by banishing 1 LIGHT and 1 DARK monster", which the engine made a rule)."""
+ out=set(re.findall(r'^R\.Rule\.(\w+)=',lua,re.M))
+ i=lua.index('R.Rule={')+len('R.Rule=');d=0;j=i
+ for j in range(i,len(lua)):
+  if lua[j]=='{':d+=1
+  elif lua[j]=='}':
+   d-=1
+   if d==0:break
+ d=0
+ for m in re.finditer(r'\{|\}|(?m:^\t(\w+)=\{)',lua[i:j]):
+  if m.group(1) and d==1:out.add(m.group(1))
+  d+=1 if m.group(0).endswith('{') else -1
+ return out
+LUA_RULES=_lua_rules((ROOT/'data/randomizer/randomizer.lua').read_text(encoding='utf8'))
 RACE_LIST=re.compile('(?:(?:'+'|'.join(re.escape(r) for r in sorted(R.RACES,key=len,reverse=True))+r')(?:, and |, | and | or |, or )?)+ monsters')
 SHUFFLED_RULES={'archetype_no_standby_cost','archetype_destroyed_search'}   # Lua rules built to stand alone: dealt like any piece
 SENTENCE=re.compile(r'^(Once|When|If|During|While|At|Each|You cannot|This card)\b|^(when|if|once|while|you cannot)\b')
