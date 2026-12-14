@@ -782,7 +782,8 @@ export const EDITORS=[
    el('small',{class:'hint',text:'Each .ydk becomes a pack, or fills one of your packs. Cards the game does not have come from EDOPro with their picture and script.'}))},
   {key:'add',label:'New packs',icon:'pack',type:'list',itemLabel:'Pack',addLabel:'Add a pack',thumb:p=>p.id?thumbOf(`assets/packs/${p.id}.jpg`):null,itemIcon:'pack',fields:[
    {key:'name',label:'Name',type:'text'},{key:'id',label:'Pack ID',type:'text',placeholder:'MOD-SKY',after:(p,old)=>{if(old&&old!==p.id){moveAsset(`assets/packs/${old}.jpg`,`assets/packs/${p.id}.jpg`);followed(followKey(old,p.id,{skip:p}));changed()}}},
-   {key:'_pic',label:'Pack picture',type:'asset',kind:'image',own:true,fixed:p=>`assets/packs/${p.id||'?'}.jpg`,suggest:p=>p.id?`assets/packs/${p.id}.jpg`:null,need:'Give the pack an ID first.'},
+   {key:'_pic',label:'Pack picture',type:'asset',kind:'image',own:true,fixed:p=>`assets/packs/${p.id||'?'}.jpg`,suggest:p=>p.id?`assets/packs/${p.id}.jpg`:null,need:'Give the pack an ID first.',
+    make:async p=>(await import('./pack-art.js')).makePackPicture(p),makeLabel:'Make one…',makeTitle:'Make a character pack picture like the game\'s: a duelist, a card\'s art and a colour'},
    {key:'shop_chance',label:'Chance to be in each shop (0 to 1)',type:'number',min:0,max:1,step:0.05,placeholder:'Like the game\'s packs',hint:'1: every shop stocks it, in one of its random pack slots; 0.25: one shop in four; empty: it is just one of the ~90 packs a shop picks from at random. Not the same as card rarities (Super, Ultra, Secret…), which say how often a card comes out of the pack.'},
    {key:'_cards',label:'Cards',type:'custom',render:p=>packCards(p,null)},
    {key:'_rarities',type:'custom',render:(p,rerender)=>rareRarities(p,null,p.id,rerender)},

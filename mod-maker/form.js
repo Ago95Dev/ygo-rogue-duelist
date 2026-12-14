@@ -309,7 +309,9 @@ function assetField(spec,obj,rerender){
  };
  const tools=el('div',{class:'asset-tools'},
   el('button',{type:'button',onclick:()=>pick.click()},icon('upload'),el('span',{text:url?(kind==='image'?'Change the picture…':'Change the sound…'):(kind==='image'?'Upload a picture…':'Upload a sound…')})),
-  Object.keys(project.assets).some(p=>kind==='image'?isImage(p):isAudio(p))?el('button',{type:'button',title:'Use a file already in the mod',onclick:async()=>useFile(await pickAsset(kind))},icon('folder'),el('span',{text:'From the mod’s files…'})):null,pick);
+  Object.keys(project.assets).some(p=>kind==='image'?isImage(p):isAudio(p))?el('button',{type:'button',title:'Use a file already in the mod',onclick:async()=>useFile(await pickAsset(kind))},icon('folder'),el('span',{text:'From the mod’s files…'})):null,
+  // spec.make(obj): a window that makes the file (a pack's picture, pack-art.js); resolves to a File or null.
+  spec.make?el('button',{type:'button',title:spec.makeTitle||'',onclick:async()=>{if(spec.suggest&&!spec.suggest(obj)){toast(spec.need||'Fill in the fields above first.',{level:'error'});return}const f=await spec.make(obj);if(f)await upload(f)}},icon('image'),el('span',{text:spec.makeLabel||'Make one…'})):null,pick);
  if(!spec.fixed&&!spec.noText){
   const text=el('input',{type:'text',value:value??'',placeholder:spec.placeholder||'','aria-label':spec.label+' (path)'});
   if(spec.list)text.setAttribute('list',spec.list);
