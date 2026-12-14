@@ -116,11 +116,14 @@ def effect(kind):
   # True Draco's rule (EFFECT_ADD_EXTRA_TRIBUTE): the effect sits on the monster being summoned and names where extra
   # Tributes may come from. Every monster you own gets it at the start of the Duel, and any that reach your hand later.
   # It switches off for good once a Tribute Summon or Set has used a Spell or Trap.
+  # Tag (mexicanmagikarp on Discord, Dec 13: "doesn't let me and my friend tribute our backrow"): EVENT_STARTUP runs with
+  # the team's first duelist active, so the partner's Deck and opening hand are given the effect too (Duel.TagSwap, as
+  # artifact_effects.each_team_member); a 1-duelist side has GetPlayersCount 1 and swaps nothing.
   used='not used and eg:IsExists(function(c) return c:IsControler(0) and c:GetMaterial() and c:GetMaterial():IsExists(function(m) return m:IsPreviousLocation(LOCATION_SZONE) end,1,nil) end,1,nil)'
   out.append('''do local used=false
 local function give(c) if not c:IsMonster() or c:GetFlagEffect(93720111)>0 then return end c:RegisterFlagEffect(93720111,0,0,1)
  local x=Effect.CreateEffect(c) x:SetType(EFFECT_TYPE_SINGLE) x:SetProperty(EFFECT_FLAG_CANNOT_DISABLE|EFFECT_FLAG_UNCOPYABLE) x:SetCode(EFFECT_ADD_EXTRA_TRIBUTE) x:SetTargetRange(LOCATION_SZONE,0) x:SetCondition(function() return not used end) x:SetValue(POS_FACEUP_ATTACK|POS_FACEDOWN_DEFENSE) c:RegisterEffect(x,true) end
-'''+event('EVENT_STARTUP','for c in Duel.GetMatchingGroup(Card.IsMonster,0,LOCATION_HAND|LOCATION_DECK,0,nil):Iter() do give(c) end')
+'''+event('EVENT_STARTUP','local n=Duel.GetPlayersCount(0) for i=1,n do for c in Duel.GetMatchingGroup(Card.IsMonster,0,LOCATION_HAND|LOCATION_DECK,0,nil):Iter() do give(c) end if n>1 then Duel.TagSwap(0) end end')
    +' '+event('EVENT_TO_HAND','for c in eg:Filter(function(c) return c:IsControler(0) end,nil):Iter() do give(c) end')
    +' '+event('EVENT_SUMMON_SUCCESS','used=true --[[relic-hint]]',used)+' '+event('EVENT_MSET','used=true --[[relic-hint]]',used)+' end')
  elif key=='overkill_bounty':pass # Coins only: approved_relics.rewards.
