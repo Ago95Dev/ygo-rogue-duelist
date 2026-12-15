@@ -237,8 +237,21 @@ function rareRarities(p,base,packId,rerender){
 const allCardNames=()=>new Map([...game.cards.map(c=>[c[0],c[1]]),...(project.files['cards/cards.json']?.add||[]).map(c=>[Number(c.id),c.name||'New card'])]);
 function packCards(p,base){
  const box=el('div',{class:'field'},el('label',{text:'Cards in the pack'}),
-  el('small',{class:'hint',text:base?'The game\'s cards are already in. Tap a card on the left to take it out; add others from All cards.':'At least nine different cards, with Level 1-4 monsters a Duelist can Normal Summon. Rare cards come less often.'}));
- box.append(cardPicker({groups:[withPlacements(packZone(p,'common',base,'Common','C'),p,'common',base?.id??p.id),withPlacements(packZone(p,'rare',base,'Rare','R'),p,'rare',base?.id??p.id)],onChange:()=>changed()}));
+  el('small',{class:'hint',text:base?'The game\'s cards are already in. Tap a card on the left to take it out, or drag it between Common and Rare; add others from All cards.':'At least nine different cards, with Level 1-4 monsters a Duelist can Normal Summon. Rare cards come less often. Drag a chosen card between Common and Rare to move it.'}));
+ const packId=base?.id??p.id,lists={common:packZone(p,'common',base,'Common','C'),rare:packZone(p,'rare',base,'Rare','R')};
+ const common=withPlacements(lists.common,p,'common',packId),rare=withPlacements(lists.rare,p,'rare',packId);
+ // Dragging a card between Common and Rare (Dec 14): a card placed from its own screen changes its placement's rarity;
+ // a card of the pack's lists moves list, and one moved to Common loses its Rare-slot rarity.
+ const move=(id,from,to)=>{
+  const zone=to===rare?'rare':'common',was=zone==='rare'?'common':'rare';
+  const c=packId&&(project.files['cards/cards.json']?.add||[]).find(x=>Number(x.id)===id);
+  const at=c?(c.packs||[]).findIndex(x=>(x?.pack??x)===packId):-1;
+  if(at>=0)c.packs[at]={...(typeof c.packs[at]==='object'?c.packs[at]:{pack:packId}),rarity:zone==='rare'?'Rare':'Common'};
+  if(lists[was].ids().map(Number).includes(id)){lists[was].remove(id);lists[zone].add(id)}
+  else if(at<0){lists[zone].add(id);lists[was].remove(id)}
+  if(zone==='common'&&p.rarities?.[String(id)]){delete p.rarities[String(id)];if(!Object.keys(p.rarities).length)delete p.rarities}
+ };
+ box.append(cardPicker({groups:[common,rare],move,onChange:()=>changed()}));
  return box;
 }
 // ---- The game's shop categories (weights.json shop_categories, shop_category_boost; game: shop_rewards.py) --------------

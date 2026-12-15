@@ -204,6 +204,12 @@ img.icon{object-fit:contain;stroke:none}img.icon.pixel{image-rendering:pixelated
 .cp-chosen,.cp-pool{background:#0a151c;border:1px solid var(--line);border-radius:10px;padding:8px;min-width:0}
 .cp-chosen{max-height:620px;overflow:auto;display:grid;gap:10px;align-content:start}
 .cp-group h4{margin:0 0 6px;display:flex;gap:8px;align-items:baseline;font-size:14px}.cp-group h4 small{font-weight:400}
+/* Dragging a chosen card to another list (a pack's Common and Rare), Dec 14. */
+.cp-card.cp-drag{cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}.cp-card.dragging{opacity:.4}
+.cp-ghost{position:fixed;left:0;top:0;z-index:1000;pointer-events:none;opacity:.85;box-shadow:0 6px 18px #0008;border-radius:6px}
+.cp-dragging,.cp-dragging *{cursor:grabbing!important;user-select:none}
+.cp-dragging .cp-group{border-radius:8px;outline:1px dashed transparent;transition:outline-color .12s}
+.cp-group.drop-here{background:#bcdff622;outline-color:#bcdff6}
 .cp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:6px}
 .cp-pool{display:grid;gap:8px;align-content:start}
 .cp-pool-grid{max-height:520px;overflow:auto;grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
