@@ -3440,7 +3440,10 @@ function riteSpellsMarkup(player,kind){
  const spells=!busy&&m?.player===0&&m.type===M.SELECT_IDLECMD?(m.activates||[]).filter((c,i,all)=>(c.location===L.HAND||c.location===L.SZONE)&&(Number(card(c.code)?.data?.type)&0x82)===0x82&&all.findIndex(x=>x.location===c.location&&x.sequence===c.sequence)===i):[];
  return `<p>Ritual Summon these with a Ritual Spell from your hand.</p>${spells.length?`<div class="cardgrid pile-inspection">${spells.map(c=>`<div>${cardButton(c.code,`data-inspect="${c.code}"`)}${legalCardActions(0,c.location,c.sequence,c.code).map(a=>`<button data-do="pile-action" data-address="0,${c.location},${c.sequence},${c.code}" data-action="${a.response.action}" data-index="${a.response.index}">${esc(a.label.split(' · ')[0])}</button>`).join('')}</div>`).join('')}</div>`:''}`;
 }
+// A watched CPU duel (watchPresenter) shows each side under its duelist's name, and both Decks and Extra Decks (Xaddgx, Dec 15).
+const watchedName=player=>tagUI?.watching?snapshot?.tag?.names?.[player]?.[0]||'':'';
 function showPile(player,kind){previewLocation=null;
+ if(kind==='deck'&&tagUI?.watching)return showDeckList(player);
  // The Deck stays hidden; it only lists the cards that can Special Summon themselves from it right now.
  if(kind==='deck'){const summons=busy?[]:pileSummons(player,'deck');if(!summons.length)return toast('This pile is hidden.');return dialog('Special Summon from your Deck',`<div class="cardgrid pile-inspection">${summons.map(c=>`<div>${cardButton(c.code,`data-inspect="${c.code}"`)}${legalCardActions(0,L.DECK,c.sequence,c.code).map(a=>`<button data-do="pile-action" data-address="0,${L.DECK},${c.sequence},${c.code}" data-action="${a.response.action}" data-index="${a.response.index}">${esc(a.label.split(' · ')[0])}</button>`).join('')}</div>`).join('')}</div>`)}
  const watching=!!tagUI?.watching;if(kind==='extra'&&player===1&&!watching)return toast('This pile is hidden.');let cards=kind==='extra'?[...engine.query(player,L.EXTRA),...riteExtra(player)]:snapshot.players[player][kind];cards=cards.filter(Boolean);dialog((watchedName(player)?watchedName(player)+'’s ':player?'Opponent’s ':'Your ')+({extra:'Extra Deck',grave:'Graveyard',banished:'Banished cards'}[kind]),`<div class="cardgrid pile-inspection">${cards.map(c=>(player===0||watching||kind==='grave'||c.position&5)?`<div>${cardButton(c.code,`data-inspect="${c.code}" data-location="${player},${c.location??({extra:L.EXTRA,grave:L.GRAVE,banished:L.REMOVED}[kind])},${c.sequence}"`)}${!busy?legalCardActions(player,c.location??({extra:L.EXTRA,grave:L.GRAVE,banished:L.REMOVED}[kind]),c.sequence,c.code).map(a=>`<button data-do="pile-action" data-address="${player},${c.location??({extra:L.EXTRA,grave:L.GRAVE,banished:L.REMOVED}[kind])},${c.sequence},${c.code}" data-action="${a.response.action}" data-index="${a.response.index}">${esc(a.label.split(' · ')[0])}</button>`).join(''):''}</div>`:'<img src="assets/card-back.jpg" alt="Face-down banished card">').join('')}</div>${cards.length?'':'<p>This pile is empty.</p>'}${riteSpellsMarkup(player,kind)}`)}
@@ -3451,10 +3454,7 @@ function showPile(player,kind){previewLocation=null;
 
 document.addEventListener('pointerdown',e=>{if(e.button!==0||screen!=='duel')return;const el=e.target.closest('[data-preview]');if(el&&!modal.contains(el))setPreview(el.dataset.preview,el)},true);
 
-// A watched CPU duel (watchPresenter) shows each side under its duelist's name, and both Decks and Extra Decks (Xaddgx, Dec 15).
-const watchedName=player=>tagUI?.watching?snapshot?.tag?.names?.[player]?.[0]||'':'';
 document.addEventListener('pointerover',e=>{if(e.pointerType&&e.pointerType!=='mouse')return;const x=e.target.closest('[data-preview]');if(x&&screen==='duel')setPreview(x.dataset.preview,x)});
- if(kind==='deck'&&tagUI?.watching)return showDeckList(player);
 
 
 document.addEventListener('pointerdown',e=>{if(e.button!==0||!e.target.closest('[data-do="toggle-chain"]'))return;e.preventDefault();action('toggle-chain');},true);
