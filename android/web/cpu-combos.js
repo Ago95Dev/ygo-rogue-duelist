@@ -27,6 +27,9 @@ export function comboPlanner(x){
  const reveal=n=>{const down=set(n);return down?flipStep(down):summonStep(n)};
  const setStep=n=>{const index=fromPrompt('monster_sets',n);return index<0?null:{kind:'set',index,code:n}};
  const normalLeft=()=>list('summons').length>0||list('monster_sets').length>0||e.normalSummonTurn?.[p]!==e.turn;
+ // flag Dec 15 (42ea83ed): a face-up Necrovalley negates every effect that moves a card out of the Graveyard, so a line that
+ // opens with Premature Burial, Monster Reborn or Call of the Haunted (or splits Valkyrion back from the GY) only pays for nothing.
+ const graveLocked=()=>[...back,...theirBack].some(c=>face(c)&&!c.is_disabled&&name(c)==='Necrovalley');
  const normalSummonable=c=>monster(c)&&!(data(c).type&0xc0)&&!/cannot be Normal Summoned/i.test(e.cards.get(c.code)?.desc||'');
  const tributes=c=>{const level=lvl(c);return /^(?:Slifer the Sky Dragon|Obelisk the Tormentor|The Winged Dragon of Ra)$/.test(name(c))?3:level>6?2:level>4?1:0};
  const cheapest=()=>[...own].sort((a,b)=>Math.max(0,atk(a))-Math.max(0,atk(b)));
@@ -373,7 +376,7 @@ export function comboPlanner(x){
  }
  // Valkyrion splits back into its three Magnets when that is the attack that wins.
  function valkyrionLine(){
-  const body=up('Valkyrion the Magna Warrior'),start=body&&useStep('Valkyrion the Magna Warrior');if(!start||free<2)return [];
+  const body=up('Valkyrion the Magna Warrior'),start=body&&useStep('Valkyrion the Magna Warrior');if(!start||free<2||graveLocked())return [];
   const parts=['Alpha The Magnet Warrior','Beta The Magnet Warrior','Gamma the Magnet Warrior'].map(n=>q(p,L.GRAVE).find(c=>name(c)===n));
   return parts.every(Boolean)?[{id:'valkyrion',start,payoff:parts,normal:false,lost:[body],onlyLethal:true}]:[];
  }
@@ -668,7 +671,7 @@ export function comboPlanner(x){
  // deck trace, 2026-11-22). Only when nothing in the Graveyards could do it alone.
  const REVIVALS=['Monster Reborn','Premature Burial','Call of the Haunted'];
  function reviveTributeLine(){
-  if(!spellsOk||free<1||!normalLeft())return [];
+  if(!spellsOk||free<1||!normalLeft()||graveLocked())return [];
   const wall=Math.max(0,...enemy.filter(t=>face(t)&&(t.position&1)).map(atk));
   const lines=[];
   for(const n of REVIVALS){
@@ -688,7 +691,7 @@ export function comboPlanner(x){
  // fusion line: the materials it spends can add up to more ATK (Masaki 1100 + Flame Manipulator 900) while neither beats
  // the 1400 Toon Mermaid that the 1800 Flame Swordsman does.
  function reviveFusionLine(){
-  if(!spellsOk||free<1||!has(hand,'Polymerization'))return [];
+  if(!spellsOk||free<1||!has(hand,'Polymerization')||graveLocked())return [];
   for(const n of REVIVALS){
    const start=useStep(n);if(!start||n==='Premature Burial'&&e.lp[p]<=800)continue;
    const pool=[...q(p,L.GRAVE),...(n==='Monster Reborn'?q(1-p,L.GRAVE):[])].filter(c=>monster(c)&&!exodiaPieces.has(c.code)&&specialOk(c));

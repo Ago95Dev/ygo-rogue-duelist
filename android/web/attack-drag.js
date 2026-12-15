@@ -124,11 +124,14 @@ export function installAttackDrag(api){
  function step(){
   stepTimer=0;if(!intent)return;
   const pending=api.pending();
-  if(performance.now()>intent.until||!api.active(true)){intent=null;return}
+  // flag Dec 15 (49da311b): the target prompt was drawn while this drag still owed its target, so "Cancel attack" was left out;
+  // when the drag gives up (the dropped monster cannot be attacked, e.g. Legendary Fisherman under Umi) the prompt is drawn again.
+  const giveUp=()=>{const owed=!intent.direct;intent=null;if(owed&&api.active(true))api.rerender?.()};
+  if(performance.now()>intent.until||!api.active(true)){giveUp();return}
   if(pending===intent.prompt)return; // the attack is still being sent (Tag) or the board is redrawing
   if(api.busy()){stepTimer=setTimeout(step,60);return}
   const next=dragAttackStep(intent,pending,{M:api.M,L:api.L,hint:api.hint(),attacker:api.attacker()});
-  if(!next){intent=null;return}
+  if(!next){giveUp();return}
   intent.prompt=pending;
   if(next.kind==='yesno'){if(intent.direct)intent=null;api.answerYesNo(next.yes)}
   else{intent=null;api.chooseTarget(next.index)}

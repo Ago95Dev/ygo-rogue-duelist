@@ -2430,7 +2430,7 @@ const attackDrag=installAttackDrag({M,L,root:()=>app,
  attackFor:seq=>{const c=snapshot?.players?.[0]?.monsters?.[seq];if(!c)return null;const choice=legalCardActions(0,L.MZONE,seq,c.code).find(a=>a.response.type===R.SELECT_BATTLECMD&&a.response.action===B.SELECT_BATTLE);return choice?{choice,canDirect:!!engine.pending.attacks?.[choice.response.index]?.can_direct}:null},
  declare:(choice,seq)=>{removeActions();const c=snapshot.players[0].monsters[seq];stageChoice(choice.response,choice.label,c?.code||0,{controller:0,location:L.MZONE,sequence:seq})},
  answerYesNo:yes=>{const i=engine.choices().findIndex(a=>a.response.yes===yes);if(i>=0)action('response',{dataset:{response:String(i)}})},
- chooseTarget:i=>chooseTarget(i),onStart:()=>removeActions()});
+ chooseTarget:i=>chooseTarget(i),rerender:()=>renderDuel(),onStart:()=>removeActions()});
 // Drag a hand card onto your field to play it (hand-drag.js, user 2026-11-22). It replays the taps: one legal action plays,
 // several open the action buttons where it was dropped, and the dropped zone answers the zone prompt that follows.
 const handDrag=installHandDrag({M,L,I,root:()=>app,
