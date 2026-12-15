@@ -9,11 +9,12 @@
    "opponent": 11,
    "name": "Yami Marik",
    "tiers": [
+    1,
     2,
     3,
     4
    ],
-   "why": "burn with Gravity Bind and Level Limit - Area B locks"
+   "why": "burn (Ookazi, Hinotama, Sparks, Bowganian) behind walls, then Gravity Bind and Level Limit - Area B locks"
   },
   {
    "opponent": 27,
@@ -221,6 +222,30 @@
     2
    ],
    "why": "Messenger of Peace with Blast Magician burn (cpu-decks forum stall group)"
+  },
+  {
+   "opponent": 162,
+   "name": "Dandylion",
+   "tiers": [
+    3
+   ],
+   "why": "Dandylion, Stray Lambs and Scapegoat token walls with Share the Pain and Creature Swap (user, Dec 15)"
+  },
+  {
+   "opponent": 106,
+   "name": "CITYDRIVER",
+   "tiers": [
+    4
+   ],
+   "why": "Fire Princess life gain burn behind Waboku and Cure Mermaid"
+  },
+  {
+   "opponent": 187,
+   "name": "Numinex",
+   "tiers": [
+    4
+   ],
+   "why": "Fire Princess life gain burn with Cure Mermaid and Spellbinding Circle"
   }
  ]
 }

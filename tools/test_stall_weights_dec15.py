@@ -24,7 +24,8 @@ for row in data['decks']:
         except Exception as e:
             ok = False
         check(ok, f"{row['name']} has a Tier {tier} deck")
-check(sw.weight(11, 1) == 1.0 and sw.weight(11, 2) == 0.5, "Yami Marik's Tier 1 deck is not stall, Tier 2 is")
+check(sw.weight(27, 3) == 1.0 and sw.weight(27, 4) == 0.5, "Marik Ishtar's Tier 3 deck is not stall, Tier 4 is")
+check(sw.weight(162, 3) == 0.5, 'Dandylion is a stall deck (user, Dec 15)')
 
 # No stall deck among the choices: the very same draws as before.
 plain = [1, 2, 3, 4, 5, 6, 7, 8]
