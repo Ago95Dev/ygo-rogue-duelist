@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FILES = ('mod-zip.js', 'mod-format.js', 'mod-options.js', 'mod-cosmetics.js', 'randomized-card-art.js', 'opponent-backgrounds.js')
+FILES = ('mod-zip.js', 'mod-format.js', 'mod-options.js', 'mod-cosmetics.js', 'randomized-card-art.js', 'opponent-backgrounds.js', 'extra-deck.js')
 
 
 def differing():

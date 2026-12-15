@@ -1,6 +1,7 @@
 // The mod being made: JSON files as objects, text files (code, CSS) as strings, pictures and sounds as bytes.
 // Saved on this device (IndexedDB) after every change; imported from and exported to the game's mod ZIP format.
 import {readZip,writeZip} from './lib/mod-zip.js';
+import {isExtraTypeName} from './lib/extra-deck.js';
 import {inspectMod,describeMod,checkManifest,CODE_FILE} from './lib/mod-format.js';
 import {refreshTokens} from './tokens.js';
 import {cardArchetypes,ownArchetypes,nearArchetypes,parseArchetypeCode,archetypeCodeProblem,knownArchetype} from './archetypes.js';
@@ -283,7 +284,7 @@ export function check(game){
  for(const c of (project.files['cards/cards.json']||{}).add||[]){
   if(c.type==='Token'&&(c.packs?.length||c.decks?.length))err(`Token ${c.id} (${c.name||'?'}): tokens go in no pack or deck; card effects make them.`);
   const per={};for(const d of c.decks||[]){if(!d.deck)continue;per[d.deck]=(per[d.deck]||0)+Math.max(1,Number(d.copies)||1);
-   if(d.section==='extra'&&!/Fusion/.test(c.type||''))err(`Card ${c.id} (${c.name||'?'}): only Fusion Monsters go in an Extra Deck (${d.deck}).`);
+   if(d.section==='extra'&&!isExtraTypeName(c.type))err(`Card ${c.id} (${c.name||'?'}): only Fusion, Synchro, Xyz and Link Monsters go in an Extra Deck (${d.deck}).`);
    if(d.section==='extra'&&/^tutorial-/.test(d.deck))warn(`Card ${c.id}: Opening Duel decks have no Extra Deck, so it never appears in ${d.deck}'s.`)}
   for(const [deck,n] of Object.entries(per))if(n>3)err(`Card ${c.id} (${c.name||'?'}): ${n} copies in ${deck}; a deck holds 3 at most.`);
   // Blocks that make "a token" of their own choosing need one picked (tokens.js).

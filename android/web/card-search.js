@@ -111,9 +111,8 @@ export function splitDeckMarkup(deck,rest,cardMarkup,extraTab,page=null,counts=n
  if(!isExtra||!extra.length&&!rest.some(isExtra))return pane('deck-pane','Deck',deck,'Tap a card in your collection to add it.')+collection;
  return `<div class="deck-split-side${hidden?' extra-hidden':''}">${pane('deck-pane','Deck',deck.filter(i=>!isExtra(i)),'Tap a card in your collection to add it.')}${pane('deck-extra-pane','Extra Deck',extra,'')}</div>`+collection;
 }
-// Fusion, Synchro, Xyz and Link: the cards the split's Extra Deck pane holds.
-export const EXTRA_DECK_TYPES=0x40|0x2000|0x800000|0x4000000;
-export const isExtraDeckCard=c=>!!((c?.data?.type|0)&EXTRA_DECK_TYPES);
+// Fusion, Synchro, Xyz and Link: the cards the split's Extra Deck pane holds (extra-deck.js, the game's one rule).
+export {EXTRA_DECK_TYPES,isExtraDeckCard} from './extra-deck.js';
 // Real counts per pane when stacks fold copies into one tile; `deck` and `rest` are the unfolded lists.
 export function splitCounts(deck,rest,isExtra){let n=0;for(const i of deck)if(isExtra(i))n++;return {'deck-pane':deck.length-n,'deck-extra-pane':n,'collection-pane':rest.length}}
 // Scroll positions of every deck scroller in `root` (one grid, or both split panes), so a redraw can put them back.

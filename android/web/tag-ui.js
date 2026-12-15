@@ -57,6 +57,7 @@ import {isFavouritePack,favouritesFirst,packStar,favouritesInStock} from './pack
 import {relicLockButton,relicLockClass,relicBanishButton,relicBanishPrice,relicBanishRequest} from './relic-lock.js';
 import {cardMark,nextMark,markTile,paintMarks,packStarMark} from './card-marks.js';
 import {searchMarks} from './card-search.js';
+import {isExtraDeckCard} from './extra-deck.js';
 import {mountRunProgress} from './run-progress.js';
 import {mountRunCard,copyRunCard,saveRunCard,runCardName,runCardDeckButton,offerRunCardDeck,toggleRunCardDeck} from './run-card.js';
 import {assetURL} from './startup-assets.js';
@@ -246,7 +247,7 @@ export class TagUI {
 
   const locked=v.ready[v.seat],fixed=fixedDeck(r,c);
 
-  const mainCount=r.selected.filter(i=>!(this.cardById(r.pool[i])?.data.type&64)).length,validSize=fixed||mainCount>=(deckMinimum(r,this.content.characters[r.character]))&&mainCount<=deckMaximum(r,this.content.characters[r.character]);
+  const mainCount=r.selected.filter(i=>!isExtraDeckCard(this.cardById(r.pool[i]))).length,validSize=fixed||mainCount>=(deckMinimum(r,this.content.characters[r.character]))&&mainCount<=deckMaximum(r,this.content.characters[r.character]);
 
   const lockedCount=v.ready.filter(Boolean).length;
 
@@ -278,7 +279,7 @@ export class TagUI {
   // Every opponent pick shows the team's coins, not only the boss pick: Reveal costs coins (Discord 2026-11-29, Nori).
   const coinsLine=`<span class="tag-boss-coins"> · Team coins ${coinLabel(r.gold)}</span>`;
 
-  const body=this.tab==='deck'&&c.copycat?`<section class="tag-hidden-deck"><img src="assets/card-back.jpg" alt="Hidden deck"><h2>${c.copycat?"Copy of opponent's deck":'Chosen reward deck'}</h2></section>${bountyBanner(r)}`:this.tab==='deck'?`<div class="scroll draft-scroll tag-deck-scroll"><div class="draft-summary"><div><p class="draft-count">${main} / ${deckMinimum(r,this.content.characters[r.character])}+ minimum main ${deckKindsMarkup(r.selected.map(i=>Number(lookup(r.pool[i])?.data.type)).filter(t=>!(t&64)))} · ${extraDeckMarkup(r.selected.length-main)}${/* The default copy limit is not stated (user, Dec 15) */r.artifacts.includes('broken_limiter')?' · No copy limit (Broken Limiter).':''}${/* 50K survey, Dec 10: Attribute/Type counts as in solo */deckTraitsLine(r.selected.map(i=>lookup(r.pool[i])).filter(c=>c&&!(c.data.type&64)))}</p><p class="draft-inspect-help">${fixed?'Fixed deck is read-only.':locked?'Locked in · tapping a card unlocks your pick':''}</p></div>${ready}</div>${bountyBanner(r)}${deckToolbar(this,{searchKey:'tag-deck',sorts:TAG_DECK_SORTS,idPrefix:'tag',action:(label,name,attrs)=>button(label,name,attrs)})}${cards}</div>`:`${boss?bossBanner(r)+wallet:''}<div class="tag-draft-controls" role="status" aria-live="polite">${pickLine}${coinsLine}</div><div class="routes tag-routes">${opponents}</div>`;
+  const body=this.tab==='deck'&&c.copycat?`<section class="tag-hidden-deck"><img src="assets/card-back.jpg" alt="Hidden deck"><h2>${c.copycat?"Copy of opponent's deck":'Chosen reward deck'}</h2></section>${bountyBanner(r)}`:this.tab==='deck'?`<div class="scroll draft-scroll tag-deck-scroll"><div class="draft-summary"><div><p class="draft-count">${main} / ${deckMinimum(r,this.content.characters[r.character])}+ minimum main ${deckKindsMarkup(r.selected.map(i=>lookup(r.pool[i])).filter(c=>c&&!isExtraDeckCard(c)).map(c=>Number(c.data.type)))} · ${extraDeckMarkup(r.selected.length-main)}${/* The default copy limit is not stated (user, Dec 15) */r.artifacts.includes('broken_limiter')?' · No copy limit (Broken Limiter).':''}${/* 50K survey, Dec 10: Attribute/Type counts as in solo */deckTraitsLine(r.selected.map(i=>lookup(r.pool[i])).filter(c=>c&&!isExtraDeckCard(c)))}</p><p class="draft-inspect-help">${fixed?'Fixed deck is read-only.':locked?'Locked in · tapping a card unlocks your pick':''}</p></div>${ready}</div>${bountyBanner(r)}${deckToolbar(this,{searchKey:'tag-deck',sorts:TAG_DECK_SORTS,idPrefix:'tag',action:(label,name,attrs)=>button(label,name,attrs)})}${cards}</div>`:`${boss?bossBanner(r)+wallet:''}<div class="tag-draft-controls" role="status" aria-live="polite">${pickLine}${coinsLine}</div><div class="routes tag-routes">${opponents}</div>`;
 
   // The shop's deck editor trades too (user, 2026-11-23; AngelSad on Discord looked for it there on 2026-11-22).
   const tradeVote=this.tab==='deck'&&r.round>0&&v.trade?.available!==false?button(v.trade?.status==='received'?'Cards received':`Trade ${v.trade?.votes.filter(Boolean).length||0}/2${v.trade?.votes[v.seat]?' ✓':''}`,v.trade?.status==='received'?'trade-receipt':'trade-vote',`class="tag-trade-vote" ${waiting||this.working?'disabled':''}`):'';
@@ -799,7 +800,7 @@ export class TagUI {
    // The swords lock in at once: the deck and this opponent. On the locked opponent they unlock; on another, they move the lock.
    else if(action==='lock-opponent'){
 
-    const v=this.view,run=v.run,c=this.content.characters[run.character],main=run.selected.filter(i=>!(this.cardById(run.pool[i])?.data.type&64)).length;
+    const v=this.view,run=v.run,c=this.content.characters[run.character],main=run.selected.filter(i=>!isExtraDeckCard(this.cardById(run.pool[i]))).length;
 
     if(v.ready[v.seat]&&v.opponents[v.seat]===id)await this.session.request('unready');
 
