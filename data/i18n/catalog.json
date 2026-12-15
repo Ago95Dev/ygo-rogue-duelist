@@ -25405,13 +25405,13 @@
  },
  {
   "group": "relic",
-  "en": "Your \"Sanga of the Thunder\", \"Kazejin\" and \"Suijin\" gain effects for each of them you control. 1 or more: When one of them attacks an opponent's monster, that monster's ATK becomes 0 in the Damage Step, until the End Phase. 2 or more: Once per turn each, during your opponent's turn, when your opponent activates a monster effect or a Spell, you can negate that effect, then return that card to the hand. 3: Once per turn, you can Special Summon \"Gate Guardian\" from your Deck, ignoring its Summoning conditions.",
+  "en": "Your \"Sanga of the Thunder\", \"Kazejin\" and \"Suijin\" gain these effects, depending on how many of them you control. ● 1 or more: When this card attacks an opponent's monster, that monster's ATK becomes 0 in the Damage Step, until the End Phase. ● 2 or more: Once per turn, during your opponent's turn, when your opponent activates a monster effect or a Spell, you can negate that effect, then return that card to the hand. ● 3: Once per turn, you can Special Summon \"Gate Guardian\" from your Deck, ignoring its Summoning conditions.",
   "kind": "exact",
   "ctx": "text added 2026-11-18 (Jin Trio, Ultimate Gate Combination)"
  },
  {
   "group": "relic",
-  "en": "At the start of each Duel, add 1 \"Sanga of the Thunder\", 1 \"Kazejin\" and 1 \"Suijin\" from your Deck to your hand, except any already in your hand. Your \"Gate Guardian\", \"Sanga of the Thunder\", \"Kazejin\" and \"Suijin\" gain these effects, whatever else you control: When it attacks an opponent's monster, that monster's ATK becomes 0 in the Damage Step, until the End Phase. Once per turn each, during your opponent's turn, when your opponent activates a monster effect or a Spell, you can negate that effect, then return that card to the hand. Once per turn, you can Special Summon \"Gate Guardian\" from your Deck, ignoring its Summoning conditions.",
+  "en": "At the start of each Duel, add 1 \"Sanga of the Thunder\", 1 \"Kazejin\" and 1 \"Suijin\" from your Deck to your hand, except any already in your hand. Your \"Gate Guardian\", \"Sanga of the Thunder\", \"Kazejin\" and \"Suijin\" gain these effects, whatever else you control. ● When this card attacks an opponent's monster, that monster's ATK becomes 0 in the Damage Step, until the End Phase. ● Once per turn, during your opponent's turn, when your opponent activates a monster effect or a Spell, you can negate that effect, then return that card to the hand. ● Once per turn, you can Special Summon \"Gate Guardian\" from your Deck, ignoring its Summoning conditions.",
   "kind": "exact",
   "ctx": "text added 2026-11-18 (Jin Trio, Ultimate Gate Combination)"
  },
@@ -29581,7 +29581,7 @@
  },
  {
   "group": "relic",
-  "en": "Rock monsters you control gain 600 ATK/DEF and can change their battle positions the turn they are Summoned or Set. Twice per turn, during your Main Phase: You can change 1 face-up monster you control to face-down Defense Position.",
+  "en": "Rock monsters you control gain 600 ATK/DEF and can change their battle positions the turn they are Summoned or Set. Monsters you control gain this effect. ● Twice per turn, during your Main Phase: You can change this card to face-down Defense Position.",
   "kind": "exact",
   "ctx": "relic effect (living_monolith)"
  },
@@ -32077,7 +32077,7 @@
  },
  {
   "group": "relic",
-  "en": "Once per turn: You can target 1 Reptile monster you control and 1 monster in either GY; until the end of this turn, that Reptile monster's name and original ATK/DEF become the same as that monster's.",
+  "en": "Reptile monsters you control gain this effect. ● Once per turn: You can target this card and 1 monster in either GY; until the end of this turn, this card's name and original ATK/DEF become the same as that monster's.",
   "kind": "exact",
   "ctx": "relic effect (mimicry)"
  },
@@ -32113,7 +32113,7 @@
  },
  {
   "group": "relic",
-  "en": "Reptile monsters you control gain 600 ATK, and are also treated as every Type and Attribute. Once per turn: You can target 1 monster in either GY; the names, Levels, and original ATK/DEF of all Reptile monsters you control become the same as that monster's.",
+  "en": "Reptile monsters you control gain 600 ATK, are also treated as every Type and Attribute, and gain this effect. ● Once per turn: You can target 1 monster in either GY; the names, Levels, and original ATK/DEF of all Reptile monsters you control become the same as that monster's.",
   "kind": "exact",
   "ctx": "relic effect (perfect_adaptation)"
  },
@@ -32443,7 +32443,7 @@
  },
  {
   "group": "relic",
-  "en": "WATER monsters you control gain 400 ATK/DEF. Each time a WATER monster you control is destroyed by battle, return the monster that destroyed it to the hand. Once per turn, during your Main Phase, if you control 3 or more face-up WATER monsters: You can target 1 card your opponent controls; return it to the hand.",
+  "en": "WATER monsters you control gain 400 ATK/DEF. Each time a WATER monster you control is destroyed by battle, return the monster that destroyed it to the hand. WATER monsters you control gain this effect. ● Once per turn, during your Main Phase, if you control 3 or more face-up WATER monsters: You can target 1 card your opponent controls; return it to the hand.",
   "kind": "exact",
   "ctx": "relic effect (maelstrom)"
  },
@@ -32767,7 +32767,7 @@
  },
  {
   "group": "relic",
-  "en": "Once per turn, during your Main Phase: You can reveal 1 Fusion Monster in your Extra Deck, then target 2 monsters you control; until the end of this turn, they are treated as the Fusion Materials listed on the revealed monster.",
+  "en": "Monsters you control gain this effect. ● Once per turn, during your Main Phase: You can reveal 1 Fusion Monster in your Extra Deck, then target 2 monsters you control; until the end of this turn, they are treated as the Fusion Materials listed on the revealed monster.",
   "kind": "exact",
   "ctx": "relic effect (tainted_goddess_blessing)"
  },

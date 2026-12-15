@@ -3549,6 +3549,8 @@ dialog:has(>.relic-card)>.modal-head{position:absolute;top:8px;right:8px;left:au
 .relic-card-price img,.relic-card-price svg{width:20px;height:20px;object-fit:contain}
 .relic-card-text{align-self:stretch;padding:12px 14px;border:1px solid transparent;border-radius:10px;background:#0a1b24}
 .relic-card-text>p{margin:0;font-size:16px;line-height:1.5;color:#eef5f3}
+/* The effects a relic gives monsters are "●" lines, one per line like a card's (user, 2026-12-15). */
+.relic-card-text>p,.route-relic-detail p{white-space:pre-line}
 .relic-card-text>.relic-benefit,.relic-card-text>.relic-drawback{font-size:15px;margin:0}
 .relic-card-text>.relic-drawback{margin-top:8px}
 .relic-card>.fusion-material{align-self:stretch;margin-top:0}

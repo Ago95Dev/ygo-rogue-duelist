@@ -51,7 +51,7 @@ const ctx=(code,{owned,granted=true,script=true}={})=>({code,relics:owned.map(re
 // A monster with an effect of its own plus Living Monolith's: two activations, the second is the relic's.
 const own=byName('Kazejin'),monolith=effectChoices([{description:String(BigInt(own.id)<<20n|0n)},{description:'1153'}],ctx(own.id,{owned:['living_monolith']}));
 eq(monolith[1].source,'Living Monolith','Living Monolith\'s effect names Living Monolith, not the monster');
-ok(/^Twice per turn, during your Main Phase: You can change 1 face-up monster you control to face-down Defense Position/.test(monolith[1].text),'with Living Monolith\'s own sentence, not its whole text: '+monolith[1].text);
+ok(/^Twice per turn, during your Main Phase: You can change this card to face-down Defense Position/.test(monolith[1].text),'with Living Monolith\'s own sentence, not its whole text: '+monolith[1].text);
 eq(monolith[0].source,'','the monster\'s own effect names no relic');
 // Kazejin made a Reptile by Perfect Adaptation: Gate Calling quotes "Kazejin" but did not give the copy effect.
 const copy=effectChoices([{description:'1110'}],ctx(own.id,{owned:['gate_calling','perfect_adaptation']}));

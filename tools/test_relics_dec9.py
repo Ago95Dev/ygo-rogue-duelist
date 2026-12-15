@@ -45,7 +45,7 @@ for lang in ('de','es','fr','it','ja','ko','pt','zh','ar'):
  table=json.loads((ROOT/f'data/i18n/ui/{lang}.json').read_text(encoding='utf-8-sig'))
  for key in mine:
   name,_,text=ARTIFACTS[key]
-  assert name in table and text in table,(lang,key)
+  assert name in table and ' '.join(text.split()) in table,(lang,key)  # the screen reads line breaks as spaces (i18n.js)
 mapped=set().union(*s.CATEGORY_RELICS.values())
 assert set(RELICS)<=mapped,set(RELICS)-mapped
 assert not set(NEW)&mapped,'fused relics are never shop offers'

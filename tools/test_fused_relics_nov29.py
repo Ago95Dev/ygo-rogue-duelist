@@ -31,7 +31,7 @@ for lang in ('de','es','fr','it','ja','ko','pt','zh'):
  table=json.loads((ROOT/f'data/i18n/ui/{lang}.json').read_text(encoding='utf-8-sig'))
  for key in NEW:
   name,_,text=ARTIFACTS[key]
-  assert name in table and text in table,(lang,key)
+  assert name in table and ' '.join(text.split()) in table,(lang,key)  # the screen reads line breaks as spaces (i18n.js)
 
 (ROOT/'temp').mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory(prefix='fusions-nov29-',dir=ROOT/'temp') as tmp:
