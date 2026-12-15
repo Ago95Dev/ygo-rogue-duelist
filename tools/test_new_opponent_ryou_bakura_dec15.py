@@ -20,9 +20,9 @@ index = json.loads((ROOT / 'data/decks/index.json').read_text(encoding='utf8'))
 char = content.CHARACTERS[CID]
 ok(char['name'] == 'Ryou Bakura' and char['tier'] == 1 and char.get('opponent_only'), 'identity 213 is Ryou Bakura, Tier 1')
 ok([content.CHARACTERS[i]['name'] for i in (208, 209, 210, 211, 212)] == ['Jafar Shin', 'Para', 'Dox', 'Miho Nosaka', 'Blast Magician'], 'earlier forum opponents unchanged')
-ok(row['tier_decks'] == {'1': 'opponent-213-tier-1'} and index['opponent-213-tier-1'] == 'ryou-bakura-tier-1', 'one Tier 1 deck')
+ok(row['tier_decks'].get('1') == 'opponent-213-tier-1' and set(row['tier_decks']) <= {'1', '3'} and index['opponent-213-tier-1'] == 'ryou-bakura-tier-1', 'one Tier 1 deck')
 ok('MAGIKYLE' in row['source'], 'deck creator credited')
-for stage, wanted in ((1, True), (4, False), (7, False)):
+for stage, wanted in ((1, True), (4, False)):  # Tier 3 deck added later on Dec 15
     ok((CID in content.eligible_opponents(stage, 0)) == wanted, f'in duels at stage {stage} only if Tier 1')
 record = content.opponent_record(1, CID)
 counts = Counter(record['main'] + record['extra'])
