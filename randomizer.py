@@ -3551,6 +3551,10 @@ def effect_text(card):
    first_t=next((p for p in acts if 'tclause' in ACTS.get(p['k'],{})),None)
    own_t=lambda p,c:(_fmt(ACTS[p['k']]['tclause'],p,c)+'; '+_act_text(p,c)) if p is not first_t and 'tclause' in ACTS.get(p['k'],{}) else _act_text(p,c)
    effects=_chain(acts,card,own_t)
+   # "you can Special Summon 1 ..." as the first step is the whole effect, not a choice as it resolves: it reads like a
+   # real summon Spell ("Special Summon 1 DARK Spellcaster monster from your Deck or GY.") and needs a free zone and a
+   # monster to be activated (randomizer.lua R.Act.ss_optional; ManDeDeDe, Discord Dec 14: activated with a full field)
+   if acts[0]['k']=='ss_optional' and slot!='s_ritual' and not wrap and effects.startswith('you can '):effects=effects[len('you can '):]
   if wrap:effects=_wrap_text(wrap,effects,card)
   # Costs and targets come before the semicolon; what happens on resolution comes after (official card wording).
   cost=_join([_fmt(COSTS[p['k']]['text'],p,card) for p in costs]) if costs else ''

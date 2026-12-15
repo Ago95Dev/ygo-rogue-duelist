@@ -6214,5 +6214,9 @@
 {"key": "Discard {n1} card and skip your normal draw;", "count": 0, "example": "Discard 1 card and skip your normal draw;"},
 {"key": "Banish {n1} {a1} monsters from your GY and pay {n2} LP, then", "count": 0, "example": "Banish 2 DARK monsters from your GY and pay 500 LP, then"},
 {"key": "Change the target of that Spell to another appropriate monster, neither player can activate Trap Cards this turn, then", "count": 0, "example": "Change the target of that Spell to another appropriate monster, neither player can activate Trap Cards this turn, then"},
-{"key": "Banish {n1} card from your GY, then", "count": 0, "example": "Banish 1 card from your GY, then"}
+{"key": "Banish {n1} card from your GY, then", "count": 0, "example": "Banish 1 card from your GY, then"},
+{"key": "Special Summon {n1} {a1} {r1} monster from your Deck or GY.", "count": 0, "example": "Special Summon 1 DARK Spellcaster monster from your Deck or GY."},
+{"key": "Special Summon {n1} {a1} {r1} monster from your Deck or GY, then", "count": 0, "example": "Special Summon 1 DARK Spellcaster monster from your Deck or GY, then draw 1 card."},
+{"key": "You can Special Summon {n1} {a1} {r1} monster from your Deck or GY.", "count": 0, "example": "You can Special Summon 1 DARK Spellcaster monster from your Deck or GY."},
+{"key": "You can Special Summon {n1} {a1} {r1} monster from your Deck or GY, then", "count": 0, "example": "Once per turn: You can Special Summon 1 DARK Spellcaster monster from your Deck or GY, then draw 1 card."}
 ]
