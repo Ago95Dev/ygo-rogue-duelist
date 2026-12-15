@@ -55,5 +55,5 @@ assert name=='Genetic Override' and price==content.ARTIFACTS['attribute_mutation
 assert 'Attribute Mutation' not in text and 'Unstable DNA' not in text,'no relic text names its pieces'
 assert content.ART_INFO['genetic_override']['art']=='DNA Surgery'
 `],{cwd:root,encoding:'utf8',stdio:'inherit'});
-assert.equal(meta.artifactInfo.genetic_override.art,74701381,'DNA Surgery art');assert.deepEqual(meta.fusionMaterials.genetic_override,{pieces:['attribute_mutation','unstable_dna'],needed:2},'the app lists both fused relics as its Fusion Material');
+assert.ok([74701381,'Genetic Override.png'].includes(meta.artifactInfo.genetic_override.art),'DNA Surgery art or Nori\'s cutout');assert.deepEqual(meta.fusionMaterials.genetic_override,{pieces:['attribute_mutation','unstable_dna'],needed:2},'the app lists both fused relics as its Fusion Material');
 console.log('PASS Genetic Override: every Type and Attribute for yours, the pick for the opponent, +300 per monster on the field; fuses from the two fused relics, their pieces not offered again');

@@ -25,8 +25,9 @@ assert ARTIFACTS['doomsday_clock'][1]==110
 # 2. Art: a card illustration no other relic uses.
 custom=json.loads((ROOT/'data/relic-custom-art.json').read_text(encoding='utf-8'))
 for key in NEW:
+ if key in custom:continue  # a drawn cutout replaced the card art (Nori and Deds, Dec 14-15)
  art=ART_INFO[key]['art']
- assert art in g.BY_NAME and key not in custom,(key,art)
+ assert art in g.BY_NAME,(key,art)
  assert [k for k,v in ART_INFO.items() if v['art']==art]==[key],'art already used'
  assert (ROOT/'assets/relics'/f"{g.BY_NAME[art]['id']}.jpg").is_file(),'run tools/generate_art_crops.py'
 

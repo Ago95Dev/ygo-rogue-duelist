@@ -29,7 +29,7 @@ for(const size of T.TOURNAMENT_SIZES){
  ok(status()==='Every slot is filled.'&&!/disabled/.test(start()),`${size}: Start is enabled once every slot is filled by hand`);
 }
 const viewer=read('android/web/cpu-viewer.js');
-ok(/t\.slots\[t\.picking\]=\{id,tier\};t\.reveal=nextEmptySlot\(t,t\.picking\)/.test(viewer),'a pick marks the next empty slot');
+ok(/t\.slots\[t\.picking\]=[^;]*\{id,tier\}/.test(viewer)&&/t\.reveal=nextEmptySlot\(t,t\.picking\);t\.picking=null/.test(viewer),'a pick marks the next empty slot');
 ok(/if\(t\?\.reveal!=null\)\{const face=this\.root\.querySelector\(`\[data-cpu="t-slot"\]\[data-slot="\$\{t\.reveal\}"\]`\);t\.reveal=null;face\?\.scrollIntoView\?\.\(\{block:'nearest',inline:'nearest'\}\)\}/.test(viewer),'the bracket scrolls that slot into view');
 
 // --- 2. Firefox notice: "Don't show this again" (cynoid) ----------------------------------------------------------------

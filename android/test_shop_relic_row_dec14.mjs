@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const css = fs.readFileSync(new URL('./web/mobile.css', import.meta.url), 'utf8');
+const css = fs.readFileSync(new URL('./web/mobile.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const portraitStart = css.indexOf('/* Extra inventory uses equal rows; it must not collapse the explicit first row. */');
 assert.ok(portraitStart > 0, 'the compact shop inventory block is still there');
 const block = css.slice(portraitStart, css.indexOf('\n}\n', portraitStart) + 2);
