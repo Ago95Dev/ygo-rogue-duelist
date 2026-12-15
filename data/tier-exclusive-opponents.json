@@ -902,6 +902,7 @@
       "tier": 3,
       "deck": "opponent-89-tier-3",
       "tier_decks": {
+        "1": "opponent-89-tier-1",
         "3": "opponent-89-tier-3"
       },
       "sprite": "dm34.png",
@@ -915,7 +916,7 @@
         "draw",
         "effect"
       ],
-      "source": "Dragunfire's Discord deck suggestion (#Sid t3, 2026-11-12), placed as Duke Devlin by the user",
+      "source": "Dragunfire's Discord deck suggestion (#Sid t3, 2026-11-12), placed as Duke Devlin by the user; Tier 1 deck: Ago's Discord cpu-decks forum list \"Duke Devlin T1 | T2 | Endless\" (his T2 list), v2 of the CPU deck review, deck sim 54.5% T1 / 41.0% T2 / 16.0% T3, placed at Tier 1 (user, 2026-12-15: \"Yes, add all five\")",
       "fixed": true,
       "reward_pack": "WC4-24"
     },
@@ -1595,6 +1596,98 @@
         "burn"
       ],
       "source": "Player decklist (Xaddgx, Discord cpu-decks forum \"Blast Magician\", 2026-12-11, with CPU notes; CPU deck review 2026-12-14, recheck and play check 2026-12-14; deck sim 2026-12-15 after the CPU fixes: 66.5% T1 / 50.3% T2 / 27.9% T3), placed as Blast Magician Tier 2 (user, 2026-12-14: \"move blast magician to T2\"); portrait: the user's cutout",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 213,
+      "name": "Ryou Bakura",
+      "tier": 1,
+      "deck": "opponent-213-tier-1",
+      "tier_decks": {
+        "1": "opponent-213-tier-1"
+      },
+      "sprite": "dsod15.png",
+      "background": "character-backgrounds/36.jpg",
+      "theme": "Change of Heart, Brain Control and Creature Swap take the opponent's monsters, while Morphing Jar, Man-Eater Bug and White Magical Hat work from face-down.",
+      "reward_themes": [
+        "control",
+        "flip",
+        "Spellcaster",
+        "Fiend",
+        "fusion",
+        "effect"
+      ],
+      "source": "Player decklist (MAGIKYLE, Discord cpu-decks forum \"Ryou Bakura (Opening | T1 | T2 | T3)\"; CPU deck review 2026-12-14) with the user's changes (Dec 14): Enemy Controller, Fissure and one Trap Hole -> Tribute to the Doomed and Acid Trap Hole, the 2nd copies of weak Normal Monsters out, 2 Vorse Raider and Shrink in, one Book of Taiyou and Dark Mirror Force out; deck sim 54.7% T1 / 42.5% T2 / 19.5% T3; placed at Tier 1 (user, 2026-12-15: \"Yes, add all five\"); portrait: the game's existing Ryou Bakura portrait",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 214,
+      "name": "Yako Tenma",
+      "tier": 1,
+      "deck": "opponent-214-tier-1",
+      "tier_decks": {
+        "1": "opponent-214-tier-1"
+      },
+      "sprite": "opponents/yako-tenma.png",
+      "background": "character-backgrounds/61.jpg",
+      "theme": "Summoner Monk, Cost Down and Fiend's Sanctuary race to the Wicked Gods, while Rogue Doll, Mystical Elf and Silent Doom hold the line.",
+      "reward_themes": [
+        "Fiend",
+        "highlevel",
+        "summon",
+        "DARK",
+        "stall",
+        "normal"
+      ],
+      "source": "Player decklist (DingoStarr, Discord cpu-decks forum \"Yako Tenma\"; CPU deck review 2026-12-14) with v2 (user, Dec 14: keep one copy of each removed card, cut weak monsters instead): 1 each of Owner's Seal, Trap of Darkness and Multiply kept, Hourglass of Life x1, Hourglass of Courage x2, 53 cards; deck sim 49.6% T1 / 29.0% T2 / 10.0% T3; placed at Tier 1 (user, 2026-12-15: \"Yes, add all five\"); portrait: the user's cutout",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 215,
+      "name": "Card Shop Manager",
+      "tier": 1,
+      "deck": "opponent-215-tier-1",
+      "tier_decks": {
+        "1": "opponent-215-tier-1"
+      },
+      "sprite": "opponents/card-shop-manager.png",
+      "background": "character-backgrounds/62.jpg",
+      "theme": "Normal Monsters grow stronger with Heart of the Underdog and Dark Factory of Mass Production, and Enchanting Fitting Room and Order to Charge put them to work.",
+      "reward_themes": [
+        "normal",
+        "lowlevel",
+        "equip",
+        "battle",
+        "draw",
+        "control"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Card Shop Manager (T1-3)\"; CPU deck review 2026-12-14) with v3 of the review; deck sim 51.1% T1 / 38.0% T2 / 22.6% T3; placed at Tier 1 (user, 2026-12-15: \"Yes, add all five\"); portrait: the user's cutout",
+      "fixed": true,
+      "reward_pack": "WC4-24"
+    },
+    {
+      "character": 216,
+      "name": "Shadow Coliseum Manager",
+      "tier": 1,
+      "deck": "opponent-216-tier-1",
+      "tier_decks": {
+        "1": "opponent-216-tier-1"
+      },
+      "sprite": "opponents/shadow-coliseum-manager.png",
+      "background": "character-backgrounds/63.jpg",
+      "theme": "Kaiser Colosseum keeps the opponent's field no bigger than his own, while Gagagigo, Negate Attack and Attack and Receive hold off their attacks.",
+      "reward_themes": [
+        "Reptile",
+        "stall",
+        "continuous",
+        "battle",
+        "heal",
+        "negation"
+      ],
+      "source": "Player decklist (UberTrainer3000, Discord cpu-decks forum \"Shadow Coliseum manager (T1-3)\"; CPU deck review 2026-12-14) with v8 (the user's changes, Dec 14: one Terraforming, the Dian Ketos kept, Graceful Charity and Fissure out; then Drooling Lizard, Beaked Snake and Niwatori -> Swords of Revealing Light, a 2nd Sakuretsu Armor and Monster Reborn), 42 cards; deck sim 43.4% T1 / 24.4% T2 / 10.2% T3; placed at Tier 1 (user, 2026-12-15: \"Yes, add all five\"); portrait: the user's cutout",
       "fixed": true,
       "reward_pack": "WC4-24"
     }

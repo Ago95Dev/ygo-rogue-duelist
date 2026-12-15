@@ -35854,5 +35854,53 @@
   "en": "Hundred Dragon",
   "kind": "exact",
   "ctx": "Dec 15: card sleeve name (Deds' Hundred Dragon picture, the first Thousand Dragon sleeve)"
+ },
+ {
+  "group": "ui",
+  "en": "Change of Heart, Brain Control and Creature Swap take the opponent's monsters, while Morphing Jar, Man-Eater Bug and White Magical Hat work from face-down.",
+  "kind": "exact",
+  "ctx": "opponent theme added 2026-12-15 (cpu-decks forum: Ryou Bakura, Yako Tenma, Card Shop Manager, Shadow Coliseum Manager)"
+ },
+ {
+  "group": "ui",
+  "en": "Summoner Monk, Cost Down and Fiend's Sanctuary race to the Wicked Gods, while Rogue Doll, Mystical Elf and Silent Doom hold the line.",
+  "kind": "exact",
+  "ctx": "opponent theme added 2026-12-15 (cpu-decks forum: Ryou Bakura, Yako Tenma, Card Shop Manager, Shadow Coliseum Manager)"
+ },
+ {
+  "group": "ui",
+  "en": "Normal Monsters grow stronger with Heart of the Underdog and Dark Factory of Mass Production, and Enchanting Fitting Room and Order to Charge put them to work.",
+  "kind": "exact",
+  "ctx": "opponent theme added 2026-12-15 (cpu-decks forum: Ryou Bakura, Yako Tenma, Card Shop Manager, Shadow Coliseum Manager)"
+ },
+ {
+  "group": "ui",
+  "en": "Kaiser Colosseum keeps the opponent's field no bigger than his own, while Gagagigo, Negate Attack and Attack and Receive hold off their attacks.",
+  "kind": "exact",
+  "ctx": "opponent theme added 2026-12-15 (cpu-decks forum: Ryou Bakura, Yako Tenma, Card Shop Manager, Shadow Coliseum Manager)"
+ },
+ {
+  "group": "ui",
+  "en": "Ryou Bakura",
+  "kind": "exact",
+  "ctx": "opponent name added 2026-12-15 (cpu-decks forum: Ryou Bakura, Yako Tenma, Card Shop Manager, Shadow Coliseum Manager)"
+ },
+ {
+  "group": "ui",
+  "en": "Yako Tenma",
+  "kind": "exact",
+  "ctx": "opponent name added 2026-12-15 (cpu-decks forum: Ryou Bakura, Yako Tenma, Card Shop Manager, Shadow Coliseum Manager)"
+ },
+ {
+  "group": "ui",
+  "en": "Card Shop Manager",
+  "kind": "exact",
+  "ctx": "opponent name added 2026-12-15 (cpu-decks forum: Ryou Bakura, Yako Tenma, Card Shop Manager, Shadow Coliseum Manager)"
+ },
+ {
+  "group": "ui",
+  "en": "Shadow Coliseum Manager",
+  "kind": "exact",
+  "ctx": "opponent name added 2026-12-15 (cpu-decks forum: Ryou Bakura, Yako Tenma, Card Shop Manager, Shadow Coliseum Manager)"
  }
 ]

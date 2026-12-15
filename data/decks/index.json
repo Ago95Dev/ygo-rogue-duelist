@@ -107,6 +107,7 @@
   "opponent-55-tier-1": "sanctuary-princess-adena-tier-1",
   "opponent-55-tier-2": "sanctuary-princess-adena-tier-2",
   "opponent-84-tier-1": "ojamas-ojama-king-tier-1",
+  "opponent-89-tier-1": "duke-devlin-tier-1",
   "opponent-89-tier-3": "duke-devlin-tier-3",
   "opponent-97-tier-1": "panik-tier-1",
   "opponent-97-tier-2": "panik-tier-2",
@@ -144,5 +145,9 @@
   "opponent-209-tier-2": "para-tier-2",
   "opponent-210-tier-2": "dox-tier-2",
   "opponent-211-tier-1": "miho-nosaka-tier-1",
-  "opponent-212-tier-2": "blast-magician-tier-2"
+  "opponent-212-tier-2": "blast-magician-tier-2",
+  "opponent-213-tier-1": "ryou-bakura-tier-1",
+  "opponent-214-tier-1": "yako-tenma-tier-1",
+  "opponent-215-tier-1": "card-shop-manager-tier-1",
+  "opponent-216-tier-1": "shadow-coliseum-manager-tier-1"
 }
