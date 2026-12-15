@@ -1291,7 +1291,15 @@ def check(effects):
             if any(b['k'] != 'chance' for b in e.get('if', [])):
                 raise ValueError('effects outside duels (after a duel, in the shop) only take a chance condition')
         else:
-            bad = acts & (CONTINUOUS_ONLY | CAMPAIGN_ACTIONS | set(PASSIVE_ACTIONS))
+            # Discord Dec 15 (Lunabell's "Ancient Gears" mod): the raw key ("extra_normal_summon") said nothing to a modder.
+            # An always-on block names itself and says how to use it: with no "when" block, while you own the relic.
+            bad = acts & CONTINUOUS_ONLY
+            if bad:
+                b = next(b for b in e['do'] if b['k'] == sorted(bad)[0])
+                raise ValueError(f'"{_fill(CATALOGUE["do"][b["k"]]["text"], b)}" is always active, so it cannot follow '
+                                 f'"{_fill(CATALOGUE["when"][k]["text"], e["when"])}": take the "when" block away (the effect then '
+                                 'applies while you own the relic), or write this effect in Lua')
+            bad = acts & (CAMPAIGN_ACTIONS | set(PASSIVE_ACTIONS))
             if bad:
                 raise ValueError(f'"{sorted(bad)[0]}" does not work at that moment')
 

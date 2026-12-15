@@ -192,6 +192,9 @@ function garbledTwin(want,files){
  const hits=[...files.keys()].filter(p=>p!==want&&key(p)===k);
  return hits.length===1?hits[0]:null;
 }
+// The always-on blocks (an extra Normal Summon, piercing...: mod_relic_blocks.CONTINUOUS_ONLY) placed after a "when" moment.
+// The game refuses such a relic or curse (Discord Dec 15, Lunabell's "Ancient Gears" mod), so the Maker says so first.
+export const alwaysOnAfterMoment=(effects,only=[])=>(effects||[]).flatMap(e=>e?.when?.k&&e.when.k!=='always'?(e.do||[]).filter(b=>only.includes(b.k)):[]);
 export function check(game){
  // fix: {label, run} shows a button that fixes it on Test & export (Dec 14).
  const out=[],err=(t,fix)=>out.push({level:'error',text:t,fix}),warn=(t,fix)=>out.push({level:'warning',text:t,fix}),note=t=>out.push({level:'note',text:t});
@@ -311,7 +314,9 @@ export function check(game){
   else if(!(game.curseIcons||[]).includes(icon))err(`${who}: "${icon}" is not one of the game's curse icons.`)};
  // An effect with no "when" block is always active (mod_relic_blocks.normalize), like "While you own this relic".
  const LIMITS=['once_per_turn','once_per_duel','chance'];
- const alwaysCheck=(who,e)=>{if(e.when?.k&&e.when.k!=='always')return;const bad=(e.do||[]).find(b=>!game.relicBlocks.always.includes(b.k));
+ const alwaysCheck=(who,e)=>{
+  for(const b of alwaysOnAfterMoment([e],game.relicBlocks.continuousOnly))err(`${who}: "${String((game.relicBlocks.do||[]).find(x=>x.key===b.k)?.text||b.k).replace(/\{(\w+)\}/g,'…')}" is always active, so it cannot follow a "when" block: take the "when" block away (the effect then applies while you own it), or write this effect in Lua.`);
+  if(e.when?.k&&e.when.k!=='always')return;const bad=(e.do||[]).find(b=>!game.relicBlocks.always.includes(b.k));
   if(bad)err(`${who}: "${bad.k}" needs a "when" block. An effect without one is always active, which only takes ATK and DEF changes, piercing, battle damage and shop blocks.`);
   if((e.if||[]).some(b=>LIMITS.includes(b.k)))err(`${who}: an always-active effect (no "when" block) cannot be once per turn, once per duel or random.`)};
  for(const c of (project.files['curses.json']||{}).add||[]){
