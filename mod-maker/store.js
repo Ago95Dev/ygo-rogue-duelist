@@ -373,6 +373,15 @@ export function check(game){
     twin?{label:'Use that file',run:()=>{const a=project.assets[twin];project.assets[want]=a;delete project.assets[twin];return ()=>{project.assets[twin]=a;delete project.assets[want]}}}:undefined);
   }
  }
+ // Duel backgrounds (user, Dec 15): one of the game's eight backdrops or a picture of the mod.
+ const SCENES=['duel','duel-summoning','duel-glyphs','duel-embers','duel-stars','duel-aurora','duel-ripples','duel-rays'];
+ const chars=project.files['characters.json']||{};
+ for(const [who,bg] of [...(chars.add||[]).filter(c=>c.duel_background).map(c=>[c.name||c.key,c.duel_background]),
+  ...Object.entries(chars.duel_backgrounds||{}).map(([ref,bg])=>[(game.opponents||[]).find(o=>String(o.id)===ref)?.name||ref,bg])]){
+  if(SCENES.includes(bg))continue;
+  if(!/\.(png|jpe?g|webp|gif|avif)$/i.test(bg))err(`${who}: the duel background "${bg}" is neither one of the game's nor a picture.`);
+  else if(!files.has('assets/'+String(bg).replace(/^assets\//,'')))warn(`${who}: the duel background assets/${String(bg).replace(/^assets\//,'')} is not in the mod.`);
+ }
  for(const fn of CHECKS)try{fn(files,err,warn,note)}catch(e){warn('A check failed: '+e.message)}
  if(!out.some(o=>o.level==='error'))out.push({level:'ok',text:'Ready to export. '+describeMod(files).join(' · ')});
  return out;

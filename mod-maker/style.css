@@ -439,3 +439,6 @@ details.folder:not(:has(.folder-rows>[data-find]))>summary{opacity:.75;font-styl
 .cp-check{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--muted);white-space:nowrap}.cp-check input{width:auto;margin:0}
 .cp-search button.on{background:#183f50;border-color:var(--accent2)}
 .cp-find{width:100%}
+/* Duel background chooser (opponents, user Dec 15). */
+.duel-bg-row{align-items:center}.duel-bg-row>.duel-bg-preview{flex:none}.duel-bg-preview{width:112px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;border:1px solid var(--line);background:#05080c}
+.duel-bg-item{display:grid;gap:4px}

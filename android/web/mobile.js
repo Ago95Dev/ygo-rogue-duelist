@@ -1,7 +1,7 @@
 // Before anything: window.localStorage never reads as null (storage-guard.js, Discord Dec 9).
 import './storage-guard.js';
 // Before anything else: the enabled mods are read and merged into the game's files as they load (mod-loader.js).
-import {modsReleased,modsActive,modsInfo,modSave,uploadAllowed,resultsAllowed,refreshContentFromPython,startCodeMods,deckBuilderCode,routeScreenCode,addModProblems,bootFinished,modEvents,modTestScenario,cloudSlot} from './mod-loader.js';
+import {modsReleased,modsActive,modsInfo,modSave,uploadAllowed,resultsAllowed,refreshContentFromPython,startCodeMods,deckBuilderCode,routeScreenCode,addModProblems,bootFinished,modEvents,modTestScenario,cloudSlot,modAssetURL} from './mod-loader.js';
 // Full-screen pages and duels for code mods (mod-pages.js, user 2026-12-11).
 import {registerPage,openPage,currentPage,drawPage,duelSetup,duelResult} from './mod-pages.js';
 import {setRouteScreenHost,startRouteScreenMods,drawRouteAddons,routeChooseAllowed,hasRouteAddons,hasRouteChooseHooks} from './mod-opponent-select.js';
@@ -93,7 +93,7 @@ import * as juice from './juice.js';
 import {installRerollTapLock} from './reroll-tap-lock.js';
 installRerollTapLock();
 import * as keeperTalk from './shopkeeper-talk.js';
-import {opponentScene,duelScenes} from './opponent-backgrounds.js';
+import {opponentScene,duelScenes,duelBackgroundOf} from './opponent-backgrounds.js';
 import {ownedBadge} from './shop-badges.js';
 
 import {showShadowVictory,clearShadowVictory} from './shadow-victory.js';
@@ -2502,7 +2502,7 @@ let partnerHidden=false;
 let handsDrawnFrom=null;
 function renderDuel(){if(!snapshot)return;if(!partnerHidden)handsDrawnFrom=snapshot;if(screen==='duel'&&engine&&summonMusic.has(engine)&&!activeSummonMusic())track(screenMusic());if(sandbox?.tag){syncFreeTag();if(engine?.partnerActs&&!partnerHidden){const owner=engine,pending=engine.pending,shown=snapshot,hidden={...shown,pending:null};owner.pending=null;snapshot=hidden;partnerHidden=true;try{return renderDuel()}finally{partnerHidden=false;if(owner.pending===null)owner.pending=pending;if(snapshot===hidden)snapshot=shown}}}attackDrag.afterRender();handDrag.afterRender();const enemyBack=backFor(1),inspectionScroll=document.querySelector('.duel>.inspection')?.scrollTop||0;const previousCounters=new Map([...document.querySelectorAll('.zone .card-counter')].map(el=>[el.closest('.zone').dataset.zone+':'+el.dataset.counterKind,Number(el.dataset.count)]));const s=snapshot,r=state.run,m=engine.pending;defaultTributeSelection(m);const displayTurn=Math.max(0,s.turn-(r.first_player===1?1:0));const handCount=s.players[0].hand.filter(Boolean).length;const handCardWidth=Math.min(100/7,100/(handCount-.3*(handCount-1)));const handOverlap=Math.max(0,(handCount*handCardWidth-100)/Math.max(1,handCount-1));const handStyle=handCount>7?' style="--hand-card-width:'+handCardWidth.toFixed(4)+'%;--hand-overlap:'+handOverlap.toFixed(4)+'%"':'';const [own,opponent]=s.tag?activeTagCharacters(content,tagUI.view,s.tag):[character(),angryGrandpa(r)||content.characters[r.opponent]];const rows=[];
  // The backdrop belongs to the first opponent shown, and stays for the whole duel even as Tag seats alternate.
- if(duelSceneOwner!==engine||duelSceneNumber!==engine.presentationDuel){duelSceneOwner=engine;duelSceneNumber=engine.presentationDuel;duelScene=opponentScene(opponent?.name);document.dispatchEvent(new Event('duel-background-change'))}
+ if(duelSceneOwner!==engine||duelSceneNumber!==engine.presentationDuel){duelSceneOwner=engine;duelSceneNumber=engine.presentationDuel;duelScene=duelBackgroundOf(opponent);if(duelScene?.picture)duelScene='picture:'+(modAssetURL(duelScene.picture)||duelScene.picture);document.dispatchEvent(new Event('duel-background-change'))}
 
 
  rows.push(collectorResponseOverlay(s,!!tagUI?.isCollector));

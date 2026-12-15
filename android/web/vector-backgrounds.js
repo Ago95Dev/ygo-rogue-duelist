@@ -68,6 +68,8 @@ export function setVectorBackground(target,kind,simple=false){
  clearBackground();simpleMode=simple;if(!target||!kind)return;
  host=target;scene=kind;host.classList.add('game-vector-host');root=document.createElement('div');root.className='game-vector-background'+(simple?' simple':'');root.setAttribute('aria-hidden','true');
  stage=document.createElement('div');stage.className='bg-stage ready';stage.dataset.scene=kind;root.append(stage);host.prepend(root);
+ // A mod's own duel picture ("picture:<url>", opponent-backgrounds.js duelBackgroundOf): a still picture, no video.
+ if(kind.startsWith('picture:')){stage.dataset.scene='picture';stage.style.background=`#05080c url(${JSON.stringify(kind.slice(8))}) center/cover no-repeat`;return}
  if(!simple){resizeVideo();placeDuelVideo();observer=new ResizeObserver(()=>{resizeVideo();placeDuelVideo()});observer.observe(stage);}
 }
 export function installVectorBackgrounds(app,modal,settings=()=>({})){
