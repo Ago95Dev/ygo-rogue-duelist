@@ -40,7 +40,8 @@ assert.match(mobile,/<nav class="duel-set-tabs gallery-subtabs" role="tablist" a
 assert.match(mobile,/if\(a==='gallery-sub'\)\{if\(GALLERY_SUBTABS\[galleryTab\]\.some\(\(\[k\]\)=>k===el\.dataset\.sub\)\)gallerySub\[galleryTab\]=el\.dataset\.sub;renderGallery\(\);return\}/);
 const pane=grab(/function galleryImagesPane\(\)\{[\s\S]*?\n\}/);
 assert.equal((pane.match(/<img /g)||[]).length,(pane.match(/<img [^>]*loading="lazy" decoding="async"/g)||[]).length,'every Gallery image loads lazily');
-assert.match(mobile,/import \{opponentScene,duelScenes\} from '\.\/opponent-backgrounds\.js';/);
+// duelBackgroundOf joined the import with per-opponent mod duel backgrounds (3fc19453, Dec 15).
+assert.match(mobile,/import \{opponentScene,duelScenes(,[\w,]+)?\} from '\.\/opponent-backgrounds\.js';/);
 for(const c of ['.gallery-portraits{','.gallery-backdrops{','.gallery-portrait-art{aspect-ratio:1}','.gallery-pane .gallery-subtabs{top:-15px;'])assert(css.includes(c),'css '+c);
 assert(!/\.gallery-(portrait|backdrop)[^{]*\{[^}]*(box-shadow|filter)/.test(css),'no shadow or filter on the many new tiles (low-end Android)');
 
