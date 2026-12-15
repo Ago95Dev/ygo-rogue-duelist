@@ -36538,5 +36538,65 @@
   "en": "Team up with a friend.",
   "kind": "exact",
   "ctx": "Main menu card text (New Run, Tag Duels), drawn on the menu card picture"
+ },
+ {
+  "group": "ui",
+  "en": "Card subtype",
+  "kind": "exact",
+  "ctx": "Dec 15 (deck builder rework): filter bar titles and choices (deck-bar.js, deck-filters.js); \"Paper & Ink\" is a Duel Look name (display-options.js)"
+ },
+ {
+  "group": "ui",
+  "en": "First letter",
+  "kind": "exact",
+  "ctx": "Dec 15 (deck builder rework): filter bar titles and choices (deck-bar.js, deck-filters.js); \"Paper & Ink\" is a Duel Look name (display-options.js)"
+ },
+ {
+  "group": "ui",
+  "en": "Card filters",
+  "kind": "exact",
+  "ctx": "Dec 15 (deck builder rework): filter bar titles and choices (deck-bar.js, deck-filters.js); \"Paper & Ink\" is a Duel Look name (display-options.js)"
+ },
+ {
+  "group": "ui",
+  "en": "Clear search",
+  "kind": "exact",
+  "ctx": "Dec 15 (deck builder rework): filter bar titles and choices (deck-bar.js, deck-filters.js); \"Paper & Ink\" is a Duel Look name (display-options.js)"
+ },
+ {
+  "group": "ui",
+  "en": "Clear all filters",
+  "kind": "exact",
+  "ctx": "Dec 15 (deck builder rework): filter bar titles and choices (deck-bar.js, deck-filters.js); \"Paper & Ink\" is a Duel Look name (display-options.js)"
+ },
+ {
+  "group": "ui",
+  "en": "Synchro Monster",
+  "kind": "exact",
+  "ctx": "Dec 15 (deck builder rework): filter bar titles and choices (deck-bar.js, deck-filters.js); \"Paper & Ink\" is a Duel Look name (display-options.js)"
+ },
+ {
+  "group": "ui",
+  "en": "Xyz Monster",
+  "kind": "exact",
+  "ctx": "Dec 15 (deck builder rework): filter bar titles and choices (deck-bar.js, deck-filters.js); \"Paper & Ink\" is a Duel Look name (display-options.js)"
+ },
+ {
+  "group": "ui",
+  "en": "Link Monster",
+  "kind": "exact",
+  "ctx": "Dec 15 (deck builder rework): filter bar titles and choices (deck-bar.js, deck-filters.js); \"Paper & Ink\" is a Duel Look name (display-options.js)"
+ },
+ {
+  "group": "ui",
+  "en": "Gemini Monster",
+  "kind": "exact",
+  "ctx": "Dec 15 (deck builder rework): filter bar titles and choices (deck-bar.js, deck-filters.js); \"Paper & Ink\" is a Duel Look name (display-options.js)"
+ },
+ {
+  "group": "ui",
+  "en": "Paper & Ink",
+  "kind": "exact",
+  "ctx": "Dec 15 (deck builder rework): filter bar titles and choices (deck-bar.js, deck-filters.js); \"Paper & Ink\" is a Duel Look name (display-options.js)"
  }
 ]

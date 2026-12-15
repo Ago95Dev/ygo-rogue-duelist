@@ -6917,5 +6917,15 @@
  "face-down": "com a face para baixo",
  "Owned": "Você tem",
  "Start a new journey": "Comece uma nova jornada",
- "Team up with a friend.": "Forme uma dupla com um amigo."
+ "Team up with a friend.": "Forme uma dupla com um amigo.",
+ "Card subtype": "Subtipo de card",
+ "First letter": "Primeira letra",
+ "Card filters": "Filtros de cards",
+ "Clear search": "Limpar busca",
+ "Clear all filters": "Limpar todos os filtros",
+ "Synchro Monster": "Monstro Sincro",
+ "Xyz Monster": "Monstro Xyz",
+ "Link Monster": "Monstro Link",
+ "Gemini Monster": "Monstro Gêmeos",
+ "Paper & Ink": "Papel e tinta"
 }

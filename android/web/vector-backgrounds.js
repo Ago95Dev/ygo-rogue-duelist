@@ -87,6 +87,8 @@ export function installVectorBackgrounds(app,modal,settings=()=>({})){
    else if(collectorResult){target=collectorResult;kind=collectorResult.classList.contains('triumph')?'vortex-victory':'vortex-defeat';}
    // Join screens with the room list (Tag, Draft Duels, Ultimate Collector) use the animated spell circle (user, 2026-11-27).
    else if(page.querySelector('.tag-join-screen'))kind='duel-summoning';
+   // Deck editors show the polar lights (user, Dec 15); the Paper Look keeps its own blackboard, so no backdrop there.
+   else if(page.matches('.deck-rework')||page.querySelector('.deck-bar-row,.cde'))kind=document.documentElement.dataset.duelTheme==='paper'?null:'duel-aurora';
    else if(page.matches('.duel'))kind=settings().duelScene||'duel';
    else if(page.matches('.title'))kind='hex';
    // Watch CPU duel tournaments burn on the fire background (user, Dec 10).

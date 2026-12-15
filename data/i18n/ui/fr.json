@@ -6921,5 +6921,15 @@
  "face-down": "face verso",
  "Owned": "Possédée",
  "Start a new journey": "Commencez un nouveau périple",
- "Team up with a friend.": "Faites équipe avec un ami."
+ "Team up with a friend.": "Faites équipe avec un ami.",
+ "Card subtype": "Sous-type de carte",
+ "First letter": "Première lettre",
+ "Card filters": "Filtres de cartes",
+ "Clear search": "Effacer la recherche",
+ "Clear all filters": "Effacer tous les filtres",
+ "Synchro Monster": "Monstre Synchro",
+ "Xyz Monster": "Monstre Xyz",
+ "Link Monster": "Monstre Lien",
+ "Gemini Monster": "Monstre Gémeau",
+ "Paper & Ink": "Papier et encre"
 }

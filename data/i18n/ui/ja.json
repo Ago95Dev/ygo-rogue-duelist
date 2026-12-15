@@ -6981,5 +6981,15 @@
  "face-down": "裏側表示",
  "Owned": "所持",
  "Start a new journey": "新たな旅を始めよう",
- "Team up with a friend.": "フレンドとチームを組もう。"
+ "Team up with a friend.": "フレンドとチームを組もう。",
+ "Card subtype": "カードの種類",
+ "First letter": "頭文字",
+ "Card filters": "カードフィルター",
+ "Clear search": "検索をクリア",
+ "Clear all filters": "すべてのフィルターをクリア",
+ "Synchro Monster": "シンクロモンスター",
+ "Xyz Monster": "エクシーズモンスター",
+ "Link Monster": "リンクモンスター",
+ "Gemini Monster": "デュアルモンスター",
+ "Paper & Ink": "紙とインク"
 }

@@ -6403,5 +6403,12 @@
  "You own {0} of {1}": "تملك {0} من {1}",
  "Fused this run": "انصهر في هذه الجولة",
  "Start a new journey": "ابدأ رحلة جديدة",
- "Team up with a friend.": "كوّن فريقًا مع صديق."
+ "Team up with a friend.": "كوّن فريقًا مع صديق.",
+ "Card subtype": "النوع الفرعي للبطاقة",
+ "First letter": "الحرف الأول",
+ "Card filters": "فلاتر البطاقات",
+ "Clear search": "مسح البحث",
+ "Clear all filters": "مسح كل الفلاتر",
+ "Gemini Monster": "وحش جيميني",
+ "Paper & Ink": "ورق وحبر"
 }

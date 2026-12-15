@@ -6887,5 +6887,15 @@
  "face-down": "verdeckt",
  "Owned": "Im Besitz",
  "Start a new journey": "Beginne eine neue Reise",
- "Team up with a friend.": "Bildet ein Team mit einem Freund."
+ "Team up with a friend.": "Bildet ein Team mit einem Freund.",
+ "Card subtype": "Karten-Untertyp",
+ "First letter": "Anfangsbuchstabe",
+ "Card filters": "Kartenfilter",
+ "Clear search": "Suche löschen",
+ "Clear all filters": "Alle Filter löschen",
+ "Synchro Monster": "Synchromonster",
+ "Xyz Monster": "Xyz-Monster",
+ "Link Monster": "Linkmonster",
+ "Gemini Monster": "Zwillingsmonster",
+ "Paper & Ink": "Papier & Tinte"
 }

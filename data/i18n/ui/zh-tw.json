@@ -7012,5 +7012,15 @@
  "face-down": "裡側",
  "Owned": "已擁有",
  "Start a new journey": "開始新的冒險",
- "Team up with a friend.": "和好友組隊。"
+ "Team up with a friend.": "和好友組隊。",
+ "Card subtype": "卡片子類型",
+ "First letter": "首字母",
+ "Card filters": "卡片篩選",
+ "Clear search": "清除搜尋",
+ "Clear all filters": "清除所有篩選",
+ "Synchro Monster": "同步怪獸",
+ "Xyz Monster": "超量怪獸",
+ "Link Monster": "連結怪獸",
+ "Gemini Monster": "二重怪獸",
+ "Paper & Ink": "紙與墨"
 }

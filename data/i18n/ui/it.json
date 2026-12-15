@@ -6918,5 +6918,15 @@
  "face-down": "coperta",
  "Owned": "Posseduta",
  "Start a new journey": "Inizia un nuovo viaggio",
- "Team up with a friend.": "Fai squadra con un amico."
+ "Team up with a friend.": "Fai squadra con un amico.",
+ "Card subtype": "Sottotipo di carta",
+ "First letter": "Prima lettera",
+ "Card filters": "Filtri delle carte",
+ "Clear search": "Cancella ricerca",
+ "Clear all filters": "Cancella tutti i filtri",
+ "Synchro Monster": "Mostro Synchro",
+ "Xyz Monster": "Mostro Xyz",
+ "Link Monster": "Mostro Link",
+ "Gemini Monster": "Mostro Gemello",
+ "Paper & Ink": "Carta e inchiostro"
 }

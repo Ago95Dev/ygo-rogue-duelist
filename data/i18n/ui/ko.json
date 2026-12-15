@@ -6983,5 +6983,15 @@
  "face-down": "뒷면",
  "Owned": "보유",
  "Start a new journey": "새로운 여정을 시작하세요",
- "Team up with a friend.": "친구와 팀을 이루세요."
+ "Team up with a friend.": "친구와 팀을 이루세요.",
+ "Card subtype": "카드 세부 종류",
+ "First letter": "첫 글자",
+ "Card filters": "카드 필터",
+ "Clear search": "검색 지우기",
+ "Clear all filters": "모든 필터 지우기",
+ "Synchro Monster": "싱크로 몬스터",
+ "Xyz Monster": "엑시즈 몬스터",
+ "Link Monster": "링크 몬스터",
+ "Gemini Monster": "듀얼 몬스터",
+ "Paper & Ink": "종이와 잉크"
 }

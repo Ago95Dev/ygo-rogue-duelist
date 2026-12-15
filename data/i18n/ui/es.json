@@ -6937,5 +6937,15 @@
  "face-down": "boca abajo",
  "Owned": "En tu poder",
  "Start a new journey": "Empieza una nueva aventura",
- "Team up with a friend.": "Forma equipo con un amigo."
+ "Team up with a friend.": "Forma equipo con un amigo.",
+ "Card subtype": "Subtipo de carta",
+ "First letter": "Primera letra",
+ "Card filters": "Filtros de cartas",
+ "Clear search": "Borrar búsqueda",
+ "Clear all filters": "Borrar todos los filtros",
+ "Synchro Monster": "Monstruo de Sincronía",
+ "Xyz Monster": "Monstruo Xyz",
+ "Link Monster": "Monstruo de Enlace",
+ "Gemini Monster": "Monstruo Géminis",
+ "Paper & Ink": "Papel y tinta"
 }

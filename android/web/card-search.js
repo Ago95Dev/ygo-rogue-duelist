@@ -3,9 +3,10 @@ import {pagedGrid} from './deck-paging.js';
 import {isRandomId} from './collector-rules.js';
 import {cardMark} from './card-marks.js';
 import {cardMatchesQuery} from './i18n.js';
+import {matchesDeckFilters} from './deck-filters.js';
 // Every monster Type in the game's card pool (50K survey, Dec 10: Plant and Reptile looked missing because the list only
 // held Types the player already owned). Types a mod adds still join from the cards given.
-const MONSTER_RACES=['Aqua','Beast','Beast-Warrior','Dinosaur','Divine-Beast','Dragon','Fairy','Fiend','Fish','Insect','Machine','Plant','Pyro','Reptile','Rock','Sea Serpent','Spellcaster','Thunder','Warrior','Winged Beast','Zombie'];
+export const MONSTER_RACES=['Aqua','Beast','Beast-Warrior','Dinosaur','Divine-Beast','Dragon','Fairy','Fiend','Fish','Insect','Machine','Plant','Pyro','Reptile','Rock','Sea Serpent','Spellcaster','Thunder','Warrior','Winged Beast','Zombie'];
 export {GENRES,TYPES};
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tests=GENRES.map(g=>[g,g.pattern?new RegExp(g.pattern,'i'):null]);
@@ -52,7 +53,7 @@ export const searches={};
 const markRuns={};
 export function searchMarks(key,run){markRuns[key]=run}
 const FLAGS=[['marked','★','Marked Yes'],['random','?','Randomized only']];
-export function matchesSearch(c,key){const s=searches[key]||{};if(!c)return false;if(s.random&&!isRandomId(c.id))return false;if(s.marked&&cardMark(markRuns[key]?.(),c.id)!==1)return false;if(s.q&&!cardMatchesQuery(c,s.q))return false;if(s.race&&c.race!==s.race)return false;if(s.attribute&&c.attribute!==s.attribute)return false;if(s.level&&!inLevel(c,s.level))return false;if(s.kind&&!isCardKind(c,s.kind))return false;if(!s.effects?.length)return true;const tags=genres(c).map(g=>g.id);return s.all?s.effects.every(id=>tags.includes(id)):s.effects.some(id=>tags.includes(id))}
+export function matchesSearch(c,key){const s=searches[key]||{};if(!c)return false;if(s.random&&!isRandomId(c.id))return false;if(s.marked&&cardMark(markRuns[key]?.(),c.id)!==1)return false;if(s.q&&!cardMatchesQuery(c,s.q))return false;if(s.race&&c.race!==s.race)return false;if(s.attribute&&c.attribute!==s.attribute)return false;if(s.level&&!inLevel(c,s.level))return false;if(!matchesDeckFilters(c,s))return false;if(s.kind&&!isCardKind(c,s.kind))return false;if(!s.effects?.length)return true;const tags=genres(c).map(g=>g.id);return s.all?s.effects.every(id=>tags.includes(id)):s.effects.some(id=>tags.includes(id))}
 // While filters are on, a clear button sits next to the search button so one tap resets them.
 export function searchButton(key){const s=searches[key],n=s?(s.effects?.length||0)+!!s.q+!!s.race+!!s.attribute+!!s.level+!!s.kind+!!s.marked+!!s.random:0;return `<button type="button" data-effect-search="${key}" title="Search card text and effects" aria-label="Search card text and effects${n?', '+n+' filters active':''}"><img class="genre-icon" src="assets/icons/yugipedia/genres-search-deck.png" alt="">${n?`<small>${n}</small>`:''}</button>${n?`<button type="button" class="effect-search-clear" data-effect-search-clear="${key}" title="Clear filters" aria-label="Clear filters">×</button>`:''}`}
 export function clearSearch(key){delete searches[key]}
@@ -102,12 +103,13 @@ if(typeof document!=='undefined'&&document.addEventListener)document.addEventLis
 export function splitDeckMarkup(deck,rest,cardMarkup,extraTab,page=null,counts=null,isExtra=null){
  const tiles=(kind,list)=>page?pagedGrid(`${page.id}-${kind}`,page.key,list,cardMarkup,page.after):list.map(cardMarkup).join('');
  const hidden=extraPaneHidden();
- const pane=(kind,title,list,empty)=>`<section class="deck-split-pane ${kind}"><h3>${title} <span>${counts?.[kind]??list.length}</span>${kind==='deck-extra-pane'?extraToggle(hidden):''}</h3><div class="deck-split-scroll"><div class="cardgrid">${tiles(kind,list)||`<p class="muted">${empty}</p>`}</div></div></section>`;
+ const pane=(kind,title,list,empty)=>`<section class="deck-split-pane ${kind}"><h3>${title} <span>${counts?.[kind]??list.length}</span>${kind==='deck-extra-pane'?extraToggle(hidden):''}${kind==='deck-pane'&&page?.deckTools||''}</h3><div class="deck-split-scroll"><div class="cardgrid">${tiles(kind,list)||(empty?`<p class="muted">${empty}</p>`:'')}</div></div></section>`;
  const collection=pane('collection-pane','Collection',rest,extraTab?'No Extra Deck cards to add.':'Every card is in your deck.');
- // The Extra Deck in its own pane under the Deck (Nori, user 2026-11-24), while any Extra Deck card is shown.
+ // The Extra Deck in its own pane under the Deck (Nori, user 2026-11-24), while any Extra Deck card is shown. An empty one
+ // says nothing (user, Dec 15: no explainer text there).
  const extra=isExtra?deck.filter(isExtra):[];
  if(!isExtra||!extra.length&&!rest.some(isExtra))return pane('deck-pane','Deck',deck,'Tap a card in your collection to add it.')+collection;
- return `<div class="deck-split-side${hidden?' extra-hidden':''}">${pane('deck-pane','Deck',deck.filter(i=>!isExtra(i)),'Tap a card in your collection to add it.')}${pane('deck-extra-pane','Extra Deck',extra,'Tap a Fusion Monster in your collection to add it.')}</div>`+collection;
+ return `<div class="deck-split-side${hidden?' extra-hidden':''}">${pane('deck-pane','Deck',deck.filter(i=>!isExtra(i)),'Tap a card in your collection to add it.')}${pane('deck-extra-pane','Extra Deck',extra,'')}</div>`+collection;
 }
 // Fusion, Synchro, Xyz and Link: the cards the split's Extra Deck pane holds.
 export const EXTRA_DECK_TYPES=0x40|0x2000|0x800000|0x4000000;
