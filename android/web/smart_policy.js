@@ -1404,7 +1404,7 @@ export function smartContext(e,p,L,prompt=null){
  var hintCache;function modHints(){return hintCache??=cpuHints({e,p,L,q,name,data,atk,face,own,enemy,hand,back,theirBack,prompt,planDamage})}
  const deck=deckPolicy({e,p,L,q,name,data,atk,face,own,enemy,hand,grave,back,theirBack,lvl,race,attr,hasAttribute,same,threat,ownPower,enemyPower,danger,targetValue,backValue,attackBlocked,effectsEnabled,removalAffects,exodiaPieces:keptPieces,projectedAttack,battleDamage,prompt,planLethal,freeSummon,battleProof,reservedForRemoval});
  const combos=comboPlanner({threat,lethalCost,e,p,L,q,name,data,atk,face,own,enemy,hand,back,theirBack,lvl,race,same,prompt,targetValue,effectsEnabled,spellsOk:!spellNegated,exodiaPieces,specialOk,projectedAttack,planDamage,snipeNet,contactMaterials:deck.contactMaterials,contactUseful:deck.contactFusionUseful,hexPlans:deck.hexPlans,hexScore:deck.hexScore,fusionPlan:deck.fusionPlan,resilient,attackBackfires,matchesRitual,ritualMaterialReady,removalAffects,battleDamage,battleProof,combatPower,attackLocked,incomingDamage,burnDamage,monkSpellLoss,soulExchanged});
- // Their monster under our resolved Soul Exchange this turn (duel.js soulExchange), or null (Soul Hunter deck review, 2026-12-08).
+ // Their monster under our resolved Soul Exchange this turn (duel.js soulExchange), or null (Soul deck review, 2026-12-08).
  function soulExchanged(){const s=e.soulExchange,t=s?.target;if(!t||s.player!==p||s.turn!==e.turn)return null;return enemy.find(x=>x.location===t.location&&x.sequence===t.sequence&&(!t.code||x.code===t.code))||null;}
  // Spend Waboku for a threatened monster, meaningful damage, or survival.
  // Count the declared attack plus other attackers that have not attacked yet.
@@ -2123,7 +2123,7 @@ export function smartContext(e,p,L,prompt=null){
   if(n==='Terraforming')return q(p,L.DECK).some(x=>data(x).type&0x80000)&&!back.some(x=>face(x)&&(data(x).type&0x80000)&&x.controller===p)&&!hand.some(x=>data(x).type&0x80000)?80:-1;
   return undefined;
  }
- // Soul Hunter deck review, 2026-12-08 (Xaddgx's T1/T2/T3 "Soul" decks, Discord). None of these had a rule: in 180 traced
+ // Soul deck review, 2026-12-08 (Xaddgx's T1/T2/T3 "Soul" decks, Discord). None of these had a rule: in 180 traced
  // duels Soul Taker (0 of 2000 offers), Soul Absorption, Frozen Soul, Soul Reversal, Soul Demolition and Beast Soul Swap were
  // never activated (null refuses "destroy" text and passes chain windows). The deck plays every "Soul" card it can; these
  // still only fire where the card does something. null = no rule here.
@@ -4936,7 +4936,7 @@ function preferSet(c){const n=name(c);if(wanghuDestroys(c))return true;/* Cats d
    if(n==='Black Luster Soldier - Envoy of the Beginning')return enemy.some(x=>!reservedForRemoval(x)&&removalAffects(c,x,n,{destroy:false,targeting:true}));
    return false;
   }
-  // Soul Hunter deck review, 2026-12-08 (Xaddgx: "prioritize a summon and/or set of The Dark - Hex-Sealed Fusion and Invader
+  // Soul deck review, 2026-12-08 (Xaddgx: "prioritize a summon and/or set of The Dark - Hex-Sealed Fusion and Invader
   // ... if it has Crush Card Virus"): with our Set Crush Card Virus and no Tribute for it on the field, a DARK monster with 1000
   // or less ATK (no Flip monster) is summoned for it while a 1500+ ATK monster of theirs is up.
   function virusFodderSummon(c){
@@ -6015,7 +6015,7 @@ if(n==='Relinquished'&&effectsEnabled(p))return -1000000;let s=-Math.max(0,(def(
   if(fxN==='Catnipped Kitty')return cand.controller===p?-1000000000:(face(cand)&&!(cand.position&1)?100000:0)+def(cand);
   // Only a monster Soul Exchange affects: both copies went on a Silent Magician LV8 (unaffected by Spells), so the
   // Tribute Summon it was for never came (Fairy deck trace, 2026-11-21).
-  // Soul Hunter deck review, 2026-12-08: Soul Taker destroys their most valuable face-up monster; Soul Demolition banishes
+  // Soul deck review, 2026-12-08: Soul Taker destroys their most valuable face-up monster; Soul Demolition banishes
   // their best GY monster; Soul Reversal tops our best Flip monster; Beast Soul Swap saves the threatened Beast and brings
   // back the strongest Beast of its Level from the hand.
   if(fxN==='Soul Taker')return cand.controller===p||cand.location!==L.MZONE?-100000:30000+targetValue(cand);
@@ -6027,7 +6027,7 @@ if(n==='Relinquished'&&effectsEnabled(p))return -1000000;let s=-Math.max(0,(def(
    const aimed=(e.activeChain||[]).some(l=>!l.inactive&&l.player!==p&&(l.targets||[]).some(t=>same(t,cand)))||same(cand,e.attackTarget);
    return (aimed?50000:0)+targetValue(cand);
   }
-  // Soul Hunter deck review, 2026-12-08: plus what Metamorphosis in hand makes of it (a Level our Extra Deck matches).
+  // Soul deck review, 2026-12-08: plus what Metamorphosis in hand makes of it (a Level our Extra Deck matches).
   if(fxN==='Soul Exchange'){if(cand.controller===p)return -100000;const live=enemy.find(x=>same(x,cand))||cand;return (removalAffects(source,live,fxN,{destroy:false,targeting:true})?30000:0)+targetValue(cand)+combos.soulMetaWorth(live);}
   // Ancient Lamp (Lamp deck review, 2026-11-22): their attacker fights the monster we pick instead, and every outcome
   // is theirs to lose. Pick the fight that costs them most: the attacker dies against a stronger Attack Position
@@ -6066,7 +6066,7 @@ if(n==='Relinquished'&&effectsEnabled(p))return -1000000;let s=-Math.max(0,(def(
   if(fxN==='Metamorphosis'){
    if(cand.location===L.EXTRA)return 30000+(nm==='Thousand-Eyes Restrict'?Math.max(0,...enemy.filter(face).map(atk)):projectedAttack(cand));
    // Their monster under our Soul Exchange is the planned body too: the core lets the cost Tribute any of ours as well, and
-   // our Lord of the Lamp went instead of the exchanged Millennium Shield (Soul Hunter deck review, 2026-12-08, game 04).
+   // our Lord of the Lamp went instead of the exchanged Millennium Shield (Soul deck review, 2026-12-08, game 04).
    return same(cand,combos.metamorphosisPick()?.body)?50000:-100000;
   }
   if(fxN==='De-Fusion'){

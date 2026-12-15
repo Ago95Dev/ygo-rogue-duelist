@@ -15,7 +15,9 @@ assert.equal(new Set(all.map(x=>x.src)).size,all.length,'each picture shows once
 for(const x of all)assert(exists(x.src),'missing portrait file '+x.src);
 const tierOpponents=JSON.parse(read('data/tier-exclusive-opponents.json')).opponents;
 const shown=new Set(all.map(x=>x.src));
-for(const o of tierOpponents)assert(shown.has('assets/'+o.sprite),'tier opponent missing: '+o.name);
+for(const o of tierOpponents.filter(o=>!o.retired))assert(shown.has('assets/'+o.sprite),'tier opponent missing: '+o.name);
+// A retired id (2026-12-15) has no picture and no tile.
+assert(tierOpponents.filter(o=>o.retired).every(o=>!o.sprite&&!o.name)&&all.every(x=>x.name&&x.src!=='assets/'),'no empty tile for a retired id');
 for(const f of fs.readdirSync(root+'android/web/assets/opponents').filter(f=>f.endsWith('.png')))assert(shown.has('assets/opponents/'+f),'opponent portrait not in the Gallery: '+f);
 const ucSprites=new Set((content.ultimateCollectors||[]).map(i=>content.characters[i].sprite));
 assert(opponents.every(o=>!ucSprites.has(o.src.slice(7))||content.playable.some(i=>'assets/'+content.characters[i].sprite===o.src)),'no Ultimate Collector-only portrait');

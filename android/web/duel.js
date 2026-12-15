@@ -404,7 +404,7 @@ export class MobileDuel extends DuelEngine {
   // Time Limit (curse, 2026-12-08): the opponent's Final Countdown applies without a chain, so its script sends the cursed
   // player hint 900000200 + the turns already passed (approved_relic_effects.time_limit; 5 when amplified).
   if(m.type===M.HINT&&m.hint_type===2){const passed=Number(m.hint)-900000200;if(passed>=0&&passed<20)(this.finalCountdowns??=[]).push({player:1-m.player,turn:this.turn-passed})}
-  // Soul Exchange (Soul Hunter deck review, 2026-12-08): the monster it resolved on is the one every Tribute of that player
+  // Soul Exchange (Soul deck review, 2026-12-08): the monster it resolved on is the one every Tribute of that player
   // must be this turn; the CPU reads it (smart_policy soulExchanged) to plan Metamorphosis or the summon on it.
   if(m.type===M.CHAIN_SOLVED){const x=this.activeChain?.find(c=>c.link===m.chain_size);if(x&&!x.inactive&&x.code===68005187&&x.targets?.[0])this.soulExchange={player:x.player,turn:this.turn,target:{...x.targets[0]}}}
   if(m.type===M.NEW_TURN)this.soulExchange=null;
@@ -1053,7 +1053,7 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
    // was never Set again with only Traps in hand). Field Spells use the Field Zone, so they don't count. In Tag the back
    // row is shared and the partner's hand is unseen, so the slot stays kept there.
    const handSpell=(this.activeSeats&&!this.pvp)||this.query(p,L.HAND).some(x=>x&&stat(x).type&2&&!(stat(x).type&0x80000));
-   // Soul Hunter deck review, 2026-12-08 (Xaddgx): our Set Morphing Jar discards our whole hand when it flips, so every
+   // Soul deck review, 2026-12-08 (Xaddgx): our Set Morphing Jar discards our whole hand when it flips, so every
    // Spell still in hand is Set too (the Spells it threw away were the ones never Set), with no slot kept free.
    const jarSet=!this.pvp&&this.query(p,L.MZONE).some(x=>x&&!visible(x)&&this.name(x.code)==='Morphing Jar');
    // flag Dec 13 (d8139945, watched duel): a face-up Anti-Spell Fragrance (either side) works the same way: Spells must be
@@ -1196,7 +1196,7 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
    }let n=0,indicies=[];
    const held=new Set(this.query(p,L.HAND).filter(Boolean).map(c=>c.code));
    const recoverPieces=fxN==='Backup Soldier'?new Set(m.selects.filter(c=>c.controller===p&&c.location===L.GRAVE&&exodiaPieces.has(c.code)&&!held.has(c.code)).map(c=>c.code)).size:0;
-    const need=fxN==='The Cheerful Coffin'?Math.max(m.min,Math.min(m.max,candidates.filter(x=>x.score>600).length)):fxN==='Penguin Soldier'?Math.max(m.min,Math.min(m.max,candidates.filter(x=>x.c.controller!==p&&x.c.location===L.MZONE&&x.score>0).length)):recoverPieces?Math.max(m.min,Math.min(m.max,recoverPieces)):fxN==='Soul Charge'&&m.selects.every(c=>c.controller===p&&c.location===L.GRAVE)?Math.max(m.min,Math.min(m.max,5-own.length,Math.max(0,Math.floor((this.lp[p]-2000)/1000)),candidates.filter(x=>x.score>=1000).length/* 1000 LP each: not for a 500 ATK King of the Swamp (Soul Hunter deck review, 2026-12-08) */)):fxN==='Megarock Dragon'?preferredSelectionCount(m.min,m.max,candidates.map(x=>x.score),true):m.type===M.SELECT_CARD&&m.max>m.min?preferredSelectionCount(m.min,m.max,candidates.map(x=>x.score)):m.min;
+    const need=fxN==='The Cheerful Coffin'?Math.max(m.min,Math.min(m.max,candidates.filter(x=>x.score>600).length)):fxN==='Penguin Soldier'?Math.max(m.min,Math.min(m.max,candidates.filter(x=>x.c.controller!==p&&x.c.location===L.MZONE&&x.score>0).length)):recoverPieces?Math.max(m.min,Math.min(m.max,recoverPieces)):fxN==='Soul Charge'&&m.selects.every(c=>c.controller===p&&c.location===L.GRAVE)?Math.max(m.min,Math.min(m.max,5-own.length,Math.max(0,Math.floor((this.lp[p]-2000)/1000)),candidates.filter(x=>x.score>=1000).length/* 1000 LP each: not for a 500 ATK King of the Swamp (Soul deck review, 2026-12-08) */)):fxN==='Megarock Dragon'?preferredSelectionCount(m.min,m.max,candidates.map(x=>x.score),true):m.type===M.SELECT_CARD&&m.max>m.min?preferredSelectionCount(m.min,m.max,candidates.map(x=>x.score)):m.min;
    if(m.type===M.SELECT_TRIBUTE){const selected=tributeSelection(candidates,need);if(selected)return {type:R.SELECT_TRIBUTE,indicies:selected};}
    for(const x of candidates){if(n>=need)break;if(x.score===-Infinity&&n>=m.min)continue;indicies.push(x.i);n+=m.type===M.SELECT_TRIBUTE?(x.c.release_param||1):1}
    return {type:m.type===M.SELECT_TRIBUTE?R.SELECT_TRIBUTE:R.SELECT_CARD,indicies};

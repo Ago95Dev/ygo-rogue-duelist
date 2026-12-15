@@ -1,4 +1,4 @@
-// Soul Hunter deck rules (Xaddgx's T1/T2/T3 "Soul" decks, Discord 2026-12-07; review 2026-12-08): Soul Exchange plans
+// Soul deck rules (Xaddgx's T1/T2/T3 "Soul" decks, Discord 2026-12-07; review 2026-12-08): Soul Exchange plans
 // Metamorphosis on their monster and the Tribute Summon past it, Metamorphosis counts Fusion Weapon and Tributes the
 // exchanged monster, The Dark - Hex-Sealed Fusion fuses into any DARK Fusion that beats their best, Crush Card Virus keeps a
 // Set Cyber Jar, Thunder Dragon goes before the draw Spells, Card of Safe Return before the revival, Soul Charge waits for
@@ -183,4 +183,4 @@ for(const p of [0,1]){
   ok(smartContext(duel(p,{mzone:[pds]},{mzone:[mon('Kuriboh',o,0)]}),p,L,idle()).activation(pds,false)<0,'not for a lone Kuriboh');
  }
 }
-console.log(`Soul Hunter deck rules: ${checks} checks passed`);
+console.log(`Soul deck rules: ${checks} checks passed`);

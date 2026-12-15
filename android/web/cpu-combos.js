@@ -147,7 +147,7 @@ export function comboPlanner(x){
  function hexLine(){return [['The Dark - Hex-Sealed Fusion','DARK'],['The Earth - Hex-Sealed Fusion','EARTH'],['The Light - Hex-Sealed Fusion','LIGHT']].flatMap(([n,a])=>hexLineFor(n,a));}
  function hexLineFor(HEX,attr){
   if(!x.hexPlans||!x.hexScore)return [];
-  // Soul Hunter deck review, 2026-12-08 (Xaddgx: "Normal Summon fusion material face-up instead of setting"): beside a
+  // Soul deck review, 2026-12-08 (Xaddgx: "Normal Summon fusion material face-up instead of setting"): beside a
   // face-up Hex, the missing material from the hand is Normal Summoned face-up (Invader from Another Dimension was Set 37
   // times), and Hex fuses next.
   const hexUp=up(HEX);
@@ -431,7 +431,7 @@ export function comboPlanner(x){
   // WATER monster that A Legendary Ocean lowers to 6 looked like a two-Tribute summon paid by Soul Exchange, and its one
   // real Tribute was our only monster: Levia-Dragon - Daedalus Tributed for Daedalus, Dark Magician of Chaos for Daedalus.
   const live=c=>hand.find(x=>same(x,c))||c;
-  // Soul Hunter deck review, 2026-12-08 (Xaddgx): Thunder Dragon's discard (2 more copies) goes before Soul Exchange.
+  // Soul deck review, 2026-12-08 (Xaddgx): Thunder Dragon's discard (2 more copies) goes before Soul Exchange.
   if(useStep('Thunder Dragon')&&deck().some(c=>name(c)==='Thunder Dragon'))return [];
   // Once Soul Exchange has resolved this turn, its Tribute is paid for: the summon it was for is justified by itself
   // (the useful-attacker check still saw their 1700 Neo beside a 1600 Thunder Dragon about to Tribute it away).
@@ -447,7 +447,7 @@ export function comboPlanner(x){
   // The Battle Phase it costs is already gone after Soul Charge (to_bp false): nothing to weigh then (Xaddgx).
   const fights=prompt?.to_bp!==false&&own.some(c=>face(c)&&(c.position&1)&&(!enemy.length||enemy.some(t=>!face(t)||atk(c)>(t.position&1?atk(t):t.defense??data(t).defense??0))));
   const lines=[];
-  // Soul Exchange then Metamorphosis Tributes their face-up monster for our Fusion of its Level (Soul Hunter deck review,
+  // Soul Exchange then Metamorphosis Tributes their face-up monster for our Fusion of its Level (Soul deck review,
   // 2026-12-08: "it'll only ever do Soul Exchange for Thunder Dragon"; 2 Metamorphosis in 647 offers). Removal plus a summon.
   const meta=soulMetaPick(takers);
   if(meta&&(!fights||meta.gain>planDamage()+1000))lines.push({id:'soul-meta',start,payoff:[meta.fusion],normal:false,lost:[],removed:[meta.taker],bonus:meta.bonus});
@@ -588,7 +588,7 @@ export function comboPlanner(x){
  // Relinquished deck review, 2026-11-30).
  const enemyBest=()=>Math.max(0,...enemy.filter(face).map(atk));
  const terPrey=f=>Math.max(0,...enemy.filter(t=>!t.is_immune&&removalAffects(f,t,'Thousand-Eyes Restrict',{destroy:false,targeting:true})).map(targetValue));
- // Soul Hunter deck review, 2026-12-08 (Xaddgx): a Fusion Weapon in hand makes a Level 6 or lower Fusion 1500 stronger, so
+ // Soul deck review, 2026-12-08 (Xaddgx): a Fusion Weapon in hand makes a Level 6 or lower Fusion 1500 stronger, so
  // Thunder Dragon (1600) into Dark Balter (2000 -> 3500) is worth a Metamorphosis (deck_policy weaponBoost judges Fusions alike).
  const weaponUp=f=>spellsOk&&(data(f).type&0x40)&&lvl(f)<=6&&has(hand,'Fusion Weapon')?1500:0;
  const metaWorth=f=>(name(f)==='Thousand-Eyes Restrict'?enemyBest()+terPrey(f):power(f))+weaponUp(f);
@@ -632,7 +632,7 @@ export function comboPlanner(x){
   // A monster borrowed with Change of Heart or Snatch Steal costs nothing to Tribute: Metamorphosis keeps its Fusion for good.
   // PaniK's Zombie decks never cast it in 150 duels (deck trace, 2026-11-17).
   const lent=c=>c.owner!==undefined&&c.owner!==p;
-  // Under Soul Exchange their monster is the only Tribute, and it is removal too (Soul Hunter deck review, 2026-12-08).
+  // Under Soul Exchange their monster is the only Tribute, and it is removal too (Soul deck review, 2026-12-08).
   const taken=exchanged(),bodies=taken?[taken]:own;
   // The Last Warrior from Another Planet destroys every other monster we control when it arrives: only as our last
   // monster (Creator of Chaos deck review, 2026-12-08).
@@ -853,7 +853,7 @@ export function comboPlanner(x){
  // Lethal first, then the line ending on the biggest board. These lines are justified by what they do,
  // not by the size of the monster they leave behind.
  const selfJustified=new Set(['revive-fusion','hex','gradius','gradius-option','fire-princess','lava-golem','metamorphosis','metamorphosis-summon','spirit-swap','contact','fusion','arcana-setup','burst','gadget','ritual-search','zorc-fodder','snipe','scientist-swap','boar-will','goblin-equip','summoner-monk','phoenix-cat','soul-meta']);
- // Soul Exchange lines give up the Battle Phase: never lethal by attacks (Soul Hunter deck review, 2026-12-08).
+ // Soul Exchange lines give up the Battle Phase: never lethal by attacks (Soul deck review, 2026-12-08).
  const noBattle=line=>line.id==='soul-exchange'||line.id==='soul-meta'||prompt?.to_bp===false&&e.phase===4;
  function choose(useful){
   const direct=Math.max(0,...list('summons').filter(c=>tributes(c)===0).map(power));
