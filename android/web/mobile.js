@@ -1788,7 +1788,7 @@ const duelThemeSetting=()=>`<div class="set-row set-looks"><span class="set-text
 // says how to unlock it (user, 2026-11-12). The bronze, silver and gold sleeves shine here only, never in a duel.
 // The credit line names Deds, the Discord player who drew the sleeve art (user, 2026-11-20).
 const sleeveSetting=()=>{const chosen=chosenSleeve(state.settings,state.profile,content),keys=allSleeves(content),open=keys.filter(k=>sleeveUnlocked(state.profile,k));
- const option=(key,src,name,ok,checked,tier='')=>`<label class="sleeve-option${ok?'':' locked'}" title="${esc(name)}"${tier?` data-tier="${tier}"`:''}${ok?'':` data-sleeve-locked="${esc(String(key))}"`}><input type="radio" name="card-sleeve" value="${esc(String(key))}" ${checked?'checked':''} ${ok?'':'aria-disabled="true"'}><img src="${src}" alt="" loading="lazy"><span>${esc(name)}</span></label>`;
+ const option=(key,src,name,ok,checked,tier='')=>`<label class="sleeve-option${ok?'':' locked'}" title="${esc(name)}"${tier?` data-tier="${tier}"`:''}${ok?(key===-1?'':` data-sleeve-earned="${esc(String(key))}"`):` data-sleeve-locked="${esc(String(key))}"`}><input type="radio" name="card-sleeve" value="${esc(String(key))}" ${checked?'checked':''} ${ok?'':'aria-disabled="true"'}><img src="${src}" alt="" loading="lazy"><span>${esc(name)}</span></label>`;
  const row=key=>option(key,sleeveImage(content,key),sleeveName(content,key),sleeveUnlocked(state.profile,key),chosen===key,sleeveTier(content,key));
  // File order by default, so alternate arts of one card stay together; "Unlocked first" splits unlocked and locked
  // sleeves instead (user, 2026-11-21). The Sort list (user, 2026-12-09, sleeve-sort.js) reorders first; "Unlocked
@@ -1804,6 +1804,9 @@ document.addEventListener('sleeve-mark',e=>{if(['draft'].includes(e.detail))void
 // Online wins and losses (Discord Dec 9, online-record.js): the profile keeps them, the reply is the new tally.
 setOnlineResultSink(entries=>command('online-result',entries).then(record=>{if(record&&state?.profile)state.profile.online_record=record}));
 document.addEventListener('change',async e=>{if(e.target.name!=='card-sleeve')return;const raw=e.target.value,key=/^-?\d+$/.test(raw)?Number(raw):raw;if(key!==-1&&!sleeveUnlocked(state.profile,key))return;state.settings.sleeve=key;await command('settings',state.settings)});
+// 50K survey, Dec 10: an unlocked sleeve says what earned it on a right-click or a long press (Android sends the long
+// press as contextmenu too); a plain tap still picks it.
+document.addEventListener('contextmenu',e=>{const earned=e.target.closest?.('[data-sleeve-earned]');if(!earned)return;e.preventDefault();const raw=earned.dataset.sleeveEarned,key=/^\d+$/.test(raw)?Number(raw):raw,how=sleeveCondition(content,key);if(how)toast(`${sleeveName(content,key)} · ${tr('Earned')}: ${how}`,{replace:true})});
 // A sleeve unlocked by anything the player did (not a sync or an import) gets its own popup.
 function announceSleeves(before,action){if(!before||['init','import-profile','select-slot'].includes(action)||String(action).startsWith('device-sync')||String(action).startsWith('cloud'))return;for(const id of state?.profile?.sleeves_earned||[])if(!before.has(id))toast(`Card sleeve unlocked: ${sleeveName(content,id)}`)}
 // Auto shows the column count last seen in the deck editor, so players can pick a nearby size.
