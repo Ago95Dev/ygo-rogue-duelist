@@ -1041,7 +1041,9 @@ export function smartContext(e,p,L,prompt=null){
   const floater=c.location===L.MZONE&&face(c)&&battleFloaters.has(n)&&!['Sangan','Witch of the Black Forest'].includes(n);
   return base+((['Marshmallon','Spirit Reaper'].includes(n)||floater)&&effectsEnabled(p)&&!c.is_disabled?1000:0);
  }
- function halfDamage(c){return !!c&&!c.is_disabled&&effectsEnabled(c.controller??p)&&/Battle Damage this card inflicts to your opponent's Life Points is halved/i.test(e.cards.get(c.code)?.desc||'');}
+ // flag Dec 15 (8a4d3e21): Shadowknight Archfiend words it "inflicts to your opponent is halved" (no "Life Points"), which the
+ // old pattern missed: its 2000 ATK went direct for 1000 while the 1900 ATK Archfiend Soldier cleared the field.
+ function halfDamage(c){return !!c&&!c.is_disabled&&effectsEnabled(c.controller??p)&&/Battle Damage this card inflicts to your opponent(?:'s Life Points)? is halved/i.test(e.cards.get(c.code)?.desc||'');}
  // Asura Priest: "can attack all monsters your opponent controls once each".
  function attacksAll(c){return !!c&&!c.is_disabled&&effectsEnabled(c.controller??p)&&/can attack all monsters your opponent controls once each/i.test(e.cards.get(c.code)?.desc||'');}
  const planLethal=(extra=[],removed=[])=>planDamage(extra,removed)>=e.lp[1-p];
@@ -1235,7 +1237,8 @@ export function smartContext(e,p,L,prompt=null){
   return backValue(x);
  }
  function lethalClear(c){
-  const n=name(c),all=n==='Heavy Storm'||n==="Harpie's Feather Duster";
+  // flag Dec 15 (1e8beb44): Dark Magic Attack (their whole back row) clears the way for a lethal attack like a Storm or Duster.
+  const n=name(c),all=n==='Heavy Storm'||n==="Harpie's Feather Duster"||n==='Dark Magic Attack'&&has(own,'Dark Magician');
   if(!all&&n!=='Mystical Space Typhoon'&&n!=='Dust Tornado'||e.player!==p||e.phase!==4||(e.activeChain||[]).length)return false;
   const hidden=theirBack.filter(x=>!face(x)&&x.sequence<5);
   if(!hidden.length||!all&&hidden.length>1||n==='Heavy Storm'&&back.some(x=>!same(x,c)&&x.sequence<5&&ownBackLoss(x)>=1500))return false;
@@ -2395,7 +2398,7 @@ export function smartContext(e,p,L,prompt=null){
   // Same review: Manticore of Darkness in the GY comes back in the End Phase for a Beast, Beast-Warrior or Winged Beast from
   // the hand or field (its trigger was passed 3 of 3 times). Only for a payment weaker than itself (manticoreCost).
   if(n==='Manticore of Darkness'&&c.location===L.GRAVE)return manticoreCost(c)?90:-1;
-  if(n==='Limiter Removal'){if(e.phase<8)return -1;const machines=remainingAttackers().filter(x=>race(x)==='Machine');const lethal=!enemy.length&&machines.reduce((v,x)=>v+atk(x)*2,0)>=e.lp[1-p];const breakthrough=enemy.some(t=>known(t)&&!resilient(t)&&machines.some(a=>atk(a)<=power(t)&&atk(a)*2>power(t)));if(!lethal&&!breakthrough)return -1;}
+  if(n==='Limiter Removal'){if(e.phase<8)return -1;const machines=remainingAttackers().filter(x=>race(x)==='Machine');const lethal=!enemy.length&&machines.reduce((v,x)=>v+atk(x)*2,0)>=e.lp[1-p];/* flag Dec 15 (770c6402): the End Phase destroys EVERY face-up Machine of ours, so a breakthrough must be worth them all: it killed a lone Humanoid Slime (2500 DEF) at the price of Mechanicalchaser, Cyber-Tech Alligator and a revived Fusilier Dragon, then Spirit Reaper hit an empty field. */const lost=own.filter(x=>face(x)&&race(x)==='Machine').reduce((v,x)=>v+Math.max(0,atk(x)),0);const breakthrough=enemy.some(t=>known(t)&&!resilient(t)&&targetValue(t)>lost&&machines.some(a=>atk(a)<=power(t)&&atk(a)*2>power(t)));if(!lethal&&!breakthrough)return -1;}
   const canBattle=e.player===p&&e.turn>1&&e.phase<256&&prompt?.to_bp!==false&&!battleLocked;
   if(n==='Stop Defense'&&!canBattle)return -1;
   // Their face-up lock (Swords of Revealing Light, Messenger of Peace) goes back to the hand too: count the attackers it
@@ -3117,6 +3120,9 @@ export function smartContext(e,p,L,prompt=null){
   if(n==='The Flute of Summoning Dragon')return has(own,'Lord of D.')&&hand.some(x=>race(x)==='Dragon'&&name(x)!=='Lord of D.'&&atk(x)>=1200)&&own.length<5?96:-1;
   if(n==='Stamping Destruction')return dragonFace.length&&theirBack.length?105:-1;
   if(n==='Toon Table of Contents')return q(p,L.DECK).some(x=>name(x).includes('Toon'))?93:-1;
+   // flag Dec 15 (1e8beb44): their Set back row is all that stands between lethal attacks and us: the lethalClear score (125) lets it
+   // go before the Battle Phase (duel.js clearFirst).
+   if(n==='Dark Magic Attack'&&lethalClear(c))return 125;
   if(n==='Amplifier')return has(own,'Jinzo')?60:-1;
   // Poison Fangs (Continuous): 500 more each time a Beast deals battle damage. It had no rule and was never activated
   // (MAGIKYLE, Discord 2026-11-28). In our Main Phase with a Beast on the field or in hand, while the burn still hurts.
@@ -4702,6 +4708,9 @@ function preferSet(c){const n=name(c);if(wanghuDestroys(c))return true;/* Cats d
   // face-up Zombie of ours cannot be attacked, but only face-up: Summon it, never Set it (a second Tower was Set beside
   // the first, sim game 03).
   if(n==='Soul-Absorbing Bone Tower'&&effectsEnabled(p)&&own.some(x=>face(x)&&race(x)==='Zombie'))return false;
+  // flag Dec 15 (9267f98e, sandbox suggestion, official text): beside another monster a face-up Command Knight cannot be targeted for
+  // attacks and lifts every Warrior 400; Set it does neither. With a face-up Command Knight already ours it is never Set.
+  if(n==='Command Knight'&&effectsEnabled(p)&&own.some(x=>!same(x,c)&&face(x)&&enabled(x)&&name(x)==='Command Knight'))return false;
   // cpu-decks forum review 2026-12-14 (stall group, Blast Magician; Xaddgx's note): a monster that gains a Spell Counter for
   // each Spell activated (Blast Magician, Skilled Dark Magician...) gains them only face-up. Blast Magician (1400/1700) was
   // Set as a wall 50 times in 50 duels. It is Summoned face-up while we hold another Spell or have Messenger of Peace up.
@@ -5010,7 +5019,8 @@ if(!effectsEnabled(p))return 0;
   // 2026-12-08, T2 game 36).
   // Dark Magician of Chaos still returns a Spell when it cannot attack (our Thousand-Eyes Restrict, their Swords of Revealing
   // Light): it was Tribute Set instead (Relinquished deck review, 2026-11-30).
-  if(attackBlocked(c,p,true)&&!['Jinzo','Breaker the Magical Warrior','Exiled Force','Fire Princess','Bowganian'].includes(n)&&!ritualSearcherUseful(n)&&!(n==='Dark Magician of Chaos'&&effectsEnabled(p)&&q(p,L.GRAVE).some(x=>data(x).type&2))&&!chaosBanishReady(c)&&!monarchHasTarget(n))return -1;
+  // flag Dec 15 (9267f98e): a second Command Knight is Summoned even under Level Limit - Area B (see preferSet): its shield and aura need it face-up.
+  if(attackBlocked(c,p,true)&&!['Jinzo','Breaker the Magical Warrior','Exiled Force','Fire Princess','Bowganian'].includes(n)&&!(n==='Command Knight'&&effectsEnabled(p)&&own.some(x=>!same(x,c)&&face(x)&&enabled(x)&&name(x)==='Command Knight'))&&!ritualSearcherUseful(n)&&!(n==='Dark Magician of Chaos'&&effectsEnabled(p)&&q(p,L.GRAVE).some(x=>data(x).type&2))&&!chaosBanishReady(c)&&!monarchHasTarget(n))return -1;
   if(['Darklord Marie','Nuvia the Wicked'].includes(n))return -1;
   if(n==='Mystical Beast of Serket'&&!back.some(x=>face(x)&&name(x)==='Temple of the Kings'))return -1;
   // Archfiend General destroys itself at once with no Pandemonium on the field (flag d8c581cf, 2026-11-25: Normal Summoned
@@ -5320,6 +5330,10 @@ if(!effectsEnabled(p))return 0;
   if(n==='Relinquished'&&field&&!face(field)&&effectsEnabled(p)&&!relinquishedEquipped(field)&&back.filter(x=>x.sequence<5).length<(e.aiModifiers?.spellTrapZones??5)&&enemy.some(x=>removalAffects(field,x,'Relinquished',{destroy:false,targeting:true})))return true;if((n==='Reaper on the Nightmare'||n==='Nightmare Horse')&&field&&face(field)&&!(field.position&1)&&enabled(field))return directAttackNow(field);if(n==='Fire Princess')return firePrincessSafe();if(n==='Cyber Raider'&&raiderHurtsOwn())return false;if(n==='Frontier Wiseman'&&wisemanHurtsOwn())return false;if(n==='Mystical Beast of Serket'&&effectsEnabled(p)&&!back.some(x=>face(x)&&name(x)==='Temple of the Kings'))return false;const ojamaParts=['Ojama Green','Ojama Yellow','Ojama Black'];if(field&&!face(field)&&ojamaParts.includes(n)&&ojamaParts.every(part=>own.some(x=>name(x)===part))&&(hand.some(x=>name(x)==='Ojama Delta Hurricane!!')||back.some(x=>name(x)==='Ojama Delta Hurricane!!')))return true;if(replayRule('clown_removal')&&n==='Crass Clown'&&effectsEnabled(p)&&field?.position===4)return enemy.length>0;
   if(!effectsEnabled(p))return false;
   // flag Dec 13 (ca442a82590e): Tsukuyomi's flip trigger is mandatory and targets a face-up monster on the field; with
+  // flag Dec 15 (1e8beb44): a Set Dark Magician is flipped when Dark Magic Attack (their Spells/Traps) or Thousand Knives (their
+  // monsters) waits in hand: both need it face-up. It sat Set for six turns beside two Dark Magic Attacks, a Thousand Knives and
+  // their lone Set Waboku, and the Duel was lost.
+  if(n==='Dark Magician'&&field&&!face(field)&&field.location===L.MZONE&&effectsEnabled(p)&&!field.is_disabled&&(hand.some(x=>name(x)==='Dark Magic Attack')&&theirBack.length||hand.some(x=>name(x)==='Thousand Knives')&&enemy.length))return true;
   // nothing else face-up it turned itself face-down again (two Set Tsukuyomi flipped and re-Set each other every turn and
   // never attacked). Flip it to turn down a face-up monster of theirs, or one of ours worth resetting; never for nothing.
   if(n==='Tsukuyomi'&&field&&!face(field)&&field.location===L.MZONE){
@@ -5616,6 +5630,9 @@ if(!effectsEnabled(p))return 0;
  // A monster whose effects are negated has no drawback either: under Skill Drain (on the field, or face-up when it is
  // summoned) Giant Orc stays in Attack, Zombyra attacks directly, Panther Warrior and Dark Elf attack for free (Sergei T3
  // deck review, 2026-11-30: Kyky's Skill Drain list; the CPU still judged them by their printed drawbacks).
+ // flag Dec 15 (50385a43): Cipher Soldier gains 2000 ATK and DEF while it battles a Warrior (face-up, its effect on). Celtic Guardian
+ // (Warrior, 1700) attacked a Cipher Soldier of 1650 and lost 1950 LP.
+ function cipherBoost(x,other){return !!x&&!!other&&name(x)==='Cipher Soldier'&&face(x)&&!x.is_disabled&&effectsEnabled(x.controller??p)&&face(other)&&race(other)==='Warrior';}
  // The core reports negation as STATUS_DISABLED (status bit 1); our queries never fill is_disabled, so read both.
  function negated(c){return !!c.is_disabled||!!((c.status||0)&1)}
  function drawbackOff(c){
@@ -5752,6 +5769,8 @@ if(!effectsEnabled(p))return 0;
   }
   // Attacking a visible Defense Position monster without piercing cannot deal
   // damage. With higher DEF the attack costs LP; with equal DEF nothing happens
+  // flag Dec 15 (50385a43): a Warrior attacking a face-up Cipher Soldier fights 2000 more ATK or DEF than its board stats show.
+  if(t&&face(t)&&cipherBoost(t,a)&&!(dmg>0&&dmg>=e.lp[1-p])&&combatPower(a,t)<=((t.position&1)?atk(t):def(t))+2000)return -100000;
   // except handing the defender any battle trigger.
   if(t&&face(t)&&!(t.position&1)&&!pierce(a)&&combatPower(a,t)<=def(t))return -100000;
   // flag Dec 7 (a81aee84bb): once the attack is declared the Tribute is paid, so the target pick (hint 549) does not ask
@@ -5922,7 +5941,11 @@ if(n==='Relinquished'&&effectsEnabled(p))return -1000000;let s=-Math.max(0,(def(
    if(nm==='Magical Scientist'&&e.lp[p]>=2000&&q(p,L.EXTRA).some(x=>(data(x).type&0x40)&&lvl(x)<=6))v+=3000;
    return v;
   }
-  function targetScore(fxN,cand,info){if(fxN==='Ready for Intercepting')fxN='Book of Moon';const nm=name(cand),source=e.effect||[...hand,...back,...own].find(x=>name(x)===fxN)||null;
+  // flag Dec 15 (ef374a93): Boss Monster (the player's relic) negates the first targeting effect on their face-up Level 7+ monster:
+  // removalAffects already drops such a target from the activation check, but the target pick still took Master of Oz (Level 9)
+  // for Black Luster Soldier's banish and lost it to the relic while a Hysteric Fairy stood beside it. Ranked last among the others.
+  function targetScore(fxN,cand,info){const v=targetScoreBase(fxN,cand,info);return typeof v==='number'&&e.effect&&e.effect.player===p&&cand.location===L.MZONE&&face(cand)&&(cand.controller??1-p)===0&&p===1&&relic(0,'boss_monster')&&!e.bossMonsterSpent&&lvl(cand)>=7?v-500000:v;}
+  function targetScoreBase(fxN,cand,info){if(fxN==='Ready for Intercepting')fxN='Book of Moon';const nm=name(cand),source=e.effect||[...hand,...back,...own].find(x=>name(x)===fxN)||null;
   // flag Dec 7 (71311fd056): A Man with Wdjat looked again at the Set Gravekeeper's Spy it had already seen and left the
   // unseen Magician of Faith. An effect that only looks at a Set card of theirs picks one we have not seen yet.
   if(cand.controller!==p&&(cand.location===L.MZONE||cand.location===L.SZONE)&&/look at (?:1|one) (?:Set|face-down) card|Set card[^.]*\. Pick it up and look at it/i.test(e.cards.get(source?.code)?.desc||''))return (e.knownFieldCard?.(p,cand)?0:10000)+(cand.location===L.MZONE?100:0);

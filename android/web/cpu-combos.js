@@ -545,6 +545,16 @@ export function comboPlanner(x){
     }else if(power(m)>=1800&&power(m)+kept.reduce((v,c)=>v+power(c),0)-spent>direct)lines.push({id:'ritual-search',start,payoff:[m],kept,normal:true,lost});
    }
   }
+  // flag Dec 15 (5dd324ea, sandbox suggestion): the Ritual is playable from the hand already, but the searcher still goes first when
+  // the Deck holds another Ritual card it fetches: Black Luster Ritual paid Manju of the Ten Thousand Hands as a material and lost
+  // the search. Summoned first, Manju stays on the field and pays the same Levels from there.
+  for(const [n,finds] of Object.entries(SEARCHERS)){
+   const searcher=hand.find(c=>name(c)===n),start=searcher&&summonStep(n);
+   if(!start||lines.some(l=>l.start.code===n))continue;
+   if(!(finds!=='monster'&&deck().some(spell))&&!(finds!=='spell'&&deck().some(beast)))continue;
+   const m=hand.filter(beast).filter(b=>!same(b,searcher)&&specialOk(b)&&hand.some(s=>spell(s)&&matchesRitual(s,b)&&ritualMaterialReady(s,b)))[0];
+   if(m)lines.push({id:'ritual-search',start,payoff:[m],kept:[searcher],normal:true,lost:[]});
+  }
   return lines;
  }
  // Zorc deck review, 2026-11-30 (Araw): with Dark Master - Zorc and Contract with the Dark Master both in hand but the
