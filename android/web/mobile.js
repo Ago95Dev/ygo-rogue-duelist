@@ -2215,7 +2215,10 @@ document.addEventListener('pointerdown',e=>{
 
 
 
-function legalCardActions(player,loc,seq,code){const m=engine.pending;if(m?.player!==0||player!==0)return [];
+function legalCardActions(player,loc,seq,code){const m=engine.pending;if(m?.player!==0)return [];
+ // flag Dec 15 (cd6f0968): an effect either player can activate (Mausoleum of the Emperor, EFFECT_FLAG_BOTH_SIDE) is listed on the
+ // card's controller's side, so on your opponent's field it was never offered. Only command prompts list such a card.
+ if(player!==0&&m.type!==M.SELECT_IDLECMD&&m.type!==M.SELECT_BATTLECMD)return [];
  if(m.type===M.SELECT_CHAIN&&engine.player!==0)return reactionChoices(m,true).filter(x=>x.choice.code===code&&(x.source?.controller??x.source?.player)===player&&x.source?.location===loc&&x.source?.sequence===seq).map(x=>({...x.choice,index:x.index}));
  // Only command prompts tie choices to field cards; skip building every other prompt's choices
  // (a card-name prompt lists the whole card pool) once per zone on each render.
@@ -2224,7 +2227,7 @@ function legalCardActions(player,loc,seq,code){const m=engine.pending;if(m?.play
 
  const lists=m.type===M.SELECT_IDLECMD?{[I.SELECT_SUMMON]:m.summons,[I.SELECT_SPECIAL_SUMMON]:m.special_summons,[I.SELECT_MONSTER_SET]:m.monster_sets,[I.SELECT_SPELL_SET]:m.spell_sets,[I.SELECT_ACTIVATE]:m.activates,[I.SELECT_POS_CHANGE]:m.pos_changes}:m.type===M.SELECT_BATTLECMD?{[B.SELECT_BATTLE]:m.attacks,[B.SELECT_CHAIN]:m.chains}:{};
 
- return engine.choices(m).filter(a=>{const c=lists[a.response.action]?.[a.response.index];if(!c||c.location!==loc||c.sequence!==seq)return false;return a.code===code||(m.type===M.SELECT_BATTLECMD&&a.response.action===B.SELECT_BATTLE)});
+ return engine.choices(m).filter(a=>{const c=lists[a.response.action]?.[a.response.index];if(!c||c.location!==loc||c.sequence!==seq||(c.controller??c.player??0)!==player)return false;return a.code===code||(m.type===M.SELECT_BATTLECMD&&a.response.action===B.SELECT_BATTLE)});
 
 }
 
@@ -2251,7 +2254,7 @@ function activationReason(player,loc,seq,code){
 // flag Dec 9 (c26c782639): the same greyed button for a monster of yours that cannot attack now (attackBlock).
 function attackReason(player,loc,seq){
  if(player!==0||loc!==L.MZONE||!engine||!snapshot||engine.finished)return '';
- return attackBlock({loc,seq,position:snapshot.players[0]?.monsters?.[seq]?.position,pending:engine.pending,opponentMonsters:(snapshot.players[1]?.monsters||[]).filter(Boolean).length,modifiers:engine.aiModifiers,relicName:k=>content.artifacts?.[k]?.[0],relicText:k=>content.artifacts?.[k]?.[2],M,L});
+ return attackBlock({loc,seq,position:snapshot.players[0]?.monsters?.[seq]?.position,pending:engine.pending,opponentMonsters:(snapshot.players[1]?.monsters||[]).filter(Boolean).length,blockers:[...new Set((snapshot.players[1]?.spells||[]).filter(x=>x&&(x.position&5)).map(x=>card(x.code)).filter(c=>c&&/cannot (declare an )?attack/i.test(c.desc||'')).map(c=>c.name))],modifiers:engine.aiModifiers,relicName:k=>content.artifacts?.[k]?.[0],relicText:k=>content.artifacts?.[k]?.[2],M,L});
 }
 function greyedActivate(pop,reason,el,label='Activate'){const b=document.createElement('button');b.textContent=label;b.className='greyed';b.setAttribute('aria-disabled','true');
  // Never responds to the engine: the tap only shows the reason under the button.

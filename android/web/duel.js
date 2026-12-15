@@ -265,8 +265,10 @@ export class MobileDuel extends DuelEngine {
   if(m.type===M.FIELD_DISABLED)this.disabledField=Number(m.field_mask)>>>0;
   if(m.type===M.MOVE&&m.from&&m.to){
    const zones=this.trapMonsterZones??=[new Map(),new Map()],f=m.from,t=m.to;
-   if(f.location===L.MZONE)zones[f.controller]?.delete(f.sequence);
-   if(f.location===L.SZONE&&t.location===L.MZONE&&f.controller===t.controller&&f.sequence<5&&(this.cards.get(Number(m.code))?.data?.type&4))zones[t.controller]?.set(t.sequence,f.sequence);
+   // flag Dec 15 (a2968e6b): the card is m.card, not m.code, so this never recorded a zone before; and a Trap Monster that moves
+   // between Monster Zones keeps the Spell & Trap Zone it holds.
+   if(f.location===L.MZONE){const held=zones[f.controller]?.get(f.sequence);zones[f.controller]?.delete(f.sequence);if(held!==undefined&&t.location===L.MZONE&&t.controller===f.controller)zones[t.controller].set(t.sequence,held);}
+   if(f.location===L.SZONE&&t.location===L.MZONE&&f.controller===t.controller&&f.sequence<5&&(this.cards.get(Number(m.card))?.data?.type&4))zones[t.controller]?.set(t.sequence,f.sequence);
   }
   if(m.type===M.MOVE){
    const reason=m.reason??(m.wire?.length>=29?new DataView(Uint8Array.from(m.wire).buffer).getUint32(25,true):0);
@@ -425,10 +427,13 @@ export class MobileDuel extends DuelEngine {
   // Overwhelming Power (fused relic, once per turn) spent the same way: smart_policy's relicWarded reads overwhelmingTurn (CPU sees the new relics, Dec 12).
   if([M.CHAIN_NEGATED,M.CHAIN_DISABLED].includes(m.type)){const link=this.activeChain?.find(c=>c.link===m.chain_size),side=link?1-link.player:-1;if(side>=0&&(this.aiModifiers?.activeRelics?.[side]||[]).includes('overwhelming_power')&&(link.targets||[]).some(t=>t&&t.controller===side&&t.location===L.MZONE&&(this.query(side,L.MZONE)[t.sequence]?.level??0)>=7))(this.overwhelmingTurn||={})[side]=this.turn;}
   if([M.CHAIN_NEGATED,M.CHAIN_DISABLED,M.CHAIN_SOLVED].includes(m.type)){
-   const link=this.activeChain?.find(c=>c.link===m.chain_size);if(link)link.inactive=true;
+   const link=this.activeChain?.find(c=>c.link===m.chain_size);if(link){link.inactive=true;if(m.type!==M.CHAIN_SOLVED)link.negated=true}
   }
   if(m.type===M.CHAIN_END){this.activeChain=[];this.chainDepth=0;this.effect=null;this.materialSubject=null;this.materialSet=false;}
   // An effect that resolves outside any chain (Maharaghi's Draw Phase look) must not borrow an older card's name: the
+  // flag Dec 15 (9ce65e50, cpu-watch): the core sends no ATTACK_DISABLED when Magic Cylinder or Negate Attack negates the attack,
+  // so the attack stayed "in progress" until the next battle command and the CPU chained Waboku to an attack already negated.
+  if(m.type===M.CHAIN_END&&this.attackCard&&this.activeChain?.some(l=>!l.negated&&/negate the attack/i.test(this.cards.get(l.code)?.desc||''))){this.attackCard=null;this.attackTarget=null}
   // reveal window was titled "Swords of Revealing Light" turns later (Discord, Eriko, 2026-11-18).
   if([M.NEW_PHASE,M.NEW_TURN].includes(m.type)&&!this.activeChain?.length)this.effect=null;
   // The same back in an open game state: an activation that was cancelled before it chained, or a Yes to a lasting
@@ -593,6 +598,14 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
 
  auto(m=this.pending){
   const previous=this.decisionQueries,previousViewer=this.decisionViewer;this.decisionQueries=new Map();
+ // flag Dec 15 (a2968e6b, Qetali): the core counts the Spell & Trap Zone a Trap Monster came from as taken but still offers it as a
+ // free place, so a Set card (the Living Traps relic's Trap Monster, an automatic placement picks the centre first) landed on it
+ // and the two shared one zone. A zone held by a Trap Monster is no longer a choice for a placing prompt while others remain.
+ choices(m=this.pending){const out=super.choices(m);
+  if(m?.type!==M.SELECT_PLACE||!this.trapMonsterZones?.some(z=>z.size))return out;
+  const held=out.filter(c=>{const p=c.response.places?.[0];return p&&p.location===L.SZONE&&[...(this.trapMonsterZones[p.player]?.values()||[])].includes(p.sequence)});
+  return held.length&&out.length-held.length>=(m.count||1)?out.filter(c=>!held.includes(c)):out}
+
   // Hidden information Dec 12: decide from what m.player can see (query and promptView hide the other side's unseen cards).
   this.decisionViewer=m?.player;m=this.promptView(m);
   try{

@@ -3384,7 +3384,24 @@ export function smartContext(e,p,L,prompt=null){
    const limit=(target.position&1)?combatPower(target,attacker):(def(target));
    return (target.position&1?reduced<limit:reduced<=limit)?80:-1;
   }
-  if(n==='Graceful Dice')return chain&&enemy.length&&own.some(face)?80:-1;
+  if(n==='Graceful Dice'){
+   // flag Dec 15 (5b1a699a, cpu-watch): the die gives every monster of ours 100-600 ATK/DEF. In a battle with a monster of ours the
+   // CPU used it where even a 6 changed nothing (an 1800 ATK attacker against 1000 DEF). Now it needs the outcome to be one the
+   // 600 can change; a direct attack on us gets no use from it. Outside a battle it keeps the old rule.
+   if(!chain||!enemy.length||!own.some(face))return -1;
+   const incoming=e.attackCard&&enemy.find(x=>same(x,e.attackCard)),outgoing=e.attackCard&&own.find(x=>same(x,e.attackCard));
+   if(incoming){
+    const target=e.attackTarget&&own.find(x=>same(x,e.attackTarget));
+    if(!target)return -1;
+    const hit=combatPower(incoming,target),hold=(target.position&1)?combatPower(target,incoming):def(target);
+    return (target.position&1?hit>=hold&&hold+600>hit:hit>hold&&hold+600>=hit)?80:-1;
+   }
+   if(outgoing&&e.attackTarget){
+    const target=enemy.find(x=>same(x,e.attackTarget));
+    if(target){const hit=combatPower(outgoing,target),hold=(target.position&1)?combatPower(target,outgoing):def(target);return (hit<=hold&&hit+600>hold)?80:-1}
+   }
+   return 80;
+  }
   // cpu-decks forum review 2026-12-14 (dice group, Duke Devlin T1/T2/Endless): Dicephoon had no rule and was never played
   // (9,600 offers in 150 duels: the generic guess refuses "destroy" text). Its die: 2-4 destroy 1 Spell/Trap, 5 destroy 2,
   // 1 or 6 we take 1000. The cards are picked on resolution (targetScore: theirs first), so a 5 takes one of ours only when
@@ -3687,6 +3704,10 @@ export function smartContext(e,p,L,prompt=null){
    // An empty field facing attackers: revive a wall that stops at least one of them, even if it cannot beat
    // their best monster. Low-ATK decks otherwise hold Monster Reborn all duel (deck-sim, 2026-11-04).
    // The Shallow Grave is left out: it revives a monster for the opponent too.
+   // flag Dec 15 (9ce65e50, cpu-watch): chained to our own Torrential Tribute, Call of the Haunted brought Dark Magician Girl
+   // back to be destroyed by it a moment later (the "lethal" it answered was the three monsters Torrential Tribute was about to
+   // destroy). A revive in answer to a card that destroys every monster on the field resolves first and dies with the rest.
+   if(chain&&(e.activeChain||[]).some(l=>!l.inactive&&/destroy all monsters on the field/i.test(e.cards.get(l.code)?.desc||'')))return -1;
    // Our turn, and their board kills us (or takes most of our LP) next turn: any revived body that stops it is worth it (deck trace, 2026-11-06).
    // Premature Burial and Call of the Haunted revive in Attack Position: a beaten blocker still takes the difference, and
    // Premature Burial's 800 LP comes off first. A Mystic Tomato revived at 1300 LP left 500 LP to a 900 overflow (deck trace, 2026-11-06).
