@@ -548,6 +548,8 @@ CATALOGUE['if'].update({
     'coin_heads': dict(text='a coin toss is heads', params={}),
     'dice_at_least': dict(text='a die roll is {n} or higher', params={'n': N(2, 6)}),
     'it_level_at_least': dict(text='its Level is {n} or higher', params={'n': N(1, 12)}),
+    # Earth Dragon Alaba, Discord Dec 15: the other way round. Monsters without a Level (Xyz, Link) never count.
+    'it_level_at_most': dict(text='its Level is {n} or lower', params={'n': N(1, 12)}),
     'it_atk_at_least': dict(text='its ATK is {n} or more', params={'n': N(0, 100000)}),
     'it_is': dict(text='it is a {monster} monster', params={'monster': 'monster'}),
 })
@@ -575,7 +577,7 @@ PER_ACTIONS = {'boost_atk_per', 'weaken_atk_per'}
 CONTINUOUS_ONLY |= {'double_battle_damage_taken', 'indestructible_spell_trap', 'double_effect_damage'}
 ALWAYS_ACTIONS |= PER_ACTIONS | {'double_battle_damage_taken', 'indestructible_spell_trap', 'double_effect_damage'}
 ROLLS = {'coin_heads', 'dice_at_least'}
-IT_CONDITIONS = {'it_level_at_least', 'it_atk_at_least', 'it_is'}
+IT_CONDITIONS = {'it_level_at_least', 'it_level_at_most', 'it_atk_at_least', 'it_is'}
 # "it" blocks that need it on the field, and those that also work once it left (in the GY, banished...).
 FIELD_IT_ACTIONS = {'it_unaffected', 'it_gain_atk', 'it_gain_def', 'it_pierce', 'it_indestructible_battle', 'it_to_defense',
                     'it_negate', 'it_lose_atk', 'it_cannot_attack'}
@@ -623,7 +625,8 @@ IT_ATK = ('local function itatk(c) if c:IsLocation(LOCATION_MZONE) and c:IsFaceu
 
 def _it_condition(block):
     k = block['k']
-    pred = {'it_level_at_least': f'c:IsLevelAbove({block.get("n")})', 'it_atk_at_least': f'itatk(c)>={block.get("n")}',
+    pred = {'it_level_at_least': f'c:IsLevelAbove({block.get("n")})', 'it_level_at_most': f'c:IsLevelBelow({block.get("n")})',
+            'it_atk_at_least': f'itatk(c)>={block.get("n")}',
             'it_is': f'c:IsMonster() and {_monster_filter(block.get("monster"))}'}[k]
     return f'(function() {IT_ATK}return it:IsExists(function(c) return {pred} end,1,nil) end)()'
 
