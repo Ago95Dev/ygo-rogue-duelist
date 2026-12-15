@@ -3414,8 +3414,8 @@ function confirmTargets(){const m=engine.pending,indices=[...pickSet];if(m.type=
 
 // Your own Deck opens the same small menu as a card: Inspect lists the cards left in it, in the deck editor's default
 // order and never in Deck order (user request 2026-11-11). The opponent's Deck stays hidden.
-function deckCodes(){const rows=engine?.tagFacade?snapshot?.players?.[0]?.deckCards:engine?.query(0,L.DECK);if(!rows)return null;return rows.map(c=>card(typeof c==='number'?c:c?.code)).filter(Boolean).sort(frameLevelName).map(c=>c.id)}
-function showDeckList(){previewLocation=null;const codes=deckCodes();if(!codes)return toast('This pile is hidden.');dialog('Your deck',`<div class="cardgrid pile-inspection">${codes.map(code=>`<div>${cardButton(code,`data-inspect="${code}"`)}</div>`).join('')}</div>${codes.length?'':'<p>This pile is empty.</p>'}`)}
+function deckCodes(player=0){const rows=engine?.tagFacade?snapshot?.players?.[player]?.deckCards:player?null:engine?.query(0,L.DECK);if(!rows)return null;return rows.map(c=>card(typeof c==='number'?c:c?.code)).filter(Boolean).sort(frameLevelName).map(c=>c.id)}
+function showDeckList(player=0){previewLocation=null;const codes=deckCodes(player);if(!codes)return toast('This pile is hidden.');dialog(watchedName(player)?watchedName(player)+'’s Deck':'Your deck',`<div class="cardgrid pile-inspection">${codes.map(code=>`<div>${cardButton(code,`data-inspect="${code}"`)}</div>`).join('')}</div>${codes.length?'':'<p>This pile is empty.</p>'}`)}
 function showDeckActions(el){removeActions();const pop=document.createElement('div');pop.className='action-pop';
  const add=(label,run)=>{const b=document.createElement('button');b.textContent=label;b.onclick=e=>{e.stopPropagation();removeActions();run()};pop.append(b)};
  if(!busy&&pileSummons(0,'deck').length)add('Special Summon',()=>showPile(0,'deck'));
@@ -3440,7 +3440,7 @@ function riteSpellsMarkup(player,kind){
 function showPile(player,kind){previewLocation=null;
  // The Deck stays hidden; it only lists the cards that can Special Summon themselves from it right now.
  if(kind==='deck'){const summons=busy?[]:pileSummons(player,'deck');if(!summons.length)return toast('This pile is hidden.');return dialog('Special Summon from your Deck',`<div class="cardgrid pile-inspection">${summons.map(c=>`<div>${cardButton(c.code,`data-inspect="${c.code}"`)}${legalCardActions(0,L.DECK,c.sequence,c.code).map(a=>`<button data-do="pile-action" data-address="0,${L.DECK},${c.sequence},${c.code}" data-action="${a.response.action}" data-index="${a.response.index}">${esc(a.label.split(' · ')[0])}</button>`).join('')}</div>`).join('')}</div>`)}
- if(kind==='extra'&&player===1)return toast('This pile is hidden.');let cards=kind==='extra'?[...engine.query(player,L.EXTRA),...riteExtra(player)]:snapshot.players[player][kind];cards=cards.filter(Boolean);dialog((player?'Opponent’s ':'Your ')+({extra:'Extra Deck',grave:'Graveyard',banished:'Banished cards'}[kind]),`<div class="cardgrid pile-inspection">${cards.map(c=>(player===0||kind==='grave'||c.position&5)?`<div>${cardButton(c.code,`data-inspect="${c.code}" data-location="${player},${c.location??({extra:L.EXTRA,grave:L.GRAVE,banished:L.REMOVED}[kind])},${c.sequence}"`)}${!busy?legalCardActions(player,c.location??({extra:L.EXTRA,grave:L.GRAVE,banished:L.REMOVED}[kind]),c.sequence,c.code).map(a=>`<button data-do="pile-action" data-address="${player},${c.location??({extra:L.EXTRA,grave:L.GRAVE,banished:L.REMOVED}[kind])},${c.sequence},${c.code}" data-action="${a.response.action}" data-index="${a.response.index}">${esc(a.label.split(' · ')[0])}</button>`).join(''):''}</div>`:'<img src="assets/card-back.jpg" alt="Face-down banished card">').join('')}</div>${cards.length?'':'<p>This pile is empty.</p>'}${riteSpellsMarkup(player,kind)}`)}
+ const watching=!!tagUI?.watching;if(kind==='extra'&&player===1&&!watching)return toast('This pile is hidden.');let cards=kind==='extra'?[...engine.query(player,L.EXTRA),...riteExtra(player)]:snapshot.players[player][kind];cards=cards.filter(Boolean);dialog((watchedName(player)?watchedName(player)+'’s ':player?'Opponent’s ':'Your ')+({extra:'Extra Deck',grave:'Graveyard',banished:'Banished cards'}[kind]),`<div class="cardgrid pile-inspection">${cards.map(c=>(player===0||watching||kind==='grave'||c.position&5)?`<div>${cardButton(c.code,`data-inspect="${c.code}" data-location="${player},${c.location??({extra:L.EXTRA,grave:L.GRAVE,banished:L.REMOVED}[kind])},${c.sequence}"`)}${!busy?legalCardActions(player,c.location??({extra:L.EXTRA,grave:L.GRAVE,banished:L.REMOVED}[kind]),c.sequence,c.code).map(a=>`<button data-do="pile-action" data-address="${player},${c.location??({extra:L.EXTRA,grave:L.GRAVE,banished:L.REMOVED}[kind])},${c.sequence},${c.code}" data-action="${a.response.action}" data-index="${a.response.index}">${esc(a.label.split(' · ')[0])}</button>`).join(''):''}</div>`:'<img src="assets/card-back.jpg" alt="Face-down banished card">').join('')}</div>${cards.length?'':'<p>This pile is empty.</p>'}${riteSpellsMarkup(player,kind)}`)}
 
 
 
@@ -3448,7 +3448,10 @@ function showPile(player,kind){previewLocation=null;
 
 document.addEventListener('pointerdown',e=>{if(e.button!==0||screen!=='duel')return;const el=e.target.closest('[data-preview]');if(el&&!modal.contains(el))setPreview(el.dataset.preview,el)},true);
 
+// A watched CPU duel (watchPresenter) shows each side under its duelist's name, and both Decks and Extra Decks (Xaddgx, Dec 15).
+const watchedName=player=>tagUI?.watching?snapshot?.tag?.names?.[player]?.[0]||'':'';
 document.addEventListener('pointerover',e=>{if(e.pointerType&&e.pointerType!=='mouse')return;const x=e.target.closest('[data-preview]');if(x&&screen==='duel')setPreview(x.dataset.preview,x)});
+ if(kind==='deck'&&tagUI?.watching)return showDeckList(player);
 
 
 document.addEventListener('pointerdown',e=>{if(e.button!==0||!e.target.closest('[data-do="toggle-chain"]'))return;e.preventDefault();action('toggle-chain');},true);
