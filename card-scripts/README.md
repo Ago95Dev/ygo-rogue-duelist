@@ -37,6 +37,7 @@ here or moving the submodule.
 | `official/c85562745.lua` | Dark Room of Nightmare | Damage Echo's bonus damage cannot retrigger it. |
 | `official/c87880531.lua` | Diffusion Wave-Motion | Needs the "If your opponent controls a monster" condition of its text, so its 1000 LP is never paid without one (flag bd58c14a5436, 2026-12-13). |
 | `official/c93599951.lua` | Dark Spirit of the Silent | After its forced damage calculation, the negated attacker cannot attack again; a monster that attacks every opponent's monster only loses that one target (flag 2026-12-07). |
+| `official/c64631466.lua`, `official/c63519819.lua`, `goat/c504700106.lua`, `goat/c504700102.lua` | Relinquished, Thousand-Eyes Restrict | Official ruling: the ATK/DEF *become* the equipped monster's when it is equipped, so earlier changes (Slifer the Sky Dragon's -2000) are replaced and later ones still count. Upstream's continuous SET_ATTACK kept every earlier change, so Relinquished summoned into Slifer showed 0 ATK with a 1400 monster equipped. The "become" is registered at the equip (SET_ATTACK_FINAL, newest timestamp) (Discord 2026-12-15). |
 | `official/c94585852.lua`, `goat/c504700165.lua` | Pandemonium | Counts the monster's previous controller, raises the Level event for the right group, and reports when it is checked. |
 
 ### Older upstream versions the game still runs (changed)
