@@ -51,7 +51,9 @@ do
   local f=lib[name] if type(f)~='function' then return end
   lib[name]=function(g,p,...) tell(p) return f(g,p,...) end
  end
- for _,n in ipairs({'SelectMatchingCard','SelectReleaseGroup','SelectReleaseGroupEx','SelectReleaseGroupCost','SelectTribute','SelectTarget','SelectFusionMaterial'}) do first(Duel,n) end
+ -- An option question outside a chain names its card too (user, 2026-12-10: the option window shows that card's
+ -- text; a randomized card's "during your next Draw Phase" choice otherwise showed the real card it borrows its words from).
+ for _,n in ipairs({'SelectOption','SelectMatchingCard','SelectReleaseGroup','SelectReleaseGroupEx','SelectReleaseGroupCost','SelectTribute','SelectTarget','SelectFusionMaterial'}) do first(Duel,n) end
  for _,n in ipairs({'Select','FilterSelect','SelectWithSumEqual','SelectWithSumGreater'}) do second(Group,n) end
  local unselect=Group.SelectUnselect
  if type(unselect)=='function' then Group.SelectUnselect=function(g,sg,p,...) tell(p) return unselect(g,sg,p,...) end end
