@@ -362,7 +362,8 @@ class TagCampaign:
     rest=[i for i in content.eligible_opponents(run['round']) if i not in excluded and i not in run['routes'] and i not in choices]
     choices+=self.rng.sample(rest,min(need-len(choices),len(rest)))
 
-   for opponent in self.rng.sample(choices,min(max(0,count-len(run['routes'])),len(choices))):
+   import stall_weights  # stall decks are drawn half as often (user, Dec 15)
+   for opponent in stall_weights.sample(self.rng,choices,min(max(0,count-len(run['routes'])),len(choices)),stall_weights.tier(run)):
 
     run['routes'].append(opponent)
 

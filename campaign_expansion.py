@@ -375,7 +375,9 @@ def install(g):
    if exclude:
     if not alternatives:raise ValueError('No different eligible opponent remains. Your coins were not spent.')
     choices=alternatives
-   run['routes']=rng.sample(choices,min(1 if boss else screen.get('count',5),len(choices)))
+   # Stall decks are drawn half as often (stall_weights.py, user Dec 15).
+   import stall_weights
+   run['routes']=stall_weights.sample(rng,choices,min(1 if boss else screen.get('count',5),len(choices)),stall_weights.tier(run))
   if forced:
    only=boss or (mod_hooks.next_opponents(run) or {}).get('only')
    run['routes']=(forced if only else (forced+[i for i in run['routes'] if i not in forced])[:max(len(forced),screen.get('count',5))])[:max(1,len(forced)) if boss else None]
