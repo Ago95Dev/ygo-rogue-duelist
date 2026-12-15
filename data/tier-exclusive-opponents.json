@@ -1891,10 +1891,10 @@
     {
       "character": 225,
       "name": "Ultimate Baseball Kid",
-      "tier": 2,
+      "tier": 3,
       "deck": "opponent-225-tier-2",
       "tier_decks": {
-        "2": "opponent-225-tier-2"
+        "3": "opponent-225-tier-2"
       },
       "sprite": "opponents/ultimate-baseball-kid.png",
       "background": "character-backgrounds/72.jpg",
@@ -1907,7 +1907,7 @@
         "lowlevel",
         "continuous"
       ],
-      "source": "Player decklist (Xaddgx, Discord cpu-decks forum \"Ultimate Baseball Kid\"; CPU deck review 2026-12-14); Tier 2: ultimate-baseball-kid (40+0), deck sim 71.1% T1 / 59.0% T2 / 36.7% T3; placed (user, 2026-12-15: \"Yes, add them all\"; existing duelists get a deck only in a tier where they have none); portrait: submitted/user cutout",
+      "source": "Player decklist (Xaddgx, Discord cpu-decks forum \"Ultimate Baseball Kid\"; CPU deck review 2026-12-14); Tier 2: ultimate-baseball-kid (40+0), deck sim 71.1% T1 / 59.0% T2 / 36.7% T3; placed (user, 2026-12-15: \"Yes, add them all\"; existing duelists get a deck only in a tier where they have none); portrait: submitted/user cutout Moved up a tier (user, 2026-12-15: \"bistro butcher should be T2 and baseball kid T3\").",
       "fixed": true,
       "reward_pack": "WC4-24"
     },
@@ -2052,10 +2052,10 @@
     {
       "character": 232,
       "name": "The Bistro Butcher",
-      "tier": 1,
+      "tier": 2,
       "deck": "opponent-232-tier-1",
       "tier_decks": {
-        "1": "opponent-232-tier-1"
+        "2": "opponent-232-tier-1"
       },
       "sprite": "opponents/the-bistro-butcher.png",
       "background": "character-backgrounds/79.jpg",
@@ -2068,7 +2068,7 @@
         "flip",
         "lowlevel"
       ],
-      "source": "Player decklist (Grandiloquent Goblin, Discord cpu-decks forum \"Butcher's Greed\"; CPU deck review 2026-12-14); Tier 1: butchers-greed (40+0), deck sim 40.6% T1 / 35.9% T2 / 22.4% T3; placed (user, 2026-12-15: \"Yes, add them all\"; existing duelists get a deck only in a tier where they have none); portrait: placeholder from the card art of The Bistro Butcher",
+      "source": "Player decklist (Grandiloquent Goblin, Discord cpu-decks forum \"Butcher's Greed\"; CPU deck review 2026-12-14); Tier 1: butchers-greed (40+0), deck sim 40.6% T1 / 35.9% T2 / 22.4% T3; placed (user, 2026-12-15: \"Yes, add them all\"; existing duelists get a deck only in a tier where they have none); portrait: placeholder from the card art of The Bistro Butcher Moved up a tier (user, 2026-12-15: \"bistro butcher should be T2 and baseball kid T3\").",
       "fixed": true,
       "reward_pack": "WC4-24"
     },
