@@ -2482,6 +2482,10 @@ body.toss-animating :is(.selection-dialog,.field-selection,.return-prompt,.react
 .pick-chips button.active{border-color:var(--ui-accent);background:var(--ui-accent);color:#1b1407;font-weight:bold}
 .card-pick-results .cardgrid{max-height:min(52vh,480px);overflow-y:auto}
 .card-pick-results .cardbtn.selected,.name-pick-list button.selected{outline:3px solid var(--ui-accent);outline-offset:1px}
+/* 50K survey, Dec 10: the chosen card's text under the list, and the filter button beside the chips. */
+.card-pick-text:not(:empty){max-height:min(22vh,190px);overflow-y:auto;margin-top:8px;padding:8px 10px;border:1px solid #2e4f5b;border-radius:8px;background:#0a1a22;color:#e8f3f1;font-size:14px;line-height:1.4}
+.card-pick-text h4{margin:0 0 4px;font-size:15px}.card-pick-text .card-text{margin:6px 0 0;white-space:pre-line}
+.pick-filter{display:inline-flex;gap:4px;align-items:center}.pick-filter button{min-height:34px;min-width:38px;padding:4px 8px;border:1px solid #2e4f5b;border-radius:999px;background:#10262f;color:#cfe2e7;position:relative}.pick-filter .genre-icon{width:20px;height:20px}
 .pick-more,.pick-empty{margin:8px 0 0;font-size:12px;color:#9fbac3;text-align:center}
 .name-pick-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:min(52vh,480px);overflow-y:auto}
 .name-pick-list button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;border:1px solid #2e4f5b;border-radius:8px;background:#10262f;color:#e8f3f1;text-align:left}
@@ -4828,6 +4832,7 @@ button.draft-slot{font:inherit;color:inherit;cursor:grab;touch-action:none;user-
 .pack-star-count{display:inline-flex;align-items:center;gap:4px;margin-left:8px;color:#ffffff;font-size:13px}
 /* The same count beside an opponent's guaranteed pack name (Colonelwheel, Discord Dec 14), in the row's own size. */
 .opponent .reward .pack-star-count{display:inline-flex;margin:0 0 0 6px;font-size:inherit;vertical-align:baseline}
+.shop-pack-stars{position:absolute;z-index:4;top:4px;left:4px;display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border:1px solid #ffffff4d;border-radius:999px;background:#061418cc;color:#ffffff;font-size:13px;pointer-events:none} /* ★ cards in a shop pack, 50K survey Dec 10 */
 [data-pack-inspection] .cardbtn{position:relative}
 [data-pack-inspection] .pack-star{pointer-events:none}
 /* Saved decks (deck-slots.js, user 2026-11-27): the floppy icon's window on the deck screen. */

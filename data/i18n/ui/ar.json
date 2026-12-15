@@ -6413,5 +6413,7 @@
  "Paper & Ink": "ورق وحبر",
  "{0} surrenders.": "{0} يستسلم.",
  "Locked down": "إغلاق تام",
- "Make your opponent surrender by keeping them locked with \"Yata-Garasu\".": "اجعل خصمك يستسلم بإبقائه مقيدًا بـ \"غراب جارسو\"."
+ "Make your opponent surrender by keeping them locked with \"Yata-Garasu\".": "اجعل خصمك يستسلم بإبقائه مقيدًا بـ \"غراب جارسو\".",
+ "Fullscreen": "ملء الشاشة",
+ "Hides the browser bars. F11 works too.": "يخفي أشرطة المتصفح. يعمل F11 أيضًا."
 }

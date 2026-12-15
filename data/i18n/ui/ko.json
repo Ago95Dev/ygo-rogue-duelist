@@ -6996,5 +6996,7 @@
  "Paper & Ink": "종이와 잉크",
  "{0} surrenders.": "{0}이(가) 항복했다.",
  "Locked down": "완전 봉쇄",
- "Make your opponent surrender by keeping them locked with \"Yata-Garasu\".": "「야타 까마귀」로 상대를 계속 봉쇄해서 항복시킨다."
+ "Make your opponent surrender by keeping them locked with \"Yata-Garasu\".": "「야타 까마귀」로 상대를 계속 봉쇄해서 항복시킨다.",
+ "Fullscreen": "전체 화면",
+ "Hides the browser bars. F11 works too.": "브라우저 표시줄을 숨깁니다. F11 키도 됩니다."
 }

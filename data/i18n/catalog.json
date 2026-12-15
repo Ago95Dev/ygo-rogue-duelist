@@ -36616,5 +36616,17 @@
   "en": "Make your opponent surrender by keeping them locked with \"Yata-Garasu\".",
   "kind": "exact",
   "ctx": "Dec 15: a toast when the CPU gives up a Yata-Garasu lock (mobile.js cpuGivesUp), and a hidden coin feat label and hint"
+ },
+ {
+  "group": "ui",
+  "en": "Fullscreen",
+  "kind": "exact",
+  "ctx": "Dec 10 (50K survey): the Fullscreen switch in Settings, browsers only (mobile.js fullscreenOffered)"
+ },
+ {
+  "group": "ui",
+  "en": "Hides the browser bars. F11 works too.",
+  "kind": "exact",
+  "ctx": "Dec 10 (50K survey): the Fullscreen switch in Settings, browsers only (mobile.js fullscreenOffered)"
  }
 ]

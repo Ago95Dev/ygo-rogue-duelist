@@ -6994,5 +6994,7 @@
  "Paper & Ink": "紙とインク",
  "{0} surrenders.": "{0}は降参した。",
  "Locked down": "完全ロック",
- "Make your opponent surrender by keeping them locked with \"Yata-Garasu\".": "「八汰烏」で相手をロックし続けて降参させる。"
+ "Make your opponent surrender by keeping them locked with \"Yata-Garasu\".": "「八汰烏」で相手をロックし続けて降参させる。",
+ "Fullscreen": "全画面表示",
+ "Hides the browser bars. F11 works too.": "ブラウザのバーを隠します。F11キーでも切り替えられます。"
 }
