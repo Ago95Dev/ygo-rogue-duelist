@@ -4404,7 +4404,7 @@ html.performance-mode .shop-product.shop-deck::before,html.compatibility-mode .s
 .cursed-reward>.run-strip{width:min(1100px,100%);margin:0 auto 10px;border:1px solid transparent;border-radius:12px}
 @media(orientation:landscape) and (max-height:500px){.cursed-reward>.run-strip{margin-bottom:5px}}
 /* Drag to attack (attack-drag.js, user 2026-11-21). Outlines and transforms only, so a drag stays cheap on old phones. */
-.duel .zone.can-attack{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.duel .zone.can-attack img{-webkit-user-drag:none}
+.duel .zone.can-attack,.zone.can-attack-next{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.duel .zone.can-attack img,.zone.can-attack-next img{-webkit-user-drag:none}
 .attack-drag-arrow{position:fixed;width:0;height:0;z-index:210;pointer-events:none;transform-origin:0 0}
 .attack-drag-arrow i{position:absolute;left:0;top:-2px;width:1px;height:4px;transform-origin:left center;background:#ff8a4c;opacity:.55}
 .attack-drag-arrow.on-target i{background:var(--ui-accent);opacity:.9}
