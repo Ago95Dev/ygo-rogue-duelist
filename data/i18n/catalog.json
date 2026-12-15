@@ -36523,14 +36523,8 @@
  },
  {
   "group": "ui",
-  "en": "Other materials",
-  "kind": "exact",
-  "ctx": "Dec 15 (fusion hints): the other materials of a discovered fused relic on a material relic's window"
- },
- {
-  "group": "ui",
   "en": "Owned",
   "kind": "exact",
-  "ctx": "Dec 15 (fusion hints): the other materials of a discovered fused relic on a material relic's window"
+  "ctx": "Dec 15 (fusion materials): a Fusion Material this run owns, on a discovered fused relic's window"
  }
 ]

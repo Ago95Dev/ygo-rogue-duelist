@@ -1,6 +1,5 @@
-"""Dec 15 (fusion hints): a material relic's window lists a discovered fusion's other materials under "Other materials",
-the ones this run owns marked "Owned" (android/web/relic-inspect.js fusionOthers). Arabic also gets the hint's older lines,
-which it never had.
+"""Dec 15 (fusion materials): a discovered fused relic's window marks the Fusion Materials this run owns "Owned"
+(android/web/mobile.js fusionMaterialMarkup). Arabic also gets the fusion hint's older lines, which it never had.
 
 After this, run tools/i18n/build_bundles.py. Existing translations are never overwritten. Re-running changes nothing."""
 import json, sys
@@ -11,12 +10,9 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from safe_write import write_text  # a plain write fails while a scanner maps the file (Errno 22)
 
 LANGS = ('de', 'es', 'fr', 'it', 'pt', 'ja', 'ko', 'zh', 'zh-tw', 'ar')
-# English: (de, es, fr, it, pt, ja, ko, zh, zh-tw, ar). "Material" follows each language's "Fusion Material" (Fusionsmaterial,
-# Material de Fusión, Matériel Fusion, Materiale da Fusione, Matéria de Fusão, 融合素材, 융합 소재, 融合素材, 融合素材,
-# مادة الانصهار); "Owned" agrees with "relic" (Relikt, reliquia, relique, reliquia, relíquia, أثر).
+# English: (de, es, fr, it, pt, ja, ko, zh, zh-tw, ar). "Owned" agrees with "relic" (Relikt, reliquia, relique, reliquia,
+# relíquia, أثر).
 TERMS = {
-    'Other materials': ('Weitere Materialien', 'Otros materiales', 'Autres matériels', 'Altri materiali', 'Outras matérias',
-                        'ほかの素材', '다른 소재', '其他素材', '其他素材', 'مواد أخرى'),
     'Owned': ('Im Besitz', 'En tu poder', 'Possédée', 'Posseduta', 'Você tem', '所持', '보유', '已拥有', '已擁有', 'مملوك'),
 }
 # Arabic only: the hint's lines from Nov 22 (relic-inspect.js fusionHint).
@@ -25,7 +21,7 @@ ARABIC = {
     'You own {0} of {1}': 'تملك {0} من {1}',
     'Fused this run': 'انصهر في هذه الجولة',
 }
-CTX = 'Dec 15 (fusion hints): the other materials of a discovered fused relic on a material relic\'s window'
+CTX = 'Dec 15 (fusion materials): a Fusion Material this run owns, on a discovered fused relic\'s window'
 
 
 def main(base=ROOT):

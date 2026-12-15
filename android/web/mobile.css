@@ -3115,6 +3115,10 @@ html.performance-mode img[src$="sleeves/cards/rainbow.jpg"],html.compatibility-m
 .fusion-material ul{list-style:none;display:grid;gap:6px;margin:8px 0 0;padding:0}
 .fusion-material li{display:flex;align-items:center;gap:8px;font-size:14px;color:#eef3f0}
 .fusion-material li img{width:34px;height:34px;object-fit:cover;border-radius:5px;flex:none}
+/* In a run: the pieces owned ticked, the missing ones dimmed (fusionMaterialMarkup, user 2026-12-15). */
+.fusion-material li.missing img{opacity:.5}
+.fusion-material li i{font-style:normal;font-size:12px;color:#bfe6c8;white-space:nowrap}
+.fusion-material li i::before{content:'\2713\00a0'}
 /* Relic fusion reveal in the shop (2026-11-03, relic-fusion-fx.js). */
 .relic-fusion{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;background:radial-gradient(circle,#2a1d0cf4,#080510fb 70%);color:#f8f0dc;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .relic-fusion-stage,.relic-fusion-result{grid-area:1/1;display:grid;place-items:center}
@@ -4852,16 +4856,6 @@ button.draft-slot{font:inherit;color:inherit;cursor:grab;touch-action:none;user-
 /* A known fused relic in a fusion hint is a button that opens its card (2026-11-27). */
 button.fusion-hint{width:100%;text-align:left;font:inherit;font-size:13px;color:inherit;background:none;border:0;border-top:1px solid #ffffff2a;border-radius:0;padding:7px 0 0;min-height:0;cursor:pointer}
 button.fusion-hint:hover b,button.fusion-hint:focus-visible b{text-decoration:underline}
-/* A discovered fusion's other materials under its name (relic-inspect.js fusionOthers, user 2026-12-15): small icons,
-   the owned ones ticked. */
-.fusion-hint:has(.fusion-others){align-items:flex-start}
-.fusion-hint .fusion-others{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:5px}
-.fusion-hint .fusion-others>small{flex-basis:100%}
-.fusion-hint .fusion-other{display:inline-flex;align-items:center;gap:5px;font-size:12px;line-height:1.2;color:#dfe9ec}
-.fusion-hint .fusion-others .fusion-other img{width:22px;height:22px;border-radius:4px;box-shadow:0 0 0 1px #ffffff40}
-.fusion-hint .fusion-others .fusion-other.missing img{opacity:.5}
-.fusion-hint .fusion-other i{font-style:normal;font-size:11px;color:#bfe6c8;white-space:nowrap}
-.fusion-hint .fusion-other i::before{content:'\2713\00a0'}
 
 /* Endless shops: Buy all (2026-11-27). */
 

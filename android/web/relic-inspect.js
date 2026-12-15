@@ -27,20 +27,8 @@ export function fusionHint(content,id,{link=true}={}){
   const line=!owned?'':owned.includes(f)?'<em>Fused this run</em>':`<em>${`You own {0} of {1}`.replace('{0}',have).replace('{1}',need)}</em>`;
   // A known fused relic opens its own card (ExFlow, Discord 2026-11-27: no more trips to the Collection); unknown ones stay
   // closed so recipes remain a discovery.
-  const fused=!!owned?.includes(f),others=known&&!fused?fusionOthers(content,id,m,owned):'';
-  const inner=`${art?`<img src="${relicImage(art)}" alt="" decoding="async">`:''}<span><small>Fusion Material for</small>${known?`<b>${esc(content.artifacts[f]?.[0]||f)}</b>`:'<b data-no-i18n>???</b>'}${line}${others}</span>`;
+  const inner=`${art?`<img src="${relicImage(art)}" alt="" decoding="async">`:''}<span><small>Fusion Material for</small>${known?`<b>${esc(content.artifacts[f]?.[0]||f)}</b>`:'<b data-no-i18n>???</b>'}${line}</span>`;
   return known&&link?`<button type="button" class="fusion-hint" data-do="fusion-info" data-relic="${esc(f)}">${inner}</button>`:`<div class="fusion-hint${known?'':' fusion-unknown'}">${inner}</div>`}).join('');
-}
-// A discovered fusion also lists the other materials it takes, with their icons, and in a run marks the ones owned (user,
-// 2026-12-15). Built only for a fusion in profile.fused_relics: an undiscovered recipe never reaches the page. Spans, not a
-// list, because it sits inside the hint's button. A set with required pieces (Unstable DNA) lists those, then "Any N of:"
-// the slots this relic leaves to the rest.
-function fusionOthers(content,id,m,owned){
- const req=m.required||[],need=m.needed||m.pieces.length,opt=m.pieces.filter(p=>!req.includes(p));
- const otherReq=req.filter(p=>p!==id),otherOpt=opt.filter(p=>p!==id),slots=need-req.length-(opt.includes(id)?1:0);
- const item=p=>{const art=content.artifactInfo?.[p]?.art,have=!!owned?.includes(p);return `<span class="fusion-other${have?' owned':owned?' missing':''}">${art?`<img src="${relicImage(art)}" alt="" loading="lazy" decoding="async">`:''}<span>${esc(content.artifacts[p]?.[0]||p)}</span>${have?'<i>Owned</i>':''}</span>`};
- const optional=slots>0&&otherOpt.length?`${slots<otherOpt.length?`<small>${`Any {0} of:`.replace('{0}',slots)}</small>`:''}${otherOpt.map(item).join('')}`:'';
- return otherReq.length||optional?`<span class="fusion-others"><small>Other materials</small>${otherReq.map(item).join('')}${optional}</span>`:'';
 }
 // Pure Chaos (pure_chaos.py): its rolled effect shows wherever the relic does (owned, on a shop shelf, in a relic choice),
 // so a player knows what it will do before buying it or the next Duel (user, 2026-12-14). The app sets the getter: the

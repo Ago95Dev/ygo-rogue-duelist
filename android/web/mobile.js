@@ -4491,12 +4491,14 @@ function relicIndicatorMarkup(){const usable=relicsUsableNow();return `<div clas
 
 function clockStatus(){const turns=state.run?.clock_turns||0,amount=600-100*Math.floor(turns/10);return `<p class="muted">Now: ${amount>0?`${amount} damage`:amount<0?`heals ${-amount} LP`:'no effect'} · changes in ${10-turns%10} turns</p>`}
 // A fused relic's pieces, shown only once the player has fused it (user, 2026-11-05); until then "???".
+// In a run that has not fused it, the pieces owned are ticked "Owned" and the missing ones dimmed (user, 2026-12-15: shown
+// on the fused relic's own window, not on the pieces').
 function fusionMaterialMarkup(id){
  const f=content.fusionMaterials?.[id];if(!f)return '';
  if(!(state.profile?.fused_relics||[]).includes(id))return '<div class="fusion-material"><b>Fusion Material</b><p>???</p></div>';
- const art=p=>content.artifactInfo[p]?.art;
+ const art=p=>content.artifactInfo[p]?.art,owned=(tagUI?.view?.run||state.run)?.artifacts,marks=!!owned&&!owned.includes(id);
  // Unstable DNA (2026-11-21): pieces it always needs are listed first, then "Any 1 of:" the rest.
- const item=p=>`<li>${art(p)?`<img src="${relicImage(art(p))}" alt="" loading="lazy" decoding="async">`:''}<span>${esc(content.artifacts[p]?.[0]||p)}</span></li>`,need=f.required||[],rest=f.pieces.filter(p=>!need.includes(p)),any=f.needed-need.length;
+ const item=p=>`<li${marks?owned.includes(p)?' class="owned"':' class="missing"':''}>${art(p)?`<img src="${relicImage(art(p))}" alt="" loading="lazy" decoding="async">`:''}<span>${esc(content.artifacts[p]?.[0]||p)}</span>${marks&&owned.includes(p)?'<i>Owned</i>':''}</li>`,need=f.required||[],rest=f.pieces.filter(p=>!need.includes(p)),any=f.needed-need.length;
  return `<div class="fusion-material"><b>Fusion Material</b>${need.length?`<ul>${need.map(item).join('')}</ul>`:''}${any<rest.length?`<small>Any ${any} of:</small>`:''}<ul>${rest.map(item).join('')}</ul></div>`;
 }
 // A relic a mod locks behind an achievement (mod-unlocks.js) says so, with the achievement's text.
