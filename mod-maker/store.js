@@ -193,8 +193,9 @@ function garbledTwin(want,files){
  const hits=[...files.keys()].filter(p=>p!==want&&key(p)===k);
  return hits.length===1?hits[0]:null;
 }
-// The always-on blocks (an extra Normal Summon, piercing...: mod_relic_blocks.CONTINUOUS_ONLY) placed after a "when" moment.
+// The always-on blocks (piercing, battle damage...: mod_relic_blocks.CONTINUOUS_ONLY) placed after a "when" moment.
 // The game refuses such a relic or curse (Discord Dec 15, Lunabell's "Ancient Gears" mod), so the Maker says so first.
+// The extra Normal Summon is not in the list: after a moment it lasts that turn (mod_relic_blocks.MOMENT_TOO, user Dec 15).
 export const alwaysOnAfterMoment=(effects,only=[])=>(effects||[]).flatMap(e=>e?.when?.k&&e.when.k!=='always'?(e.do||[]).filter(b=>only.includes(b.k)):[]);
 export function check(game){
  // fix: {label, run} shows a button that fixes it on Test & export (Dec 14).

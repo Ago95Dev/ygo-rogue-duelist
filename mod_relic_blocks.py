@@ -576,6 +576,9 @@ CATALOGUE['do'].update({
 PER_ACTIONS = {'boost_atk_per', 'weaken_atk_per'}
 CONTINUOUS_ONLY |= {'double_battle_damage_taken', 'indestructible_spell_trap', 'double_effect_damage'}
 ALWAYS_ACTIONS |= PER_ACTIONS | {'double_battle_damage_taken', 'indestructible_spell_trap', 'double_effect_damage'}
+# Always-on blocks that also work after a "when" moment, for the rest of that turn (user, Dec 15: Lunabell's "When your
+# Gadget monster is Normal Summoned: you can Normal Summon 1 Ancient Gear monster in addition", like Double Summon).
+MOMENT_TOO = {'extra_normal_summon'}
 ROLLS = {'coin_heads', 'dice_at_least'}
 IT_CONDITIONS = {'it_level_at_least', 'it_level_at_most', 'it_atk_at_least', 'it_is'}
 # "it" blocks that need it on the field, and those that also work once it left (in the GY, banished...).
@@ -874,6 +877,9 @@ def text(effects):
         limits = [b for b in e.get('if', []) if b['k'] in LIMITS and b['k'] != 'you_choose']
         conds = [_part_text(b, 'if') for b in e.get('if', []) if b['k'] not in LIMITS and b['k'] not in ROLLS]
         acts = [_part_text(b, 'do') for b in e.get('do', [])]
+        if e['when']['k'] != 'always':
+            # MOMENT_TOO blocks after a moment last for that turn ("... in addition to your Normal Summon this turn").
+            acts = [a.replace('Normal Summon each turn', 'Normal Summon this turn') for a in acts]
         body = ', then '.join(acts)
         # A coin toss or a die roll comes before the actions ("toss a coin, and if it is heads, draw 1 card").
         for b in e.get('if', []):
@@ -996,6 +1002,11 @@ def _action(block, me, op):
     new = _new_action(block, me, op)
     if new is not None:
         return new
+    if k == 'extra_normal_summon':
+        # After a moment: 1 more Normal Summon of that kind for the rest of this turn (MOMENT_TOO; Double Summon's effect).
+        return (f'do local ex=Effect.GlobalEffect() ex:SetType(EFFECT_TYPE_FIELD) ex:SetCode(EFFECT_EXTRA_SUMMON_COUNT) '
+                f'ex:SetTargetRange(LOCATION_HAND+LOCATION_MZONE,0) ex:SetTarget(function(e,c) return {flt} end) '
+                f'ex:SetReset(RESET_PHASE+PHASE_END) Duel.RegisterEffect(ex,{me}) end')
     if k == 'gain_lp':
         return f'Duel.Recover({me},{n},REASON_EFFECT)'
     if k == 'opponent_gain_lp':
@@ -1296,7 +1307,7 @@ def check(effects):
         else:
             # Discord Dec 15 (Lunabell's "Ancient Gears" mod): the raw key ("extra_normal_summon") said nothing to a modder.
             # An always-on block names itself and says how to use it: with no "when" block, while you own the relic.
-            bad = acts & CONTINUOUS_ONLY
+            bad = acts & (CONTINUOUS_ONLY - MOMENT_TOO)
             if bad:
                 b = next(b for b in e['do'] if b['k'] == sorted(bad)[0])
                 raise ValueError(f'"{_fill(CATALOGUE["do"][b["k"]]["text"], b)}" is always active, so it cannot follow '
@@ -1583,4 +1594,4 @@ def catalogue():
         races=sorted(RACE_CONST), attributes=ATTRIBUTES, kinds=[[name, key] for key, (name, _) in MONSTER_KINDS.items()], rolls=sorted(ROLLS),
         # The moments with an "it" (the Maker's Check page), those after it left the field, and the blocks that need it there.
         itWhens=sorted(IT_WHENS), goneWhens=sorted(GONE_WHENS), fieldIt=sorted(FIELD_IT_ACTIONS), archetypes=sorted(_game_archetypes(), key=str.lower), always=sorted(ALWAYS_ACTIONS), campaignWhens=sorted(CAMPAIGN_WHENS),
-        campaignActions=sorted(CAMPAIGN_ACTIONS), continuousOnly=sorted(CONTINUOUS_ONLY), passive=sorted(PASSIVE_ACTIONS))
+        campaignActions=sorted(CAMPAIGN_ACTIONS), continuousOnly=sorted(CONTINUOUS_ONLY - MOMENT_TOO), passive=sorted(PASSIVE_ACTIONS))
