@@ -277,6 +277,7 @@ import {installAttackDrag} from './attack-drag.js';
 import {shopTourAfterRender,startShopTour,closeShopTour} from './shop-tour.js';
 import {installHandDrag,resetHandDrag} from './hand-drag.js';
 import {installHoldToRead} from './hold-to-read.js';
+import {restartPress} from './restart-presses.js';
 import {relicSkipAsks} from './relic-skip.js';
 import {installCardNav,cardNavAttach,closeCardArt,noteCardNavSource} from './card-nav.js';
 import {lpText} from './lp-cap.js';
@@ -1359,8 +1360,11 @@ async function beginNew(slot,replace=false){if(startingRun)return;startingRun=tr
 // Hidden restart for keyboards (user, 2026-11-15): hold R for 3 seconds to start the run again with the same duelist,
 // variant and level. Only until the first duel ends (first loop, no duel won or lost); the backend checks it too.
 function canRestartRun(){const r=state?.run;return !!r&&!tagUI&&!lesson&&!sandbox&&!r.loop&&!(r.round>0)&&!['gameover','complete'].includes(r.stage)&&!r.secret_challenge&&['draft','routes','duel'].includes(screen)}
-let restartHold=null;const stopRestartHold=()=>{clearTimeout(restartHold);restartHold=null};
-document.addEventListener('keydown',e=>{if(!hotkeys.matches('run.restart',e)||e.repeat||!hotkeys.plain(e)||hotkeys.capturing()||restartHold||hotkeys.typing(e.target)||!canRestartRun())return;restartHold=setTimeout(()=>{restartHold=null;if(canRestartRun())void restartRun().catch(error=>toast(error.message))},3000)});
+let restartHold=null,restartTimes=[];const stopRestartHold=()=>{clearTimeout(restartHold);restartHold=null};
+document.addEventListener('keydown',e=>{if(!hotkeys.matches('run.restart',e)||e.repeat||!hotkeys.plain(e)||hotkeys.capturing()||restartHold||hotkeys.typing(e.target)||!canRestartRun())return;
+ // Or three presses in a row (restart-presses.js, Discord Dec 15).
+ const press=restartPress(restartTimes,performance.now());restartTimes=press.times;if(press.fire){void restartRun().catch(error=>toast(error.message));return}
+ restartHold=setTimeout(()=>{restartHold=null;if(canRestartRun())void restartRun().catch(error=>toast(error.message))},3000)});
 document.addEventListener('keyup',e=>{if(hotkeys.matches('run.restart',e))stopRestartHold()});
 addEventListener('blur',stopRestartHold);
 async function restartRun(){
