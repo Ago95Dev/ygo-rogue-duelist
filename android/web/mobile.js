@@ -284,6 +284,9 @@ import {adminAction,isDuelAdmin,showAdminText} from './room-admin.js';
 import {cheatModeOn,cheatButton,cheatPanel,setCheatTab,setRelicFilter,wireCheatPanel,syncRelicGroups} from './cheat-mode.js';
 import {floppyIcon,deckSlots,slotFromDeck,deckFromSlot,withSlot,deckSlotsMarkup,saveOverMarkup} from './deck-slots.js';
 
+import {cardRecord,groupCards,duelProjection,archetypeNames,visibleInspection} from './dual-screen-model.js';
+import {installDualScreen,showSnapshotExport} from './dual-screen-host.js';
+
 const app=document.querySelector('#app'),modal=document.querySelector('#modal');
 
 let duelScene=null,duelSceneOwner=null,duelSceneNumber=0;
@@ -632,7 +635,7 @@ async function cheatAct(raw){
 }
 function cheatRunValue(field){const tag=!!(snapshot?.tag||tagUI?.session),run=tag?tagUI?.view?.run:state.run;return Number(run?.[field])||0}
 modal.addEventListener('close',()=>modal.classList.remove('cheat-modal'));
-function shell(title,body,tools='',cls=''){const slots=screen==='draft'&&state.run&&!fixedDeck(state.run,character());app.innerHTML=`<div class="page ${cls}${slots?' has-deck-slots':''}"><header><h2>${title}</h2><div class="tools">${tools}${slots?btn('Saved decks','deck-slots'):''}${screen==='draft'||screen==='routes'?btn(relicEyeIcon,'relic-ledger','aria-label="Relics" title="Relics"','navigation-icon-button'):''}${cheatVisible()?cheatButton():''}${screen==='settings'?'':btn('Settings','settings')}${btn('<svg class="navigation-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>','title','aria-label="Menu" title="Menu"','navigation-icon-button')}</div></header>${body}</div>`}
+function shell(title,body,tools='',cls=''){const slots=screen==='draft'&&state.run&&!fixedDeck(state.run,character());app.innerHTML=`<div class="page ${cls}${slots?' has-deck-slots':''}"><header><h2>${title}</h2><div class="tools">${tools}${['draft','shop','routes'].includes(screen)&&!tagUI&&!sandbox&&!lesson?'<button type="button" data-copy-run-snapshot>Copy snapshot</button>':''}${slots?btn('Saved decks','deck-slots'):''}${screen==='draft'||screen==='routes'?btn(relicEyeIcon,'relic-ledger','aria-label="Relics" title="Relics"','navigation-icon-button'):''}${cheatVisible()?cheatButton():''}${screen==='settings'?'':btn('Settings','settings')}${btn('<svg class="navigation-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>','title','aria-label="Menu" title="Menu"','navigation-icon-button')}</div></header>${body}</div>`}
 
 let inspectParent=null;
 
@@ -1788,7 +1791,7 @@ const displaySettings=()=>orientationSetting()+settingToggle('Notch Space','Keep
 const cpuDelay=()=>Math.max(0,Math.min(1000,Number(state?.settings?.cpuDelay)||0));globalThis.shadowCpuDelay=cpuDelay;
 function cpuDelaySetting(){return settingSlider('CPU Action Delay','Extra wait before each CPU action.','cpu-delay',cpuDelay(),0,1000,50,' ms')}
 function manualResponseWindowSetting(){const value=Math.max(0,Math.min(2000,Number(state.settings.manualResponseWindow??200)||0));return settingSlider('Response Window','Time to chain on the opponent’s turn.','manual-response-window',value,0,2000,50,' ms')}
-function gameplaySettings(){return settingToggle('Stack Duplicate Cards','Copies of a card show as one card in the deck editor.','data-deck-stacks',stacksOn())+settingToggle('Pause When Tabbed Out','','data-pause-hidden',state.settings.pauseWhenHidden!==false)+settingToggle('Hold to Read Cards','Touch screens: hold a card in a duel to read it, let go to close it.','data-hold-read',state.settings.holdToRead!==false)+settingToggle('Faster Animations','Only your own actions.','data-faster-animations',state.settings.fasterAnimations)+settingToggle('Skip Pack Animations','Opened packs go straight to the summary of your pulls.','data-skip-packs',!!state.settings.skipPackAnimations)+settingToggle('Explain Unavailable Actions','Greyed-out Activate buttons tell you why.','data-explain-actions',state.settings.explainActions!==false)+settingToggle('Controller Input','Turn off to ignore gamepads and controllers.','data-pad-input',padInputOn())+settingToggle('Controller Button Guide','','data-pad-legend',padLegendOn())+settingToggle('Auto-Placement','Picks the zone for your cards.','data-auto-placement',state.settings.autoPlacement)+settingToggle('Auto-Pick Single Choices','When a prompt has only one possible card, it is picked for you.','data-auto-pick-single',state.settings.autoPickSingle!==false)+settingToggle('Online chat','The chat button in Tag, Draft Duels and Ultimate Collector rooms. Off hides it and ignores incoming messages.','data-online-chat-setting',state.settings.onlineChat!==false)+manualResponseWindowSetting()+cpuDelaySetting()+'<div class="set-row keyboard-shortcuts"><span class="set-text"><b>Keyboard Shortcuts</b><small>Space: next phase · Enter: confirm · C: chain prompts · L: duel log</small></span></div>'}
+function gameplaySettings(){return (window.RogueDualNative?.supported?.()?settingToggle('Dual-screen companion','Use the second display on AYN Thor for card details and duel reference.','data-dual-screen',window.RogueDualNative.enabled()):'')+settingToggle('Stack Duplicate Cards','Copies of a card show as one card in the deck editor.','data-deck-stacks',stacksOn())+settingToggle('Pause When Tabbed Out','','data-pause-hidden',state.settings.pauseWhenHidden!==false)+settingToggle('Hold to Read Cards','Touch screens: hold a card in a duel to read it, let go to close it.','data-hold-read',state.settings.holdToRead!==false)+settingToggle('Faster Animations','Only your own actions.','data-faster-animations',state.settings.fasterAnimations)+settingToggle('Skip Pack Animations','Opened packs go straight to the summary of your pulls.','data-skip-packs',!!state.settings.skipPackAnimations)+settingToggle('Explain Unavailable Actions','Greyed-out Activate buttons tell you why.','data-explain-actions',state.settings.explainActions!==false)+settingToggle('Controller Input','Turn off to ignore gamepads and controllers.','data-pad-input',padInputOn())+settingToggle('Controller Button Guide','','data-pad-legend',padLegendOn())+settingToggle('Auto-Placement','Picks the zone for your cards.','data-auto-placement',state.settings.autoPlacement)+settingToggle('Auto-Pick Single Choices','When a prompt has only one possible card, it is picked for you.','data-auto-pick-single',state.settings.autoPickSingle!==false)+settingToggle('Online chat','The chat button in Tag, Draft Duels and Ultimate Collector rooms. Off hides it and ignores incoming messages.','data-online-chat-setting',state.settings.onlineChat!==false)+manualResponseWindowSetting()+cpuDelaySetting()+'<div class="set-row keyboard-shortcuts"><span class="set-text"><b>Keyboard Shortcuts</b><small>Space: next phase · Enter: confirm · C: chain prompts · L: duel log</small></span></div>'}
 // Frame cap (2026-11-09): frame-cap.js, at most 120 frames a second; lower caps use less power.
 const fpsCapValue=()=>Math.max(30,Math.min(120,Math.round((Number(state.settings.fpsCap)||120)/10)*10));
 function duelBackgroundSetting(){return settingSlider('FPS Cap','Lower uses less power.','fps-cap',fpsCapValue(),30,120,10,' FPS')+settingToggle('Performance Mode','Fewer decorative effects.','data-performance-mode',state.settings.performanceMode)+settingToggle('Simple Backgrounds','Uses less battery.','data-simple-backgrounds',state.settings.simpleBackgrounds)+settingToggle('Compatibility Mode','Fixes flickering in some browsers.','data-compatibility-mode',compatibilityEnabled())}
@@ -5219,3 +5222,118 @@ document.addEventListener('contextmenu',e=>{if(e.pointerType==='touch'||performa
 function modifierRowsMarkup(rows=[]){if(!rows.length)return '<p>No active curses or LVL modifiers.</p>';return `<div class="active-modifier-list">${rows.map(row=>{let art='';if(row.kind==='curse'&&row.key)art=`<span class="curse-icon curse-${esc(row.key)}" aria-hidden="true"><img src="${curseIconFile(row.key)}" alt=""></span>`;else if(row.kind==='opponent-relic'&&row.id){const info=content.artifactInfo[row.id];art=info?.art?relicArtwork(relicImage(info.art)):`<span class="modifier-generic-icon">${relicEyeIcon}</span>`;}else if(row.kind==='level'){const level=Number(row.name.match(/-?\d+/)?.[0]??0);art=`<span class="level-badge challenge-level-badge modifier-level-image" data-challenge-level="${level}" aria-hidden="true"><span>LVL</span><img src="assets/icons/level-star.png" alt=""><strong>${level}</strong></span>`;}return `<section class="panel active-modifier-row"><div class="active-modifier-art">${art}</div><div class="active-modifier-copy"><h3>${esc(row.name)}</h3><p>${esc(row.description)}</p></div></section>`;}).join('')}</div>`;}
 function duelCurseMarkup(){const r=state.run||{},enemies=[...new Set([r.opponent_relic,...(r.opponent_relics||[]),...((r.curses||[]).includes('relic_mirror')?r.mirrored_relics||[]:[])])].filter(id=>content.artifactInfo[id]);return (r.curses?.length||enemies.length)?`<div class="active-curse-strip" aria-label="Active curses and opponent relics">${curseIcons(content,r.curses||[])}${enemies.map(enemy=>`<button data-do="active-curses" data-enemy-relic="${enemy}" aria-label="Opponent relic: ${esc(content.artifacts[enemy]?.[0])}">${relicArtwork(relicImage(content.artifactInfo[enemy].art))}</button>`).join('')}</div>`:'';}
 function wasmFromBytes(){const W=globalThis.WebAssembly;if(!W||W.__fromBytes)return;W.__fromBytes=true;const bytes=async source=>(await source).arrayBuffer();W.instantiateStreaming=async(source,imports)=>W.instantiate(await bytes(source),imports);W.compileStreaming=async source=>W.compile(await bytes(source))}
+
+// Optional dual-screen/read-only run export adapter. Keep game commands and saves in the stock UI.
+let dualSelection=null, dualRunCache=null, dualRunIdentity="", dualRunSerial=0;
+function dualScope(){return JSON.stringify([screen,state?.run?.started_at,state?.run?.round,state?.run?.loop]);}
+function dualCard(id, r=null, index=null, live=null){
+ const base=card(id); if(!base?.data)return null;
+ const copy=r&&index!==null&&Number(r.pool[index])===Number(id);
+ const c=copy?modifiedCard(base,r,index):base, monster=!!(Number(c.data.type)&1);
+ const stats=copy&&monster?deckStats(base,r,index,content.artifactInfo):null;
+ const names=archetypeNames(base,(content?.archetypes||[]).map(a=>[a.setcode,a.name]));
+ return cardRecord({...c,desc:displayCardText(c.desc)},{
+  stats,art:`assets/cards/${id}.jpg`,names,limit:r?cardLimit(r,base):null,live
+ });
+}
+function dualOffer(r, x){
+ if(!x||x.sold||restockLocked(r,x))return null;
+ let row=null;
+ if(x.kind==='single')row=dualCard(x.id,r);
+ if(x.kind==='pack'){
+  const p=packInfo(x.id);if(p)row={name:p.name,type:'Booster pack',text:packSummary(content,p.id),art:'assets/packs/'+x.id+'.jpg'};
+ }
+ if(x.kind==='artifact'){
+  const a=content.artifacts[x.id],art=content.artifactInfo[x.id]?.art;
+  if(a)row={name:a[0],type:'Relic',text:a[2],art:art?relicImage(art):''};
+ }
+ if(x.kind==='deck')row={name:x.name,type:'Collection deck',text:'Adds to collection, not the current run.'};
+ return row?.name?{...row,price:payCost(r,x.price),currency:lpPay(r)?'LP':'coins',affordable:canPay(r,x.price)}:null;
+}
+function dualVisibleOffers(r){
+ // Read only actual rendered stock, never unrevealed stock or a future reward.
+ if(screen!=='shop'||r.cursed_offer||!shopOpen(r)||modal.open)return [];
+ const indices=[...new Set([...app.querySelectorAll('.product-art[data-shop-item]')].filter(el=>!el.closest('[hidden]')).map(el=>Number(el.dataset.shopItem)))];
+ return indices.map(i=>dualOffer(r,r.shop?.[i])).filter(Boolean);
+}
+function dualReadSelection(event){
+ if(!window.RogueDualNative?.available?.()||!['draft','shop','routes','collection','characters'].includes(screen))return;
+ if(event.type==='pointerover'&&event.pointerType!=='mouse')return;
+ const el=event.target.closest?.('[data-pick],[data-inspect],[data-preview],[data-shop-item]');
+ if(!el||el.closest('[hidden]'))return;
+ const r=state?.run,index=el.dataset.pick==null?null:Number(el.dataset.pick);
+ let row=null;
+ if(el.closest('[data-shop-item]')&&screen==='shop')row=dualOffer(r,r.shop?.[Number(el.closest('[data-shop-item]').dataset.shopItem)]);
+ if(!row){
+  const id=index!==null?r?.pool?.[index]:el.dataset.inspect||el.dataset.preview;
+  if(id)row=dualCard(id,index!==null?r:null,index);
+ }
+ if(row)dualSelection={scope:dualScope(),row};
+}
+for(const name of ['pointerdown','pointerover','focusin','click'])document.addEventListener(name,dualReadSelection,true);
+function dualRunData(r,ch){
+ const stamp=JSON.stringify([r.pool,r.selected,deckStatsKey(r),r.deck_rules,r.variant]);
+ if(dualRunCache?.owner===r&&dualRunCache.stamp===stamp)return dualRunCache.data;
+ const rows=r.pool.map((id,i)=>dualCard(id,r,i));
+ const data={deck:groupCards(r.selected.map(i=>rows[i])),inventory:groupCards(rows),
+  minimum:deckMinimum(r,ch),maximum:deckMaximum(r,ch),extraLimit:r.deck_rules?.extra??15,
+  copyRules:copyLimitText(r),readOnlyDeck:fixedDeck(r,ch)};
+ dualRunCache={owner:r,stamp,data};return data;
+}
+function readDualSnapshot(full=false){
+ const c={screen};
+ // Online/Tag/Hotseat: a card reader only, using the original player-visible inspection.
+ // No online engine state, deck/hand inventory, graveyard or copy export flows through the companion.
+ if(!content||!state)return {screen:'unavailable'};
+ if(tagUI||(screen==='duel'&&(snapshot?.tag||engine?.tagFacade||sandbox?.tag||sandbox?.setup?.bothSides)))
+  return screen==='duel'?{screen:'online-duel',selected:visibleInspection(app)}:{screen:'unavailable'};
+ if(screen==='duel'){
+  if(!snapshot?.players||snapshot.players.length!==2)return {screen:'duel'};
+  const [own,enemy]=snapshot.players;
+  const zone=previewLocation?{[L.HAND]:'hand',[L.MZONE]:'monsters',[L.SZONE]:'spells',[L.GRAVE]:'grave',[L.REMOVED]:'banished'}[previewLocation[1]]:null;
+  let selection=null;
+  if(zone){
+   const [p,,seq]=previewLocation,x=snapshot.players[p]?.[zone]?.[seq];
+   if(x?.code===preview&&(p===0||zone==='grave'||zone!=='hand'&&(x.position&5)))selection=dualCard(x.code,null,null,x);
+  }else{
+   // No address: allow only a card already visible to the local player.
+   const visible=[...own.hand||[],...own.monsters||[],...own.spells||[],...own.grave||[],
+    ...[...enemy.monsters||[],...enemy.spells||[]].filter(x=>x&&(x.position&5)),...enemy.grave||[]];
+   const x=visible.find(x=>x?.code===preview);if(x)selection=dualCard(x.code,null,null,x);
+  }
+  Object.assign(c,duelProjection(snapshot,{describe:(id,x)=>dualCard(id,null,null,x),selected:selection,
+   logs:engine?.logs,phase:phaseName(snapshot.phase),identity:String(engine?.presentationDuel||'')}));
+  // Read the already-rendered relic/curse labels. No new engine queries.
+  for(const el of app.querySelectorAll('.active-relic-strip button[aria-label],.active-curse-strip button[aria-label]'))
+   c.activeEffects.push({name:el.getAttribute('aria-label'),text:el.getAttribute('title')||'',owner:'Duel'});
+ }else if(dualSelection?.scope===dualScope())c.selected=dualSelection.row;
+ const r=state.run;
+ if(r&&!sandbox&&!lesson&&['draft','shop','routes','duel'].includes(screen)&&Array.isArray(r.pool)&&Array.isArray(r.selected)){
+  const ch=character();
+  const identity=JSON.stringify([r.started_at,r.slot,r.character]);
+  if(identity!==dualRunIdentity){dualRunIdentity=identity;dualRunSerial++;}
+  c.runKey=dualRunSerial;
+  // Use campaign's actual copy rules and per-copy stats, not a planner's estimates.
+  const data=dualRunData(r,ch);
+  c.character=ch?.name;c.gold=r.gold;if(screen!=='duel')c.lp=r.lp;
+  c.relics=(r.artifacts||[]).map(id=>content.artifacts[id]).filter(Boolean).map(a=>({name:a[0],text:a[2]}));
+  Object.assign(c,data);
+  c.offers=dualVisibleOffers(r);
+  if(screen==='shop'&&r.cursed_offer)c.rewards=[...app.querySelectorAll('.cursed-options article')].map(el=>el.innerText.trim());
+  if(!full){
+   // Lower panel gets a bounded catalog view; export is a fresh complete snapshot.
+   if(c.inventory.length>240){c.inventory=c.inventory.slice(0,240);c.inventoryTruncated=true;}
+   // Keep the core panel usable even with unusually verbose modded card text.
+   while(c.inventory.length>0&&JSON.stringify(c).length>300000){c.inventory=c.inventory.slice(0,Math.floor(c.inventory.length/2));c.inventoryTruncated=true;}
+  }
+ }
+ return c;
+}
+document.addEventListener('change',e=>{
+ if(e.target.matches('input[data-dual-screen]'))window.RogueDualNative?.setEnabled(e.target.checked);
+});
+document.addEventListener('click',e=>{
+ if(!e.target.closest?.('[data-copy-run-snapshot]'))return;
+ e.preventDefault();showSnapshotExport(readDualSnapshot,copyText);
+});
+installDualScreen({read:readDualSnapshot,copyText});

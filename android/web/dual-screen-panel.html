@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rogue Duelist · Second screen</title>
+<link rel="stylesheet" href="dual-screen-panel.css">
+</head><body>
+<header>
+ <div class="brand"><strong>ROGUE DUELIST</strong><small>SECOND SCREEN</small></div>
+ <nav aria-label="Companion views">
+  <button type="button" data-mode="card" aria-pressed="true">Cards</button>
+  <button type="button" data-mode="run" aria-pressed="false">Run</button>
+  <button type="button" data-mode="battle" aria-pressed="false" hidden>Battle</button>
+ </nav>
+</header>
+<div class="status"><span id="status">Connecting to game…</span><button id="copy" type="button" disabled>Copy snapshot</button></div>
+<main id="content" aria-live="off"></main>
+<script src="dual-screen-panel.js" defer></script>
+</body></html>
