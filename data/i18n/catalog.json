@@ -36526,5 +36526,17 @@
   "en": "Owned",
   "kind": "exact",
   "ctx": "Dec 15 (fusion materials): a Fusion Material this run owns, on a discovered fused relic's window"
+ },
+ {
+  "group": "ui",
+  "en": "Start a new journey",
+  "kind": "exact",
+  "ctx": "Main menu card text (New Run, Tag Duels), drawn on the menu card picture"
+ },
+ {
+  "group": "ui",
+  "en": "Team up with a friend.",
+  "kind": "exact",
+  "ctx": "Main menu card text (New Run, Tag Duels), drawn on the menu card picture"
  }
 ]
