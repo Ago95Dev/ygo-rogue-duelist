@@ -2,6 +2,7 @@
 // (user 2026-12-07): the chosen cards on the left (tap one to take it out), every card on the right with search, type,
 // sort and pages; each card there has one button per group ("+ Common", "+ Rare"...). Pictures come from the game the
 // Maker tests in (its assets/cards), the mod's own cards from the mod's pictures.
+import {pointerDrag} from './drag.js';
 import {project} from './store.js';
 import {el} from './form.js';
 import {icon,cardIcon} from './icons.js';
@@ -66,32 +67,13 @@ export function cardPicker({groups,onChange=()=>{},empty='No cards yet: add some
  const takeOne=(g,id)=>{g.remove(Number(id));onChange();draw()};
  const movable=groups.length>1&&!groups.some(multi);let dragged=null;   // {g, id}
  const moveTo=(to)=>{const d=dragged;dragged=null;if(!d||d.g===to||has(to,d.id))return;if(move)move(d.id,d.g,to);else{to.add(d.id);d.g.remove(d.id)}onChange();draw()};
- // Pointer dragging, not the browser's drag and drop: it works on buttons in every browser and with a finger (hold the
- // card a moment, then drag). The card follows the pointer as a small copy; the list under it lights up.
+ // Pointer dragging (drag.js), not the browser's drag and drop: it works on buttons in every browser, with a finger (hold
+ // the card a moment, then drag) and with the wheel or a list edge scrolling. The list under the card lights up.
  const groupAt=(x,y)=>{const box=document.elementFromPoint(x,y)?.closest('.cp-group');return box&&root.contains(box)?box:null};
  const dragTile=(t,g,id)=>{if(!movable)return t;t.classList.add('cp-drag');
-  // A finger that held the card drags it instead of scrolling the page.
-  t.addEventListener('touchmove',e=>{if(t.classList.contains('dragging'))e.preventDefault()},{passive:false});
-  t.addEventListener('pointerdown',down=>{
-   if(down.button!==0)return;
-   const touch=down.pointerType!=='mouse';let ghost=null,lit=null,timer=null,live=false;
-   const begin=()=>{live=true;dragged={g,id};t.classList.add('dragging');root.classList.add('cp-dragging');
-    const r=t.getBoundingClientRect();ghost=t.cloneNode(true);ghost.className='cp-card cp-ghost';ghost.style.width=r.width+'px';document.body.append(ghost);
-    try{t.setPointerCapture(down.pointerId)}catch{}};
-   const place=e=>{ghost.style.transform=`translate(${e.clientX-ghost.offsetWidth/2}px,${e.clientY-ghost.offsetHeight/3}px)`;
-    const box=groupAt(e.clientX,e.clientY),ok=box&&box!==t.closest('.cp-group');if(lit!==box){lit?.classList.remove('drop-here');lit=ok?box:null;lit?.classList.add('drop-here')}};
-   const onMove=e=>{if(!live){if(touch){if(Math.hypot(e.clientX-down.clientX,e.clientY-down.clientY)>8)stop()}else if(Math.hypot(e.clientX-down.clientX,e.clientY-down.clientY)>6)begin()}
-    if(live){e.preventDefault();place(e)}};
-   const stop=()=>{clearTimeout(timer);removeEventListener('pointermove',onMove);removeEventListener('pointerup',onUp);removeEventListener('pointercancel',stop);
-    ghost?.remove();lit?.classList.remove('drop-here');t.classList.remove('dragging');root.classList.remove('cp-dragging');if(!live)dragged=null};
-   const onUp=e=>{const was=live,box=was?groupAt(e.clientX,e.clientY):null;stop();if(!was)return;
-    // The click after a drag would take the card out: swallowed once.
-    t.addEventListener('click',c=>{c.stopPropagation();c.preventDefault()},{capture:true,once:true});setTimeout(()=>{dragged=null},0);
-    const to=box&&groups[Number(box.dataset.group)];if(to)moveTo(to);else dragged=null};
-   if(touch)timer=setTimeout(()=>{begin();navigator.vibrate?.(15)},350);
-   addEventListener('pointermove',onMove,{passive:false});addEventListener('pointerup',onUp);addEventListener('pointercancel',stop);
-  });
-  return t};
+  return pointerDrag(t,{className:'cp-ghost',ghost:x=>{const c=x.cloneNode(true);c.className='cp-card';return c},
+   targetAt:(x,y)=>{const box=groupAt(x,y);return box&&box!==t.closest('.cp-group')?box:null},
+   onDrop:box=>{const to=groups[Number(box.dataset.group)];if(!to)return;dragged={g,id};moveTo(to)}})};
  const dropZone=(box,g)=>{box.dataset.group=String(groups.indexOf(g));return box};
  function chosen(){
   // hideEmpty: a group listed only once it holds a card (the test duel's many zones).
