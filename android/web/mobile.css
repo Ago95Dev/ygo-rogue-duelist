@@ -4820,6 +4820,8 @@ button.draft-slot{font:inherit;color:inherit;cursor:grab;touch-action:none;user-
 
 /* Booster scouting (2026-11-27): ★ cards in the pack window, and how many the pack holds. */
 .pack-star-count{display:inline-flex;align-items:center;gap:4px;margin-left:8px;color:#ffffff;font-size:13px}
+/* The same count beside an opponent's guaranteed pack name (Colonelwheel, Discord Dec 14), in the row's own size. */
+.opponent .reward .pack-star-count{display:inline-flex;margin:0 0 0 6px;font-size:inherit;vertical-align:baseline}
 [data-pack-inspection] .cardbtn{position:relative}
 [data-pack-inspection] .pack-star{pointer-events:none}
 /* Saved decks (deck-slots.js, user 2026-11-27): the floppy icon's window on the deck screen. */
