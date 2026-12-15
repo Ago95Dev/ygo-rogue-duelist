@@ -1913,11 +1913,8 @@ document.addEventListener('change',async e=>{if(!e.target.matches('[data-simple-
 
 
 
-// Compatibility mode is off by default, but auto-enables on Firefox where GPU compositing flickers,
-// and in the Linux app / WebKitGTK, whose page crashed on the reward slot screen without it (DJ, Linux Mint, Dec 15).
-const firefoxBrowser=()=>/firefox/i.test(navigator.userAgent);
-const webkitGtkBrowser=()=>{const ua=navigator.userAgent;return location.protocol==='ygo:'||window.ShadowDesktop?.platform==='linux'||/\bLinux\b/.test(ua)&&/AppleWebKit/.test(ua)&&!/Android|Chrom|Edg\//.test(ua)};
-const compatibilityBrowser=()=>firefoxBrowser()||webkitGtkBrowser();
+// Compatibility mode is off by default, but auto-enables on Firefox where GPU compositing flickers.
+const compatibilityBrowser=()=>/firefox/i.test(navigator.userAgent);
 const compatibilityEnabled=()=>state.settings.compatibilityMode==null?compatibilityBrowser():!!state.settings.compatibilityMode;
 function applyCompatibilityMode(){document.documentElement.classList.toggle('compatibility-mode',compatibilityEnabled());document.dispatchEvent(new Event('duel-background-change'))}
 
@@ -5076,7 +5073,7 @@ function soundNotice(check){
 const FIREFOX_NOTICE_OFF='ygo-firefox-notice-off';
 document.addEventListener('change',e=>{if(!e.target.matches('input[data-firefox-notice-off]'))return;try{if(e.target.checked)localStorage.setItem(FIREFOX_NOTICE_OFF,'1');else localStorage.removeItem(FIREFOX_NOTICE_OFF)}catch{}});
 function firefoxNotice(){
- if(window.ShadowNative||!firefoxBrowser())return;
+ if(window.ShadowNative||!compatibilityBrowser())return;
  try{if(localStorage.getItem(FIREFOX_NOTICE_OFF))return}catch{}
  if(modal.open){modal.addEventListener('close',()=>setTimeout(firefoxNotice,300),{once:true});return}
  const on=compatibilityEnabled();
