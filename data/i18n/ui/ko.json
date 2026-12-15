@@ -6993,5 +6993,8 @@
  "Xyz Monster": "엑시즈 몬스터",
  "Link Monster": "링크 몬스터",
  "Gemini Monster": "듀얼 몬스터",
- "Paper & Ink": "종이와 잉크"
+ "Paper & Ink": "종이와 잉크",
+ "{0} surrenders.": "{0}이(가) 항복했다.",
+ "Locked down": "완전 봉쇄",
+ "Make your opponent surrender by keeping them locked with \"Yata-Garasu\".": "「야타 까마귀」로 상대를 계속 봉쇄해서 항복시킨다."
 }

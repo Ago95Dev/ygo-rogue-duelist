@@ -36598,5 +36598,23 @@
   "en": "Paper & Ink",
   "kind": "exact",
   "ctx": "Dec 15 (deck builder rework): filter bar titles and choices (deck-bar.js, deck-filters.js); \"Paper & Ink\" is a Duel Look name (display-options.js)"
+ },
+ {
+  "group": "ui",
+  "en": "{0} surrenders.",
+  "kind": "pattern",
+  "ctx": "Dec 15: a toast when the CPU gives up a Yata-Garasu lock (mobile.js cpuGivesUp), and a hidden coin feat label and hint"
+ },
+ {
+  "group": "ui",
+  "en": "Locked down",
+  "kind": "exact",
+  "ctx": "Dec 15: a toast when the CPU gives up a Yata-Garasu lock (mobile.js cpuGivesUp), and a hidden coin feat label and hint"
+ },
+ {
+  "group": "ui",
+  "en": "Make your opponent surrender by keeping them locked with \"Yata-Garasu\".",
+  "kind": "exact",
+  "ctx": "Dec 15: a toast when the CPU gives up a Yata-Garasu lock (mobile.js cpuGivesUp), and a hidden coin feat label and hint"
  }
 ]

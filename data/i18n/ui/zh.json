@@ -6993,5 +6993,8 @@
  "Xyz Monster": "超量怪兽",
  "Link Monster": "连接怪兽",
  "Gemini Monster": "二重怪兽",
- "Paper & Ink": "纸与墨"
+ "Paper & Ink": "纸与墨",
+ "{0} surrenders.": "{0}投降了。",
+ "Locked down": "完全封锁",
+ "Make your opponent surrender by keeping them locked with \"Yata-Garasu\".": "用「八汰乌」持续封锁对手，使其投降。"
 }

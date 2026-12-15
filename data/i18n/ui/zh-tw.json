@@ -7108,5 +7108,8 @@
  "Fonts:": "字型：",
  "Card and set data:": "卡片與卡包資料：",
  "The game is made by": "遊戲製作：",
- "The other languages are AI translations, with corrections from": "其他語言採用 AI 翻譯，校訂："
+ "The other languages are AI translations, with corrections from": "其他語言採用 AI 翻譯，校訂：",
+ "{0} surrenders.": "{0}投降了。",
+ "Locked down": "完全封鎖",
+ "Make your opponent surrender by keeping them locked with \"Yata-Garasu\".": "用「八汰烏」持續封鎖對手，使其投降。"
 }
