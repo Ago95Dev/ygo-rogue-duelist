@@ -277,7 +277,7 @@ bindStackSettings(()=>state?.settings,()=>{if(state?.settings)command('settings'
 import {installAttackDrag} from './attack-drag.js';
 import {shopTourAfterRender,startShopTour,closeShopTour} from './shop-tour.js';
 import {installHandDrag,resetHandDrag} from './hand-drag.js';
-import {installHoldToRead} from './hold-to-read.js';
+import {installHoldToRead,rightClickCard} from './hold-to-read.js';
 import {restartPress} from './restart-presses.js';
 import {relicSkipAsks} from './relic-skip.js';
 import {installCardNav,cardNavAttach,closeCardArt,noteCardNavSource} from './card-nav.js';
@@ -2392,7 +2392,9 @@ function showCardActions(el,player,loc,seq,code){setPreview(code,el);removeActio
 
  const reason=busy||state.settings.explainActions===false?'':activationReason(player,loc,seq,code);if(reason)pop.prepend(greyedActivate(pop,reason,el));
  const attackWhy=busy||state.settings.explainActions===false?'':attackReason(player,loc,seq);if(attackWhy)pop.prepend(greyedActivate(pop,attackWhy,el,'Attack'));
- const b=document.createElement('button');b.textContent='Inspect';b.onclick=()=>inspect(code);pop.append(b);document.body.append(pop);const r=pageRect(el),h=pop.offsetHeight;pop.style.left=Math.max(3,Math.min(pageWidth()-pop.offsetWidth-3,r.left+r.width/2-pop.offsetWidth/2))+'px';pop.style.top=Math.max(4,r.top-h-8)+'px';lesson?.coach.sync();
+ // No Inspect button (user, Dec 15): holding a card, right-clicking it, a double tap, X on a controller and the Inspect
+ // hotkey open its window. A card with nothing to do now opens no menu at all.
+ if(!pop.children.length)return;document.body.append(pop);const r=pageRect(el),h=pop.offsetHeight;pop.style.left=Math.max(3,Math.min(pageWidth()-pop.offsetWidth-3,r.left+r.width/2-pop.offsetWidth/2))+'px';pop.style.top=Math.max(4,r.top-h-8)+'px';lesson?.coach.sync();
 
 }
 
@@ -3300,7 +3302,7 @@ async function respond(response){if(inspectionPaused())return;if(sandbox?.tag&&e
 // Every new duel starts on Chain sometimes (Discord 2026-12-05, Rob: a No chain from the last duel lost the next one to a
 // missed trigger; the user: "I'll make this the default actually rather than adding a setting"). Resumed duels keep theirs.
 const resetChainMode=()=>{chainMode='sometimes';rightClickNoChain=false};
-let chainMode='sometimes',chainOverride=false,rightClickNoChain=false,rightClickPointer=null,rightClickHoldTimer=0,heldAlwaysChain=false,heldChainPointer=null,heldChainTimer=0,heldChainPrompt=null,manualChainTimer=0,manualChainPrompt=null;
+let chainMode='sometimes',chainOverride=false,rightClickNoChain=false,rightClickPointer=null,rightClickHoldTimer=0,rightClickDownAt=-1e9,heldAlwaysChain=false,heldChainPointer=null,heldChainTimer=0,heldChainPrompt=null,manualChainTimer=0,manualChainPrompt=null;
 
 // A forced window can't be passed, so holding right-click (no chain) still shows it rather than answering it with a pass.
 function offerChain(m){const holdOverride=heldAlwaysChain||m===heldChainPrompt;return !!m?.forced||(holdOverride||!rightClickNoChain)&&chainWindowAllowed(m,holdOverride?'always':chainMode,engine?.activeChain,{turnPlayer:engine?.player,phase:engine?.phase,attackers:m&&engine?.query?.(1-m.player,L.MZONE)?.filter(c=>c&&c.position&1).length,card:code=>card(code),script:code=>engine?.scripts?.[`c${code}.lua`]})}
@@ -3484,7 +3486,7 @@ document.addEventListener('pointerdown',e=>{if(e.button!==0||!e.target.closest('
 
 document.addEventListener('pointerdown',e=>{
  if(screen!=='duel'||e.pointerType!=='mouse'||e.button!==2)return;
- e.preventDefault();rightClickPointer=e.pointerId;
+ e.preventDefault();rightClickPointer=e.pointerId;rightClickDownAt=performance.now();
  clearTimeout(rightClickHoldTimer);
  rightClickHoldTimer=setTimeout(()=>{
   rightClickHoldTimer=0;
@@ -4050,8 +4052,9 @@ function hotkeyScope(){
  return ['duel','shop','draft','routes','title'].includes(screen)?screen:'menu';
 }
 const pressVisible=(selector,scope=app)=>{const el=[...scope.querySelectorAll(selector)].find(padUsable);if(!el||busy)return false;el.click();return true};
-// The card under the mouse: the same card a controller's X would inspect.
-function inspectHovered(){const el=[...document.querySelectorAll(':hover')].pop()?.closest?.('[data-inspect],[data-preview],[data-code],[data-id]');return !!el&&inspectElement(el)}
+// The card under the mouse: the same card a controller's X would inspect. Without one, a duel card with the keyboard focus
+// (Tab): the card menu's Inspect button was the keyboard's other way in (user, Dec 15).
+function inspectHovered(){const pick=el=>el?.closest?.('[data-inspect],[data-preview],[data-code],[data-id]');let el=pick([...document.querySelectorAll(':hover')].pop());if(!el&&screen==='duel'&&!modal.open&&document.activeElement?.closest?.('.duel'))el=pick(document.activeElement);return !!el&&inspectElement(el)}
 // Tabs: Settings, Duel settings, Collection, Stats and the deck editor's card-kind tabs.
 // A controller passes its selection: on a tab it steps that row of tabs, anywhere else the screen's main tabs first
 // (in Collection > Relics the relic kinds are tabs too, and took every press, so the shoulder buttons could not leave Relics).
@@ -4097,7 +4100,14 @@ document.addEventListener('contextmenu',e=>{
 
  e.preventDefault();
 
- if(busy||document.querySelector('.encounter-cinematic,.legendary-summon,.exodia-finale'))return;
+ if(document.querySelector('.encounter-cinematic,.legendary-summon,.exodia-finale'))return;
+
+ // A right-click on a card you can see opens its window (Tag Duels and watched CPU duels too), busy or not, like holding
+ // it on a touch screen; a quick click only, since holding the right button is the "No chain" hold (user, Dec 15).
+ const read=performance.now()-lastTouchAt>=2500&&rightClickCard(e,modal,performance.now()-rightClickDownAt);
+ if(read){removeActions();inspectElement(read);return}
+
+ if(busy)return;
 
  const scope=modal.open?modal:app;
 
