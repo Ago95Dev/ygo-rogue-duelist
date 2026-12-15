@@ -30,9 +30,7 @@ for page in ('android/web/credits.js','docs/itch/credits-section.html'):
     p=ROOT/page
     if p.exists():
         s=p.read_text(encoding='utf8');assert '<strong>Deds</strong>: made and edited card sleeves and relic art.' in s and '<strong>Nori</strong>: relic art.' in s,page
-# The cuts that would replace art a relic already has wait for the user's pick.
-assert custom['scorpion_emblem']=='archetype-scorpion_emblem.png' and custom['harpie_feather']=='archetype-harpie_feather.png'
-assert custom['cursed_speed_duelist']=='Speed Duelist.png' and custom['phoenix_rebirth']=='Phoenix Feather.png'
+# The user's picks from the other posted options (Dec 15) are checked by tools/test_relic_cutouts_dec15.py.
 # The sheets' source (data/patch-notes, copied by the build) links no removed crop either, Dec 13's included.
 from add_dec13_relic_cutouts import NORI as DEC13
 src=[p.read_text(encoding='utf8') for p in (ROOT/'data/patch-notes').rglob('*.html')]

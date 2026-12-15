@@ -145,7 +145,7 @@
   "destiny_hourglass": "archetype-destiny_hourglass.png",
   "evolution_tablet": "archetype-evolution_tablet.png",
   "union_dock": "archetype-union_dock.png",
-  "harpie_feather": "archetype-harpie_feather.png",
+  "harpie_feather": "Harpie Feather.png",
   "machine_foundry": "variant-machine_foundry.png",
   "chitin_carapace": "variant-chitin_carapace.png",
   "static_coil": "variant-static_coil.png",
@@ -339,5 +339,6 @@
   "typhoon": "Typhoon.png",
   "unionize": "Unionize.png",
   "union_buster": "Union Buster.png",
-  "union_hangar": "Union Hangar.png"
+  "union_hangar": "Union Hangar.png",
+  "sudden_death": "Sudden Death.png"
 }
