@@ -15,14 +15,28 @@ import android.webkit.*;
 import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
-/** Optional read-only second display; the existing Activity retains the sole engine and save store. */
+/**
+ * Optional read-only second screen (Settings › Gameplay › Dual screens); the existing Activity keeps the sole engine
+ * and save store. Contributed by SoulSuma for the AYN Thor (GitHub issue #12); since Dec 15 2026 it works on any
+ * Android device with a second screen. A device with a built-in second panel (a dual-screen handheld) turns it on by
+ * itself; on HDMI, cast, overlay or virtual displays the switch appears but starts off. The player's choice is kept.
+ * With no second screen nothing runs here but a display listener, and the game hides the switch.
+ */
 public final class DualScreenCompanion implements DisplayManager.DisplayListener {
     private static final String HOST = "appassets.androidplatform.net";
+    // The AYN Thor names its built-in lower panel "Screen-2"; a model that hides the display type still counts as built in.
+    private static final String THOR_PANEL = "Screen-2";
+    static final int NOT_USABLE = 0, BUILT_IN = 1, EXTERNAL = 2;
+    private static final Pattern TYPE = Pattern.compile("\\btype (INTERNAL|EXTERNAL|WIFI|OVERLAY|VIRTUAL)\\b");
     private final Activity activity;
     private final WebView game;
     private final DisplayManager displays;
@@ -32,20 +46,19 @@ public final class DualScreenCompanion implements DisplayManager.DisplayListener
     private boolean started;
     private volatile boolean ready;
     private volatile boolean enabled;
-    private final boolean supported;
+    // Read by the game from the bridge thread: any second screen now, and whether one of them is built in.
+    private volatile boolean hasSecond, hasBuiltIn;
 
     DualScreenCompanion(Activity activity, WebView game) {
         this.activity = activity;
         this.game = game;
         displays = (DisplayManager) activity.getSystemService(Context.DISPLAY_SERVICE);
         prefs = activity.getSharedPreferences("dual-screen-companion", Context.MODE_PRIVATE);
-        supported = android.os.Build.MODEL.toLowerCase(Locale.ROOT).contains("thor");
-        enabled = supported && prefs.getBoolean("enabled", false);
-        if (supported) game.addJavascriptInterface(new GameBridge(), "RogueDualNative");
+        game.addJavascriptInterface(new GameBridge(), "RogueDualNative");
     }
 
     void start() {
-        if (!supported || started || displays == null) return;
+        if (started || displays == null) return;
         started = true;
         displays.registerDisplayListener(this, ui);
         refresh();
@@ -57,29 +70,83 @@ public final class DualScreenCompanion implements DisplayManager.DisplayListener
     }
     void destroy() {
         stop();
-        if (supported) game.removeJavascriptInterface("RogueDualNative");
+        game.removeJavascriptInterface("RogueDualNative");
     }
 
     @Override public void onDisplayAdded(int id) { refresh(); }
     @Override public void onDisplayRemoved(int id) { refresh(); }
     @Override public void onDisplayChanged(int id) { refresh(); }
 
-    private Display findBottom() {
-        if (!enabled || !started || displays == null) return null;
-        Display primary = android.os.Build.VERSION.SDK_INT >= 30
-            ? activity.getDisplay() : activity.getWindowManager().getDefaultDisplay();
-        if (primary == null || primary.getDisplayId() != Display.DEFAULT_DISPLAY) return null;
-        for (Display d : displays.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)) {
-            if (d.getDisplayId() == primary.getDisplayId() || !d.isValid() ||
-                d.getState() == Display.STATE_OFF) continue;
-            // Do not pick an arbitrary HDMI monitor. The Thor identifies its built-in panel as Screen-2.
-            if ("Screen-2".equalsIgnoreCase(d.getName())) return d;
+    /** BUILT_IN for a second panel inside the device; EXTERNAL for HDMI, cast, overlay and virtual displays. */
+    static int kind(int type, String name, boolean isPrivate) {
+        if (isPrivate) return NOT_USABLE;
+        if (type == 1) return BUILT_IN;
+        // Unknown, or reported as external: only the Thor's known panel name counts as built in.
+        if (type <= 2 && THOR_PANEL.equalsIgnoreCase(name)) return BUILT_IN;
+        return EXTERNAL;
+    }
+    private static int kind(Display d) {
+        return kind(displayType(d), d.getName(), (d.getFlags() & Display.FLAG_PRIVATE) != 0);
+    }
+    /** Display.getType() (1 internal, 2 external, 3 wifi, 4 overlay, 5 virtual) is not public; 0 when unknown. */
+    static int displayType(Display d) {
+        try {
+            Object value = Display.class.getMethod("getType").invoke(d);
+            if (value instanceof Integer) return (Integer) value;
+        } catch (ReflectiveOperationException | RuntimeException ignored) { }
+        // Fallback: Display.toString() prints its DisplayInfo, "... type INTERNAL ...".
+        return typeFromText(String.valueOf(d));
+    }
+    static int typeFromText(String text) {
+        Matcher m = TYPE.matcher(text == null ? "" : text);
+        if (!m.find()) return 0;
+        switch (m.group(1)) {
+            case "INTERNAL": return 1;
+            case "EXTERNAL": return 2;
+            case "WIFI": return 3;
+            case "OVERLAY": return 4;
+            default: return 5;
         }
-        return null;
+    }
+
+    /** Screens other than the game's, while the game itself is on the default display. */
+    private List<Display> secondScreens() {
+        List<Display> found = new ArrayList<>();
+        if (displays == null) return found;
+        Display primary;
+        try {
+            primary = android.os.Build.VERSION.SDK_INT >= 30
+                ? activity.getDisplay() : activity.getWindowManager().getDefaultDisplay();
+        } catch (RuntimeException e) { return found; }
+        if (primary == null || primary.getDisplayId() != Display.DEFAULT_DISPLAY) return found;
+        for (Display d : displays.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)) {
+            if (d.getDisplayId() == primary.getDisplayId() || !d.isValid() || kind(d) == NOT_USABLE) continue;
+            found.add(d);
+        }
+        return found;
+    }
+    /** A built-in panel first, else the first other screen; never one that is switched off. */
+    private static Display pick(List<Display> found) {
+        Display other = null;
+        for (Display d : found) {
+            if (d.getState() == Display.STATE_OFF) continue;
+            if (kind(d) == BUILT_IN) return d;
+            if (other == null) other = d;
+        }
+        return other;
     }
 
     private void refresh() {
-        Display d = findBottom();
+        List<Display> found = started ? secondScreens() : Collections.<Display>emptyList();
+        boolean builtIn = false;
+        for (Display d : found) if (kind(d) == BUILT_IN) builtIn = true;
+        boolean changed = hasSecond != !found.isEmpty() || hasBuiltIn != builtIn;
+        hasSecond = !found.isEmpty();
+        hasBuiltIn = builtIn;
+        // Unset: on by itself on a dual-screen device, off for monitors and casts. Set: the player's last choice.
+        enabled = prefs.contains("enabled") ? prefs.getBoolean("enabled", false) : builtIn;
+        if (changed) game.evaluateJavascript("window.RogueDualScreen&&window.RogueDualScreen.displaysChanged()", null);
+        Display d = enabled ? pick(found) : null;
         if (panel != null && d != null && panel.isShowing() &&
             panel.getDisplay().getDisplayId() == d.getDisplayId()) return;
         closePanel();
@@ -116,13 +183,14 @@ public final class DualScreenCompanion implements DisplayManager.DisplayListener
     }
 
     public final class GameBridge {
-        @JavascriptInterface public boolean supported() { return supported; }
+        /** True while the device has a screen besides the game's: the game shows the Dual screens switch. */
+        @JavascriptInterface public boolean supported() { return hasSecond; }
+        @JavascriptInterface public boolean builtIn() { return hasBuiltIn; }
         @JavascriptInterface public boolean enabled() { return enabled; }
         @JavascriptInterface public boolean available() { return ready; }
         @JavascriptInterface public void setEnabled(boolean value) {
             ui.post(() -> {
-                enabled = supported && value;
-                prefs.edit().putBoolean("enabled", enabled).apply();
+                prefs.edit().putBoolean("enabled", value).apply();
                 refresh();
             });
         }

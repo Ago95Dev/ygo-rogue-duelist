@@ -101,3 +101,49 @@ export function formatSnapshot(c) {
     'Use only this snapshot; do not assume unlisted offers or owned cards. Card quantities are totals, and modified copies may appear separately.']
     .filter(Boolean).join('\n\n');
 }
+
+// The second screen's own texts (dual-screen-panel.html/.js). The game sends their translations with each update
+// (dual-screen-host.js), so the panel needs no dictionary of its own. android/test_dual_screen_web.mjs checks this list
+// against the panel's L()/F() calls and data-label attributes.
+export const PANEL_TEXT = ['Second screen', 'Companion views', 'Cards', 'Run', 'Battle', 'Copy snapshot',
+  'Waiting for the game…', '{0} LP', '{0} coins', 'Highlight a card on the main screen, or choose one below.',
+  'Card details', 'Level {0}', 'ATK {0}', 'DEF {0}', 'No card text available.', 'No cards to display.', 'unavailable',
+  'Back to card list', 'Highlight a card on the main screen. Online mode mirrors the game’s visible card reader only.',
+  'Companion is not available for this game mode. Use the main screen.',
+  'Highlight a card on the main screen for full artwork and effect text.', 'Your hand', 'Shop offers', 'Current deck',
+  'Open a deck, shop, or duel to get started.', 'Run reference', 'Open a solo campaign run.',
+  'Main {0} / {1}–{2} · Extra {3} / {4}', 'Deck', 'Archetypes', 'Relics', 'Shop', 'Currently available stock',
+  'Track cards by their actual game set codes. This is not a deck recommendation.',
+  'Large inventory: panel shows a partial list. Copy snapshot for all copies.', '{0} owned · {1} in deck',
+  'Owned · {0}', 'Matching shop singles', 'No set-coded archetypes in view.', 'Battle hub', 'Overview', 'Graveyards',
+  'Effects', 'History', 'Open a solo duel.', 'Your LP', 'Turn', 'Opponent LP', 'Your turn', 'Opponent turn',
+  'Your field', 'Opponent face-up cards', '{0} face-down card(s).', 'Your graveyard', 'Opponent graveyard',
+  'Visible continuous / equip / field cards and negated cards; follow the actual game prompt.', 'No actions yet.',
+  'Route', 'Reward', 'Duel', 'Online · card reader only', 'Companion could not read the game state. Use the main screen.'];
+
+// Card names, texts, relics and the duel log as the game shows them in its language (i18n.js t). Only for the panel:
+// the copied snapshot stays English. Records from the run cache are translated once per language (cache).
+const RECORD_LISTS = ['deck', 'inventory', 'offers', 'hand', 'ownField', 'enemyField', 'ownGrave', 'enemyGrave'];
+export function localizeSnapshot(c, translate, cache = new WeakMap(), lang = '') {
+  if (!c || typeof c !== 'object') return c;
+  const tr = x => typeof x === 'string' && x ? translate(x) ?? x : x;
+  const record = r => {
+    if (!r || typeof r !== 'object') return r;
+    const hit = cache.get(r);
+    if (hit?.lang === lang) return hit.value;
+    const value = {...r};
+    for (const key of ['name', 'text', 'type', 'race', 'attribute', 'position']) if (typeof r[key] === 'string') value[key] = tr(r[key]);
+    if (Array.isArray(r.archetypes)) value.archetypes = r.archetypes.map(tr);
+    cache.set(r, {lang, value});
+    return value;
+  };
+  const out = {...c};
+  for (const key of RECORD_LISTS) if (Array.isArray(c[key])) out[key] = c[key].map(record);
+  if (c.selected) out.selected = record(c.selected);
+  if (Array.isArray(c.relics)) out.relics = c.relics.map(r => ({...r, name: tr(r?.name), text: tr(r?.text)}));
+  if (Array.isArray(c.activeEffects)) out.activeEffects = c.activeEffects.map(e => ({...e, name: tr(e?.name), text: tr(e?.text), owner: tr(e?.owner)}));
+  if (Array.isArray(c.duelLog)) out.duelLog = c.duelLog.map(e => ({...e, text: tr(e?.text)}));
+  if (Array.isArray(c.rewards)) out.rewards = c.rewards.map(tr);
+  for (const key of ['phase', 'character']) if (typeof c[key] === 'string') out[key] = tr(c[key]);
+  return out;
+}

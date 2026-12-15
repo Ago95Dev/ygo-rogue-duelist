@@ -36106,5 +36106,419 @@
   "en": "Mythic Dragon",
   "kind": "exact",
   "ctx": "opponent name added 2026-12-15 (cpu-decks forum, the rest of the review)"
+ },
+ {
+  "group": "ui",
+  "en": "Dual screens",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Shows card details, your run and the duel on your other screen.",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "The second-screen window is closed.",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Open second screen",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "The browser blocked the second-screen window. Allow pop-ups for this site, then try again.",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Drag the second-screen window to your other monitor.",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Second screen closed. You can open it again in Settings.",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Copy snapshot",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Copy deck & run snapshot",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Review the text below. Copy it into any chat or notes app. Nothing is sent automatically.",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Game snapshot",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Copied to clipboard.",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Select and copy the text manually.",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Second screen",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Companion views",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Run",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Waiting for the game…",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "{0} LP",
+  "kind": "pattern",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Highlight a card on the main screen, or choose one below.",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Card details",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "ATK {0}",
+  "kind": "pattern",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "DEF {0}",
+  "kind": "pattern",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "No card text available.",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "No cards to display.",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "unavailable",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Back to card list",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Highlight a card on the main screen. Online mode mirrors the game’s visible card reader only.",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Companion is not available for this game mode. Use the main screen.",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Highlight a card on the main screen for full artwork and effect text.",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Shop offers",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Current deck",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Open a deck, shop, or duel to get started.",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Run reference",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Open a solo campaign run.",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Main {0} / {1}–{2} · Extra {3} / {4}",
+  "kind": "pattern",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Archetypes",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Shop",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Currently available stock",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Track cards by their actual game set codes. This is not a deck recommendation.",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Large inventory: panel shows a partial list. Copy snapshot for all copies.",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Owned · {0}",
+  "kind": "pattern",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Matching shop singles",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "No set-coded archetypes in view.",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Battle hub",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Overview",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Graveyards",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "History",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Open a solo duel.",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Your LP",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Turn",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Opponent LP",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Your turn",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Opponent turn",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Your field",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Opponent face-up cards",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "{0} face-down card(s).",
+  "kind": "pattern",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Your graveyard",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Opponent graveyard",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Visible continuous / equip / field cards and negated cards; follow the actual game prompt.",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Route",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Reward",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Online · card reader only",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Companion could not read the game state. Use the main screen.",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Booster pack",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Collection deck",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Adds to collection, not the current run.",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Effect negated.",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "face-up",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "face-down",
+  "kind": "exact",
+  "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
  }
 ]

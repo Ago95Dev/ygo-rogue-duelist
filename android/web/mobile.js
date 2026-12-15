@@ -286,6 +286,7 @@ import {floppyIcon,deckSlots,slotFromDeck,deckFromSlot,withSlot,deckSlotsMarkup,
 
 import {cardRecord,groupCards,duelProjection,archetypeNames,visibleInspection} from './dual-screen-model.js';
 import {installDualScreen,showSnapshotExport} from './dual-screen-host.js';
+import {createWebBridge} from './dual-screen-web.js';
 
 const app=document.querySelector('#app'),modal=document.querySelector('#modal');
 
@@ -635,7 +636,11 @@ async function cheatAct(raw){
 }
 function cheatRunValue(field){const tag=!!(snapshot?.tag||tagUI?.session),run=tag?tagUI?.view?.run:state.run;return Number(run?.[field])||0}
 modal.addEventListener('close',()=>modal.classList.remove('cheat-modal'));
-function shell(title,body,tools='',cls=''){const slots=screen==='draft'&&state.run&&!fixedDeck(state.run,character());app.innerHTML=`<div class="page ${cls}${slots?' has-deck-slots':''}"><header><h2>${title}</h2><div class="tools">${tools}${['draft','shop','routes'].includes(screen)&&!tagUI&&!sandbox&&!lesson?'<button type="button" data-copy-run-snapshot>Copy snapshot</button>':''}${slots?btn('Saved decks','deck-slots'):''}${screen==='draft'||screen==='routes'?btn(relicEyeIcon,'relic-ledger','aria-label="Relics" title="Relics"','navigation-icon-button'):''}${cheatVisible()?cheatButton():''}${screen==='settings'?'':btn('Settings','settings')}${btn('<svg class="navigation-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>','title','aria-label="Menu" title="Menu"','navigation-icon-button')}</div></header>${body}</div>`}
+function shell(title,body,tools='',cls=''){const slots=screen==='draft'&&state.run&&!fixedDeck(state.run,character()),copy=runSnapshotButton();app.innerHTML=`<div class="page ${cls}${slots?' has-deck-slots':''}${copy?' has-run-snapshot':''}"><header><h2>${title}</h2><div class="tools">${tools}${copy}${slots?btn('Saved decks','deck-slots'):''}${screen==='draft'||screen==='routes'?btn(relicEyeIcon,'relic-ledger','aria-label="Relics" title="Relics"','navigation-icon-button'):''}${cheatVisible()?cheatButton():''}${screen==='settings'?'':btn('Settings','settings')}${btn('<svg class="navigation-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>','title','aria-label="Menu" title="Menu"','navigation-icon-button')}</div></header>${body}</div>`}
+
+// Copy snapshot (SoulSuma's dual-screen patch, Dec 15 2026) on solo draft, shop and routes: an icon like its neighbours.
+// As a text button it squeezed the title to nothing on portrait phones (412 px: "Build your deck" over the LP).
+function runSnapshotButton(){return ['draft','shop','routes'].includes(screen)&&!tagUI&&!sandbox&&!lesson?`<button type="button" class="navigation-icon-button" data-copy-run-snapshot aria-label="Copy snapshot" title="Copy snapshot"><svg class="navigation-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="8.5" y="8.5" width="11.5" height="12.5" rx="1.8"/><path d="M15.5 8.5V5.3a1.8 1.8 0 0 0-1.8-1.8H5.8A1.8 1.8 0 0 0 4 5.3v9.9A1.8 1.8 0 0 0 5.8 17h2.7"/></svg></button>`:''}
 
 let inspectParent=null;
 
@@ -1791,7 +1796,7 @@ const displaySettings=()=>orientationSetting()+settingToggle('Notch Space','Keep
 const cpuDelay=()=>Math.max(0,Math.min(1000,Number(state?.settings?.cpuDelay)||0));globalThis.shadowCpuDelay=cpuDelay;
 function cpuDelaySetting(){return settingSlider('CPU Action Delay','Extra wait before each CPU action.','cpu-delay',cpuDelay(),0,1000,50,' ms')}
 function manualResponseWindowSetting(){const value=Math.max(0,Math.min(2000,Number(state.settings.manualResponseWindow??200)||0));return settingSlider('Response Window','Time to chain on the opponent’s turn.','manual-response-window',value,0,2000,50,' ms')}
-function gameplaySettings(){return (window.RogueDualNative?.supported?.()?settingToggle('Dual-screen companion','Use the second display on AYN Thor for card details and duel reference.','data-dual-screen',window.RogueDualNative.enabled()):'')+settingToggle('Stack Duplicate Cards','Copies of a card show as one card in the deck editor.','data-deck-stacks',stacksOn())+settingToggle('Pause When Tabbed Out','','data-pause-hidden',state.settings.pauseWhenHidden!==false)+settingToggle('Hold to Read Cards','Touch screens: hold a card in a duel to read it, let go to close it.','data-hold-read',state.settings.holdToRead!==false)+settingToggle('Faster Animations','Only your own actions.','data-faster-animations',state.settings.fasterAnimations)+settingToggle('Skip Pack Animations','Opened packs go straight to the summary of your pulls.','data-skip-packs',!!state.settings.skipPackAnimations)+settingToggle('Explain Unavailable Actions','Greyed-out Activate buttons tell you why.','data-explain-actions',state.settings.explainActions!==false)+settingToggle('Controller Input','Turn off to ignore gamepads and controllers.','data-pad-input',padInputOn())+settingToggle('Controller Button Guide','','data-pad-legend',padLegendOn())+settingToggle('Auto-Placement','Picks the zone for your cards.','data-auto-placement',state.settings.autoPlacement)+settingToggle('Auto-Pick Single Choices','When a prompt has only one possible card, it is picked for you.','data-auto-pick-single',state.settings.autoPickSingle!==false)+settingToggle('Online chat','The chat button in Tag, Draft Duels and Ultimate Collector rooms. Off hides it and ignores incoming messages.','data-online-chat-setting',state.settings.onlineChat!==false)+manualResponseWindowSetting()+cpuDelaySetting()+'<div class="set-row keyboard-shortcuts"><span class="set-text"><b>Keyboard Shortcuts</b><small>Space: next phase · Enter: confirm · C: chain prompts · L: duel log</small></span></div>'}
+function gameplaySettings(){return dualScreenSetting()+settingToggle('Stack Duplicate Cards','Copies of a card show as one card in the deck editor.','data-deck-stacks',stacksOn())+settingToggle('Pause When Tabbed Out','','data-pause-hidden',state.settings.pauseWhenHidden!==false)+settingToggle('Hold to Read Cards','Touch screens: hold a card in a duel to read it, let go to close it.','data-hold-read',state.settings.holdToRead!==false)+settingToggle('Faster Animations','Only your own actions.','data-faster-animations',state.settings.fasterAnimations)+settingToggle('Skip Pack Animations','Opened packs go straight to the summary of your pulls.','data-skip-packs',!!state.settings.skipPackAnimations)+settingToggle('Explain Unavailable Actions','Greyed-out Activate buttons tell you why.','data-explain-actions',state.settings.explainActions!==false)+settingToggle('Controller Input','Turn off to ignore gamepads and controllers.','data-pad-input',padInputOn())+settingToggle('Controller Button Guide','','data-pad-legend',padLegendOn())+settingToggle('Auto-Placement','Picks the zone for your cards.','data-auto-placement',state.settings.autoPlacement)+settingToggle('Auto-Pick Single Choices','When a prompt has only one possible card, it is picked for you.','data-auto-pick-single',state.settings.autoPickSingle!==false)+settingToggle('Online chat','The chat button in Tag, Draft Duels and Ultimate Collector rooms. Off hides it and ignores incoming messages.','data-online-chat-setting',state.settings.onlineChat!==false)+manualResponseWindowSetting()+cpuDelaySetting()+'<div class="set-row keyboard-shortcuts"><span class="set-text"><b>Keyboard Shortcuts</b><small>Space: next phase · Enter: confirm · C: chain prompts · L: duel log</small></span></div>'}
 // Frame cap (2026-11-09): frame-cap.js, at most 120 frames a second; lower caps use less power.
 const fpsCapValue=()=>Math.max(30,Math.min(120,Math.round((Number(state.settings.fpsCap)||120)/10)*10));
 function duelBackgroundSetting(){return settingSlider('FPS Cap','Lower uses less power.','fps-cap',fpsCapValue(),30,120,10,' FPS')+settingToggle('Performance Mode','Fewer decorative effects.','data-performance-mode',state.settings.performanceMode)+settingToggle('Simple Backgrounds','Uses less battery.','data-simple-backgrounds',state.settings.simpleBackgrounds)+settingToggle('Compatibility Mode','Fixes flickering in some browsers.','data-compatibility-mode',compatibilityEnabled())}
@@ -4014,7 +4019,7 @@ hotkeys.installHotkeys({scope:hotkeyScope,handlers:hotkeyHandlers,repeats:new Se
 
 // B / Circle (user, 2026-11-15): Android also turns a controller's B into its Back button, so one press can arrive twice;
 // whichever comes first handles it. Back closes a card's Summon / Set / Inspect menu before anything else.
-window.androidBack=()=>{if(performance.now()-(window.padBackAt||0)<500)return;window.androidBackAt=performance.now();if(document.querySelector('.action-pop')){removeActions();return}const reminder=document.querySelector('.replay-upload-reminder[open]');if(reminder){reminder.close();return}if(screen==='loading'||document.querySelector('.exodia-finale'))return;if(modal.open){closeDialog();if(screen==='duel')scheduleAI()}else if(cpuViewer){cpuViewer.back()}else if(duelBets){duelBets.back()}else if(tagUI)tagUI.action('exit',{dataset:{}});else if(screen==='duel')action('pause');else if(screen==='settings')action('settings-back');else go('title')};
+window.androidBack=()=>{if(performance.now()-(window.padBackAt||0)<500)return;window.androidBackAt=performance.now();if(document.querySelector('.action-pop')){removeActions();return}const reminder=document.querySelector('.replay-upload-reminder[open]');if(reminder){reminder.close();return}const snapshotWindow=document.querySelector('#dual-screen-export[open]');if(snapshotWindow){snapshotWindow.close();return}if(screen==='loading'||document.querySelector('.exodia-finale'))return;if(modal.open){closeDialog();if(screen==='duel')scheduleAI()}else if(cpuViewer){cpuViewer.back()}else if(duelBets){duelBets.back()}else if(tagUI)tagUI.action('exit',{dataset:{}});else if(screen==='duel')action('pause');else if(screen==='settings')action('settings-back');else go('title')};
 
 // Use the same visible cancel button as a left click; never invent a response for forced prompts.
 
@@ -5257,7 +5262,7 @@ function dualVisibleOffers(r){
  return indices.map(i=>dualOffer(r,r.shop?.[i])).filter(Boolean);
 }
 function dualReadSelection(event){
- if(!window.RogueDualNative?.available?.()||!['draft','shop','routes','collection','characters'].includes(screen))return;
+ if(!dualActive||!['draft','shop','routes','collection','characters'].includes(screen))return;
  if(event.type==='pointerover'&&event.pointerType!=='mouse')return;
  const el=event.target.closest?.('[data-pick],[data-inspect],[data-preview],[data-shop-item]');
  if(!el||el.closest('[hidden]'))return;
@@ -5270,7 +5275,9 @@ function dualReadSelection(event){
  }
  if(row)dualSelection={scope:dualScope(),row};
 }
-for(const name of ['pointerdown','pointerover','focusin','click'])document.addEventListener(name,dualReadSelection,true);
+// Listening starts and stops with the companion (dual-screen-host.js onActive): one screen costs nothing.
+let dualActive=false;
+function dualSelectionListeners(on){on=!!on;if(on===dualActive)return;dualActive=on;for(const name of ['pointerdown','pointerover','focusin','click'])on?document.addEventListener(name,dualReadSelection,true):document.removeEventListener(name,dualReadSelection,true);if(!on)dualSelection=null}
 function dualRunData(r,ch){
  const stamp=JSON.stringify([r.pool,r.selected,deckStatsKey(r),r.deck_rules,r.variant]);
  if(dualRunCache?.owner===r&&dualRunCache.stamp===stamp)return dualRunCache.data;
@@ -5329,11 +5336,39 @@ function readDualSnapshot(full=false){
  }
  return c;
 }
+// Dual screens (Settings › Gameplay, Dec 15 2026). Android: DualScreenCompanion.java, any device with a second screen,
+// on by itself on dual-screen handhelds. Desktop browsers with two monitors: a popup on the other one (dual-screen-web.js),
+// remembered in this browser only. One screen: the switch is hidden and nothing else runs.
+const DUAL_SCREENS_KEY='ygo-dual-screens';
+const DUAL_NOTICES={blocked:'The browser blocked the second-screen window. Allow pop-ups for this site, then try again.',
+ denied:'Drag the second-screen window to your other monitor.',closed:'Second screen closed. You can open it again in Settings.'};
+const dualBridge=window.RogueDualNative||(typeof window.getScreenDetails==='function'?createWebBridge({
+ load:()=>{try{return localStorage.getItem(DUAL_SCREENS_KEY)==='1'}catch{return false}},
+ save:on=>{try{localStorage.setItem(DUAL_SCREENS_KEY,on?'1':'0')}catch{}},
+ notify:kind=>{if(DUAL_NOTICES[kind])toast(DUAL_NOTICES[kind])},changed:()=>refreshDualScreenSetting()}):null);
+function dualScreenSetting(){
+ const b=dualBridge;if(!b?.supported?.())return '';const on=!!b.enabled();
+ return `<div class="dual-screen-setting" data-dual-screen-row>${settingToggle('Dual screens','Shows card details, your run and the duel on your other screen.','data-dual-screen',on)}${b.web&&on&&!b.open()?`<div class="set-row"><span class="set-text"><small>The second-screen window is closed.</small></span><button type="button" data-dual-screen-open>Open second screen</button></div>`:''}</div>`;
+}
+// A screen plugged in or removed, or the web window opened or closed: redraw the switch where it is shown.
+function refreshDualScreenSetting(){
+ const rows=[...document.querySelectorAll('[data-dual-screen-row]')];
+ if(!rows.length){if(screen==='settings'&&settingsTab==='gameplay'&&!modal.open&&dualBridge?.supported?.())renderSettings();return}
+ const markup=dualScreenSetting();for(const row of rows)row.outerHTML=markup;
+}
 document.addEventListener('change',e=>{
- if(e.target.matches('input[data-dual-screen]'))window.RogueDualNative?.setEnabled(e.target.checked);
+ if(e.target.matches('input[data-dual-screen]'))dualBridge?.setEnabled(e.target.checked);
 });
+document.addEventListener('click',e=>{if(e.target.closest?.('[data-dual-screen-open]')){e.preventDefault();dualBridge?.reopen?.()}});
+// Web: a page load cannot open a window by itself. A second-screen window left open says hello within a few seconds;
+// otherwise the player's next click (a real one: a controller's cannot open windows) opens it again.
+if(dualBridge?.web&&dualBridge.enabled()&&dualBridge.supported())setTimeout(()=>{
+ if(!dualBridge.enabled()||dualBridge.open())return;
+ const again=e=>{if(!e.isTrusted)return;document.removeEventListener('click',again,true);if(dualBridge.enabled()&&dualBridge.supported()&&!dualBridge.open())dualBridge.reopen()};
+ document.addEventListener('click',again,true);
+},8000);
 document.addEventListener('click',e=>{
  if(!e.target.closest?.('[data-copy-run-snapshot]'))return;
  e.preventDefault();showSnapshotExport(readDualSnapshot,copyText);
 });
-installDualScreen({read:readDualSnapshot,copyText});
+installDualScreen({read:readDualSnapshot,copyText,bridge:dualBridge,translate:tr,language:currentLanguage,onActive:dualSelectionListeners,onDisplays:refreshDualScreenSetting});

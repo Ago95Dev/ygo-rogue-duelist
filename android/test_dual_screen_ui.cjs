@@ -17,7 +17,9 @@ const web=path.join(__dirname,'web');
   modifiedCard:(c,r,i)=>({...c,atk:c.atk+(r.card_mods[i]?.[0]||0)}),deckStats:(c,r,i)=>[c.atk+(r.card_mods[i]?.[0]||0),c.defense],
   deckStatsKey:()=>JSON.stringify(baseRun.card_mods),displayCardText:String,shopOpen:()=>true,restockLocked:()=>false,
   payCost:(r,p)=>p,lpPay:()=>false,canPay:(r,p)=>p<=r.gold,packInfo:()=>null,packSummary:()=>'',relicImage:()=>'',previewLocation:null,preview:1,L:{HAND:2,MZONE:4,SZONE:8,GRAVE:16,REMOVED:32},phaseName:()=> 'MAIN',
-  copyText:async()=>true,showSnapshotExport:()=>{},installDualScreen:()=>{},...model,...rules};
+  copyText:async()=>true,showSnapshotExport:()=>{},installDualScreen:()=>{},
+  // Dec 15: the Dual screens switch and the game's language (mobile.js imports).
+  tr:String,currentLanguage:()=>'en',toast:()=>{},settingToggle:()=>'',createWebBridge:()=>null,renderSettings:()=>{},settingsTab:'gameplay',...model,...rules};
  const read=(extra={})=>{const args={...data,...extra};return new Function(...Object.keys(args),adapter+'\nreturn readDualSnapshot;')(...Object.values(args));};
  const result=read()(true);
  assert.equal(result.inventory.reduce((a,c)=>a+c.count,0),3);
