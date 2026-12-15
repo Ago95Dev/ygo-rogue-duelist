@@ -4852,6 +4852,16 @@ button.draft-slot{font:inherit;color:inherit;cursor:grab;touch-action:none;user-
 /* A known fused relic in a fusion hint is a button that opens its card (2026-11-27). */
 button.fusion-hint{width:100%;text-align:left;font:inherit;font-size:13px;color:inherit;background:none;border:0;border-top:1px solid #ffffff2a;border-radius:0;padding:7px 0 0;min-height:0;cursor:pointer}
 button.fusion-hint:hover b,button.fusion-hint:focus-visible b{text-decoration:underline}
+/* A discovered fusion's other materials under its name (relic-inspect.js fusionOthers, user 2026-12-15): small icons,
+   the owned ones ticked. */
+.fusion-hint:has(.fusion-others){align-items:flex-start}
+.fusion-hint .fusion-others{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:5px}
+.fusion-hint .fusion-others>small{flex-basis:100%}
+.fusion-hint .fusion-other{display:inline-flex;align-items:center;gap:5px;font-size:12px;line-height:1.2;color:#dfe9ec}
+.fusion-hint .fusion-others .fusion-other img{width:22px;height:22px;border-radius:4px;box-shadow:0 0 0 1px #ffffff40}
+.fusion-hint .fusion-others .fusion-other.missing img{opacity:.5}
+.fusion-hint .fusion-other i{font-style:normal;font-size:11px;color:#bfe6c8;white-space:nowrap}
+.fusion-hint .fusion-other i::before{content:'\2713\00a0'}
 
 /* Endless shops: Buy all (2026-11-27). */
 

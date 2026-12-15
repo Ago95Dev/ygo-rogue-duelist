@@ -36520,5 +36520,17 @@
   "en": "face-down",
   "kind": "exact",
   "ctx": "Dec 15 (dual screens): Settings switch, Copy snapshot window and the second-screen page"
+ },
+ {
+  "group": "ui",
+  "en": "Other materials",
+  "kind": "exact",
+  "ctx": "Dec 15 (fusion hints): the other materials of a discovered fused relic on a material relic's window"
+ },
+ {
+  "group": "ui",
+  "en": "Owned",
+  "kind": "exact",
+  "ctx": "Dec 15 (fusion hints): the other materials of a discovered fused relic on a material relic's window"
  }
 ]

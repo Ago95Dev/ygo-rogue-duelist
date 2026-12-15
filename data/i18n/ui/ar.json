@@ -6397,5 +6397,10 @@
  "Adds to collection, not the current run.": "تُضاف إلى المقتنيات، لا إلى الجولة الحالية.",
  "Effect negated.": "نُفي التأثير.",
  "face-up": "مكشوفة",
- "face-down": "مقلوبة"
+ "face-down": "مقلوبة",
+ "Other materials": "مواد أخرى",
+ "Owned": "مملوك",
+ "Fusion Material for": "مادة انصهار لـ",
+ "You own {0} of {1}": "تملك {0} من {1}",
+ "Fused this run": "انصهر في هذه الجولة"
 }
