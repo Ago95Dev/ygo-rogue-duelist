@@ -596,8 +596,6 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
  queriedTargets(c){try{return this.core?.duelQuery?this.core.duelQuery(this.h,{controller:c.controller,location:c.location,sequence:c.sequence,flags:0x8000})?.targetCards||null:null}catch{return null}}
  deckCount(player){return this.query===MobileDuel.prototype.query&&this.core?.duelQueryCount?this.core.duelQueryCount(this.h,player,L.DECK):this.query(player,L.DECK).filter(Boolean).length}
 
- auto(m=this.pending){
-  const previous=this.decisionQueries,previousViewer=this.decisionViewer;this.decisionQueries=new Map();
  // flag Dec 15 (a2968e6b, Qetali): the core counts the Spell & Trap Zone a Trap Monster came from as taken but still offers it as a
  // free place, so a Set card (the Living Traps relic's Trap Monster, an automatic placement picks the centre first) landed on it
  // and the two shared one zone. A zone held by a Trap Monster is no longer a choice for a placing prompt while others remain.
@@ -605,6 +603,9 @@ for(const side of s.players)for(const c of [...side.monsters,...side.spells])if(
   if(m?.type!==M.SELECT_PLACE||!this.trapMonsterZones?.some(z=>z.size))return out;
   const held=out.filter(c=>{const p=c.response.places?.[0];return p&&p.location===L.SZONE&&[...(this.trapMonsterZones[p.player]?.values()||[])].includes(p.sequence)});
   return held.length&&out.length-held.length>=(m.count||1)?out.filter(c=>!held.includes(c)):out}
+
+ auto(m=this.pending){
+  const previous=this.decisionQueries,previousViewer=this.decisionViewer;this.decisionQueries=new Map();
 
   // Hidden information Dec 12: decide from what m.player can see (query and promptView hide the other side's unseen cards).
   this.decisionViewer=m?.player;m=this.promptView(m);
