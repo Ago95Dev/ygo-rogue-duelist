@@ -6933,5 +6933,15 @@
  "Locked down": "Blocco totale",
  "Make your opponent surrender by keeping them locked with \"Yata-Garasu\".": "Fai arrendere il tuo avversario tenendolo bloccato con \"Yata-Garasu\".",
  "Fullscreen": "Schermo intero",
- "Hides the browser bars. F11 works too.": "Nasconde le barre del browser. Funziona anche F11."
+ "Hides the browser bars. F11 works too.": "Nasconde le barre del browser. Funziona anche F11.",
+ "Defeat Taunts": "Battute di sconfitta",
+ "The voice line when you lose a duel.": "La battuta vocale quando perdi un duello.",
+ "ATK min": "ATK min",
+ "ATK max": "ATK max",
+ "DEF min": "DEF min",
+ "DEF max": "DEF max",
+ "All kinds": "Tutti i generi",
+ "Fused relics": "Reliquie fuse",
+ "Order taken": "Ordine di ottenimento",
+ "Kind": "Genere"
 }

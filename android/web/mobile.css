@@ -599,6 +599,7 @@ dialog:has(.inspect){width:min(880px,94vw);max-width:94vw}
 .effect-search form{display:flex;flex-direction:column;gap:10px;max-height:82dvh}
 .effect-search header,.effect-search footer,.search-fields{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .effect-search header input{flex:1;min-width:120px}.search-fields select{max-width:130px;min-width:60px}
+.search-fields .stat-filter{width:88px;min-height:34px;padding:4px 8px} /* ATK/DEF range, 50K survey Dec 10 */
 .effect-icon-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(42px,1fr));gap:5px;overflow:auto;padding:3px}
 .effect-icon-grid button{padding:7px;border:1px solid #456371;border-radius:7px;background:#183642;min-height:42px}
 .effect-icon-grid img{width:26px;height:26px;image-rendering:pixelated;object-fit:contain}
@@ -3566,6 +3567,8 @@ dialog:has(>.relic-card)>.modal-head{position:absolute;top:8px;right:8px;left:au
 .relic-card>.sell-owned-relic{margin:2px auto 0;padding:6px 14px;min-height:32px;font-size:13px}
 dialog:has(.relic-ledger){width:min(860px,94vw)}
 .relic-ledger>p{margin:0 0 10px}
+/* Run relics search, kind and sort (50K survey, Dec 10). */
+.relic-ledger-tools{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.relic-ledger-tools input{flex:1 1 160px;min-height:34px;padding:4px 10px;border:1px solid #3f6571;border-radius:8px;background:#0a1a22;color:#e8f3f1}.relic-ledger-tools select{min-height:34px}.relic-icon-grid [hidden]{display:none}
 .relic-ledger-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,330px);gap:16px;align-items:start}
 .relic-icon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px;align-content:start}
 .relic-icon-grid>button{position:relative;aspect-ratio:1;min-width:0;min-height:0;padding:5px;border:1px solid #ffffff24;border-radius:10px;background:#0b1d26;overflow:hidden;cursor:pointer}
@@ -4965,8 +4968,12 @@ button.fusion-hint:hover b,button.fusion-hint:focus-visible b{text-decoration:un
 .effect-chooser .effect-choice span{font-size:12px;line-height:1.3;font-weight:400;opacity:.92}
 .effect-chooser .effect-chooser-cancel{text-align:center}
 /* The core's summoning-procedure question (2026-11-29): one row per condition, with its source and text. */
-.choices.procedure-choices{flex-direction:column;flex-wrap:nowrap;gap:6px}
-.choices.procedure-choices button.effect-choice{flex:none;min-width:0;text-align:left;padding:7px 9px}
+.choices.procedure-choices,.choices.option-choices{flex-direction:column;flex-wrap:nowrap;gap:6px}
+.choices.procedure-choices button.effect-choice,.choices.option-choices button.effect-choice{flex:none;min-width:0;text-align:left;padding:7px 9px}
+/* The core's option question (2026-12-10): Kunai with Chain's "both" lists its two bullets on two lines; the lines before
+   the bullets (who chooses, when) sit above the options. Long texts scroll with the prompt. */
+.choices.option-choices .effect-choice span{white-space:pre-line}
+.prompt .option-context{margin:0;font-size:12px;line-height:1.3;opacity:.92;text-align:left}
 /* Online chat, phase 1 (user, 2026-11-30): one speech-bubble button per room (online-chat.js), placed per screen
    by data-place; the duel draws its own square in the Log/Options stack. Static shadow only, no animation. */
 .online-chat-button{position:fixed;z-index:960;left:calc(var(--screen-left) + 6px);bottom:calc(var(--screen-bottom) + 6px);box-shadow:0 2px 8px #000a}
@@ -5294,12 +5301,6 @@ button.t-face:hover{border-color:#bcdff6;transform:scale(1.06)}
 .pack-pull.turned.secret::before{border-color:#9afcff}
 .pack-pull.secret b,.secret>.pack-summary-rarity{background:linear-gradient(100deg,#ffd0f6,#c4f8ff 50%,#e3ccff);color:#2b1236}
 .pack-summary-card.secret{border-color:#ffc2f4;box-shadow:0 0 10px #ff8ae677}
-/* Secret-type rarities a mod names (Secret, Ghost, Starlight, Collector's...; pack-opening.js shineOf, Dec 10): the Ultra
-   look and effects with their own pink-and-cyan frame and label. Static colours only (cheap on low-end phones). */
-.pack-pull.turned.secret{border-color:#ffc2f4;box-shadow:0 0 22px #ff8ae699,0 0 6px #9afcffcc}
-.pack-pull.turned.secret::before{border-color:#9afcff}
-.pack-pull.secret b,.secret>.pack-summary-rarity{background:linear-gradient(100deg,#ffd0f6,#c4f8ff 50%,#e3ccff);color:#2b1236}
-.pack-summary-card.secret{border-color:#ffc2f4;box-shadow:0 0 10px #ff8ae677}
 /* Watch CPU duel / Free Duels: Exit is a cross at the far right of the header (user, 2026-12-11) */
 .cpu-setup>header .cpu-exit{width:36px;padding:0;display:inline-grid;place-items:center;font:400 24px/1 Arial,sans-serif}
 /* Credits window, Settings › About and Tutorial (user, 2026-12-11): one folding group per section, pastel blue titles */
@@ -5314,15 +5315,15 @@ button.t-face:hover{border-color:#bcdff6;transform:scale(1.06)}
 .credits>p.muted{margin-top:12px}
 .credits>h2{margin:0 0 8px;font-size:1.5em;line-height:1.2;color:#fff}
 .credits>p:first-of-type{margin-top:0}
+/* A run timeline's duel with "shop": false (run_timeline.py, mobile.js renderClosedShop): no shop, only the way on. */
+.closed-shop{margin:clamp(24px,8vh,90px) auto 0;max-width:min(520px,86vw);padding:18px 22px;border:1px solid #bcdff655;border-radius:10px;background:#0b1a2acc;color:#fff;text-align:center;font-size:clamp(14px,1.6vw,18px);line-height:1.4}
+.closed-shop h3{margin:0 0 6px;color:#bcdff6;font-size:1.15em}
 /* Near-square portrait screens (open foldables, Discord Dec 13: 2256x2504): the field filled the screen and the hand
    row stayed 100px, so hand cards were tiny. From 4:5 up to square the hand row grows with the screen width (14vw, up to
    180px) and the field gives up that height. Phones (narrower) and landscape screens keep their layout. */
 @media(orientation:portrait) and (min-aspect-ratio:4/5){
  .duel-main{grid-template-rows:28px minmax(0,1fr) clamp(100px,14vw,180px)}
 }
-/* A run timeline's duel with "shop": false (run_timeline.py, mobile.js renderClosedShop): no shop, only the way on. */
-.closed-shop{margin:clamp(24px,8vh,90px) auto 0;max-width:min(520px,86vw);padding:18px 22px;border:1px solid #bcdff655;border-radius:10px;background:#0b1a2acc;color:#fff;text-align:center;font-size:clamp(14px,1.6vw,18px);line-height:1.4}
-.closed-shop h3{margin:0 0 6px;color:#bcdff6;font-size:1.15em}
 /* A large UI Scale on a small screen (Discord Dec 13, Omni Banishment): the duel prompts shrank until their header and
    cards were gone, the confirm and decline buttons wrapped onto two rows, and the Chain button could sit on the decline
    cross (mobile.js syncModalChain). A short landscape duel area lets the window cover the space it kept free below
@@ -5583,7 +5584,6 @@ button.deck-bar-box.on{border-color:var(--ui-accent);box-shadow:inset 0 0 0 1px 
 .menu-card.pictured{border-width:0;padding:0;background:none;aspect-ratio:.6857!important;overflow:visible}
 .menu-card.pictured>:not(.menu-card-picture){display:none!important}
 .menu-card-picture{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:3.5%/2.4%;pointer-events:none;-webkit-user-drag:none;box-shadow:0 6px 18px #0009}
-
 /* === Paper Duel Look (user, 2026-12-15) =====================================================================
    The deck builder mockup's own look: white paper boxes with thick black lines and bold black text on a scratched
    blackboard. Two small tiling textures (assets/ui/paper: board.webp 6 KB, paper.webp 1.5 KB), flat fills only. */

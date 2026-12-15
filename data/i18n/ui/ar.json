@@ -6415,5 +6415,15 @@
  "Locked down": "إغلاق تام",
  "Make your opponent surrender by keeping them locked with \"Yata-Garasu\".": "اجعل خصمك يستسلم بإبقائه مقيدًا بـ \"غراب جارسو\".",
  "Fullscreen": "ملء الشاشة",
- "Hides the browser bars. F11 works too.": "يخفي أشرطة المتصفح. يعمل F11 أيضًا."
+ "Hides the browser bars. F11 works too.": "يخفي أشرطة المتصفح. يعمل F11 أيضًا.",
+ "Defeat Taunts": "عبارات الهزيمة",
+ "The voice line when you lose a duel.": "العبارة الصوتية عند خسارة مبارزة.",
+ "ATK min": "الهجوم الأدنى",
+ "ATK max": "الهجوم الأقصى",
+ "DEF min": "الدفاع الأدنى",
+ "DEF max": "الدفاع الأقصى",
+ "All kinds": "جميع الأصناف",
+ "Fused relics": "الآثار المنصهرة",
+ "Order taken": "ترتيب الحصول",
+ "Kind": "الصنف"
 }

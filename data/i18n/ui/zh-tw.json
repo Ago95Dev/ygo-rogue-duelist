@@ -7113,5 +7113,15 @@
  "Locked down": "完全封鎖",
  "Make your opponent surrender by keeping them locked with \"Yata-Garasu\".": "用「八汰烏」持續封鎖對手，使其投降。",
  "Fullscreen": "全螢幕",
- "Hides the browser bars. F11 works too.": "隱藏瀏覽器列。也可以按 F11。"
+ "Hides the browser bars. F11 works too.": "隱藏瀏覽器列。也可以按 F11。",
+ "Defeat Taunts": "敗北嘲諷",
+ "The voice line when you lose a duel.": "決鬥失敗時的語音台詞。",
+ "ATK min": "攻擊力 最低",
+ "ATK max": "攻擊力 最高",
+ "DEF min": "守備力 最低",
+ "DEF max": "守備力 最高",
+ "All kinds": "全部種類",
+ "Fused relics": "融合遺物",
+ "Order taken": "獲得順序",
+ "Kind": "種類"
 }

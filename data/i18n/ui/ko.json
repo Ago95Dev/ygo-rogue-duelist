@@ -6998,5 +6998,15 @@
  "Locked down": "완전 봉쇄",
  "Make your opponent surrender by keeping them locked with \"Yata-Garasu\".": "「야타 까마귀」로 상대를 계속 봉쇄해서 항복시킨다.",
  "Fullscreen": "전체 화면",
- "Hides the browser bars. F11 works too.": "브라우저 표시줄을 숨깁니다. F11 키도 됩니다."
+ "Hides the browser bars. F11 works too.": "브라우저 표시줄을 숨깁니다. F11 키도 됩니다.",
+ "Defeat Taunts": "패배 대사",
+ "The voice line when you lose a duel.": "듀얼에서 졌을 때 나오는 음성 대사.",
+ "ATK min": "공격력 최소",
+ "ATK max": "공격력 최대",
+ "DEF min": "수비력 최소",
+ "DEF max": "수비력 최대",
+ "All kinds": "모든 종류",
+ "Fused relics": "융합 유물",
+ "Order taken": "획득 순서",
+ "Kind": "종류"
 }

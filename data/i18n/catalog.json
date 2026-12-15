@@ -33794,7 +33794,7 @@
  {
   "group": "ui",
   "en": "{0} of {1} slots still empty. Tap one to choose a duelist.",
-  "kind": "exact",
+  "kind": "pattern",
   "ctx": "Dec 11 evening (dec11c): Watch CPU duel tournament empty-slot count; Firefox notice \"Don't show this again\""
  },
  {
@@ -33807,19 +33807,13 @@
   "group": "ui",
   "en": "Buy every card, pack and deck you can afford",
   "kind": "exact",
-  "ctx": {
-   "Buy every card, pack and deck you can afford": "Dec 11 evening, Endless shop: tooltip of the Buy all button",
-   "Cause of defeat": "Dec 11 evening, run end: button that swaps a lost run's deck back to its cause of defeat"
-  }
+  "ctx": "Dec 11 evening, Endless shop: tooltip of the Buy all button"
  },
  {
   "group": "ui",
   "en": "Cause of defeat",
   "kind": "exact",
-  "ctx": {
-   "Buy every card, pack and deck you can afford": "Dec 11 evening, Endless shop: tooltip of the Buy all button",
-   "Cause of defeat": "Dec 11 evening, run end: button that swaps a lost run's deck back to its cause of defeat"
-  }
+  "ctx": "Dec 11 evening, run end: button that swaps a lost run's deck back to its cause of defeat"
  },
  {
   "group": "ui",
@@ -33854,25 +33848,25 @@
  {
   "group": "ui",
   "en": "Best of {0}",
-  "kind": "exact",
+  "kind": "pattern",
   "ctx": "Dec 12 (tourney): Watch CPU duel tournament settings, double elimination, best-of matches, turn limit"
  },
  {
   "group": "ui",
   "en": "Starting LP: {0}",
-  "kind": "exact",
+  "kind": "pattern",
   "ctx": "Dec 12 (tourney): Watch CPU duel tournament settings, double elimination, best-of matches, turn limit"
  },
  {
   "group": "ui",
   "en": "Turn limit: {0}",
-  "kind": "exact",
+  "kind": "pattern",
   "ctx": "Dec 12 (tourney): Watch CPU duel tournament settings, double elimination, best-of matches, turn limit"
  },
  {
   "group": "ui",
   "en": "Opening hand: {0}",
-  "kind": "exact",
+  "kind": "pattern",
   "ctx": "Dec 12 (tourney): Watch CPU duel tournament settings, double elimination, best-of matches, turn limit"
  },
  {
@@ -33926,7 +33920,7 @@
  {
   "group": "ui",
   "en": "After turn {0}",
-  "kind": "exact",
+  "kind": "pattern",
   "ctx": "Dec 12 (tourney): Watch CPU duel tournament settings, double elimination, best-of matches, turn limit"
  },
  {
@@ -33986,7 +33980,7 @@
  {
   "group": "ui",
   "en": "Losers' round {0}",
-  "kind": "exact",
+  "kind": "pattern",
   "ctx": "Dec 12 (tourney): Watch CPU duel tournament settings, double elimination, best-of matches, turn limit"
  },
  {
@@ -34016,7 +34010,7 @@
  {
   "group": "ui",
   "en": "After {0} draws in one match, a coin toss sent {1} through.",
-  "kind": "exact",
+  "kind": "pattern",
   "ctx": "Dec 12 (tourney): Watch CPU duel tournament settings, double elimination, best-of matches, turn limit"
  },
  {
@@ -34034,13 +34028,13 @@
  {
   "group": "ui",
   "en": "{0} wins on LP at the turn limit.",
-  "kind": "exact",
+  "kind": "pattern",
   "ctx": "Dec 12 (tourney): Watch CPU duel tournament settings, double elimination, best-of matches, turn limit"
  },
  {
   "group": "ui",
   "en": "{0}: {1} vs {2}",
-  "kind": "exact",
+  "kind": "pattern",
   "ctx": "Dec 12 (tourney): Watch CPU duel tournament settings, double elimination, best-of matches, turn limit"
  },
  {
@@ -36628,5 +36622,65 @@
   "en": "Hides the browser bars. F11 works too.",
   "kind": "exact",
   "ctx": "Dec 10 (50K survey): the Fullscreen switch in Settings, browsers only (mobile.js fullscreenOffered)"
+ },
+ {
+  "group": "ui",
+  "en": "Defeat Taunts",
+  "kind": "exact",
+  "ctx": "Settings > Effects toggle: the voice line when you lose a duel (50K survey, Dec 10)"
+ },
+ {
+  "group": "ui",
+  "en": "The voice line when you lose a duel.",
+  "kind": "exact",
+  "ctx": "Settings > Effects: description of the Defeat Taunts toggle"
+ },
+ {
+  "group": "ui",
+  "en": "ATK min",
+  "kind": "exact",
+  "ctx": "Card search: lowest ATK box (ATK/DEF range search, 50K survey Dec 10)"
+ },
+ {
+  "group": "ui",
+  "en": "ATK max",
+  "kind": "exact",
+  "ctx": "Card search: highest ATK box (ATK/DEF range search, 50K survey Dec 10)"
+ },
+ {
+  "group": "ui",
+  "en": "DEF min",
+  "kind": "exact",
+  "ctx": "Card search: lowest DEF box (ATK/DEF range search, 50K survey Dec 10)"
+ },
+ {
+  "group": "ui",
+  "en": "DEF max",
+  "kind": "exact",
+  "ctx": "Card search: highest DEF box (ATK/DEF range search, 50K survey Dec 10)"
+ },
+ {
+  "group": "ui",
+  "en": "All kinds",
+  "kind": "exact",
+  "ctx": "Run relics window: kind filter, show every kind of relic"
+ },
+ {
+  "group": "ui",
+  "en": "Fused relics",
+  "kind": "exact",
+  "ctx": "Run relics window: kind filter option"
+ },
+ {
+  "group": "ui",
+  "en": "Order taken",
+  "kind": "exact",
+  "ctx": "Run relics window: sort option, the order the relics were taken in"
+ },
+ {
+  "group": "ui",
+  "en": "Kind",
+  "kind": "exact",
+  "ctx": "Run relics window: sort option, by relic kind (relic, fused relic, shadow relic)"
  }
 ]

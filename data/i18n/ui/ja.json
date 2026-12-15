@@ -6996,5 +6996,15 @@
  "Locked down": "完全ロック",
  "Make your opponent surrender by keeping them locked with \"Yata-Garasu\".": "「八汰烏」で相手をロックし続けて降参させる。",
  "Fullscreen": "全画面表示",
- "Hides the browser bars. F11 works too.": "ブラウザのバーを隠します。F11キーでも切り替えられます。"
+ "Hides the browser bars. F11 works too.": "ブラウザのバーを隠します。F11キーでも切り替えられます。",
+ "Defeat Taunts": "敗北ボイス",
+ "The voice line when you lose a duel.": "デュエルに負けたときのボイス。",
+ "ATK min": "攻撃力 下限",
+ "ATK max": "攻撃力 上限",
+ "DEF min": "守備力 下限",
+ "DEF max": "守備力 上限",
+ "All kinds": "すべての種類",
+ "Fused relics": "融合レリック",
+ "Order taken": "入手順",
+ "Kind": "種類"
 }

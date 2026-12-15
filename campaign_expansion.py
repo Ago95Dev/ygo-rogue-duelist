@@ -1081,7 +1081,10 @@ def install(g):
   # fit categories by their generated type, Type, Attribute and effect (shop_rewards.random_matches).
   randomized_shop=random_cards.has_pool(run)
   eligible=random_cards.shop_cards(run) if randomized_shop else [c for c in g.CARDS if unlocks.card_allowed(c,profile)]
-  removal_pool=[c for c in eligible if shop_rewards.removes_backrow(c)] or (eligible if randomized_shop else [])
+  # 50K survey, Dec 10: no singles the card pool already holds at their copy limit, unless Broken Limiter lifts it.
+  maxed=shop_rewards.maxed_identities(run);unfiltered=eligible
+  if maxed:eligible=[c for c in eligible if shop_rewards.limit_key(c['id']) not in maxed] or eligible
+  removal_pool=[c for c in eligible if shop_rewards.removes_backrow(c)] or [c for c in unfiltered if shop_rewards.removes_backrow(c)] or (eligible if randomized_shop else [])
   removal=rng.choices(removal_pool,weights=[card_rarity.weight(c['id']) for c in removal_pool],k=1)[0]
   eligible=[c for c in eligible if c['id']!=removal['id']]
   bias=run.get('bias','');preferred=[c for c in eligible if shop_rewards.matches(c,bias)]
@@ -1090,12 +1093,14 @@ def install(g):
   # Toon World now grants a separate guaranteed slot instead of weighting general stock.
   # One Deck weighting per restock, shared by the stock_sample calls below (relic_affinity.card_multipliers memo).
   affinity_memo={}
+  # 50K survey, Dec 10: Polymerization x3 in every single slot for a fusion-heavy Deck (shop_rewards.polymerization_boost).
+  poly=shop_rewards.polymerization_boost(run)
   def stock_sample(cards,count,affinity=None,focus=''):
    # General stock uses the run's deck weighting (relic_affinity.card_multipliers, 2026-11-13); featured stock keeps its theme.
    boost=archetype_relics.fused_stock_boost(relic_affinity.card_multipliers(cards,run,affinity_memo),cards,run) if affinity else {}
    # Mods' card rules (weights.json "card_category" / "single", mod_hooks.card_factors); {} without mods.
    modded=mod_hooks.card_factors(cards,run)
-   return sorted(cards,key=lambda c:rng.random()**(1/((4 if c['id'] in like else 1)*card_rarity.weight(c['id'])*boost.get(c['id'],1.0)*modded.get(c['id'],1.0)*shop_rewards.focus_weight(c,focus))),reverse=True)[:count]
+   return sorted(cards,key=lambda c:rng.random()**(1/((4 if c['id'] in like else 1)*card_rarity.weight(c['id'])*boost.get(c['id'],1.0)*modded.get(c['id'],1.0)*poly.get(c['id'],1.0)*shop_rewards.focus_weight(c,focus))),reverse=True)[:count]
   themed=[c for c in eligible if c['id'] not in custom_cards.IDS]
   pool=preferred or themed
   if general_stock:
@@ -1315,12 +1320,12 @@ def install(g):
   shop_rewards.refresh_route_relics(run,random)
   return {'locked':key in locks}
  def reroll_shop(run,rng=random):
+  if not run_timeline.shop_open(run):raise ValueError('There is no shop before this duel.')  # a run timeline's "shop": false
   cursed_relics.require_choice(run)
   if run.get('stage')!='shop':raise ValueError('Shop is closed.')
   if run.get('challenge_level')==-1 and run.get('history_mode')!='tag' and (copies_deck(run) or CHARACTERS[run['character']].get('engine_deck')):raise ValueError('There is no purchasable stock to reroll at LVL -1.')
   price=reroll_price(run)
   import payment
-  if not run_timeline.shop_open(run):raise ValueError('There is no shop before this duel.')  # a run timeline's "shop": false
   if not payment.can_pay(run,price):payment.pay(run,price,'a reroll')
   # Rerolls replace the encounter's featured singles with general stock.
   # Generate first so a failed restock cannot charge the player.
@@ -1446,12 +1451,12 @@ def install(g):
     _fresh.append(dict(pool=base+_offset,id=_cid,name=_c['name'],atk=_c['atk'] or 0,defense=_c['defense'] or 0,datk=_delta[0],ddef=_delta[1],race=_c['race'],new_race=_race,attribute=_c['attribute'],new_attribute=_attribute))
   return _fresh
  def buy(run,index,rng=random):
+  if not run_timeline.shop_open(run):raise ValueError('There is no shop before this duel.')  # a run timeline's "shop": false
   cursed_relics.require_choice(run)
   if run['stage']!='shop':raise ValueError('Shop is closed.')
   settle_lp_refunds(run)  # no-op unless a save from before 2026-12-01 holds Blood Toll pack prices without their refund
   item=run['shop'][index]
   if run.get('challenge_level')==-1 and item['kind']=='artifact':raise ValueError('Relics are disabled at LVL -1.')
-  if not run_timeline.shop_open(run):raise ValueError('There is no shop before this duel.')  # a run timeline's "shop": false
   if copies_deck(run) and item['kind'] not in ('artifact','mod'):raise ValueError('Copycat borrows the opponent deck and can only buy relics.')
   if CHARACTERS[run['character']].get('engine_deck') and item['kind'] not in ('artifact','mod'):raise ValueError('The Dueling Engine uses reward decks and can only buy relics.')
   import payment
@@ -1503,12 +1508,12 @@ def install(g):
   import mod_shop_items;mod_shop_items.bought(run,item,rng,obtained)
   update_profile(run);save(run);return obtained
  def buy_many(run,indices,rng=random):
+  if not run_timeline.shop_open(run):raise ValueError('There is no shop before this duel.')  # a run timeline's "shop": false
   indices=list(dict.fromkeys(int(i) for i in indices))
   if not indices:return []
   if any(i<0 or i>=len(run['shop']) for i in indices):raise ValueError('Unknown shop item.')
   items=[run['shop'][i] for i in indices]
   import payment
-  if not run_timeline.shop_open(run):raise ValueError('There is no shop before this duel.')  # a run timeline's "shop": false
   if run.get('stage')=='shop':settle_lp_refunds(run)
   if not payment.can_pay(run,sum(x['price'] for x in items)):payment.pay(run,sum(x['price'] for x in items),'these items')
   if run['stage']!='shop' or any(x['sold'] for x in items):raise ValueError('Item unavailable.')
