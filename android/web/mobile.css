@@ -5613,7 +5613,7 @@ button.deck-bar-box.on{border-color:var(--ui-accent);box-shadow:inset 0 0 0 1px 
 .title .menu-frame-skin::before{
  content:"";position:absolute;inset:0;
  background:var(--menu-frame) center/100% 100% no-repeat;
- clip-path:inset(6.7% 8.15% 5.2% 7.3% round 6px);
+ clip-path:inset(4.4% 5.55% 3.28% 5.04% round 6px);
 }
 .title .menu-card.menu-frame:focus-visible{outline:2px solid #a7d8ff;outline-offset:3px}
 .title .menu-card.menu-frame .art{
