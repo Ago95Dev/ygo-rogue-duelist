@@ -654,7 +654,8 @@ function shell(title,body,tools='',cls=''){const slots=screen==='draft'&&state.r
 
 // Copy snapshot (SoulSuma's dual-screen patch, Dec 15 2026) on solo draft, shop and routes: an icon like its neighbours.
 // As a text button it squeezed the title to nothing on portrait phones (412 px: "Build your deck" over the LP).
-function runSnapshotButton(){return ['draft','shop','routes'].includes(screen)&&!tagUI&&!sandbox&&!lesson?`<button type="button" class="navigation-icon-button" data-copy-run-snapshot aria-label="Copy snapshot" title="Copy snapshot"><svg class="navigation-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="8.5" y="8.5" width="11.5" height="12.5" rx="1.8"/><path d="M15.5 8.5V5.3a1.8 1.8 0 0 0-1.8-1.8H5.8A1.8 1.8 0 0 0 4 5.3v9.9A1.8 1.8 0 0 0 5.8 17h2.7"/></svg></button>`:''}
+// Only while dual screens runs (Discord Dec 16: on a phone the button looked like a stray extra; the second screen has its own).
+function runSnapshotButton(){return dualActive&&['draft','shop','routes'].includes(screen)&&!tagUI&&!sandbox&&!lesson?`<button type="button" class="navigation-icon-button" data-copy-run-snapshot aria-label="Copy snapshot" title="Copy snapshot"><svg class="navigation-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="8.5" y="8.5" width="11.5" height="12.5" rx="1.8"/><path d="M15.5 8.5V5.3a1.8 1.8 0 0 0-1.8-1.8H5.8A1.8 1.8 0 0 0 4 5.3v9.9A1.8 1.8 0 0 0 5.8 17h2.7"/></svg></button>`:''}
 
 let inspectParent=null;
 
@@ -5363,8 +5364,8 @@ function dualReadSelection(event){
  if(row)dualSelection={scope:dualScope(),row};
 }
 // Listening starts and stops with the companion (dual-screen-host.js onActive): one screen costs nothing.
-let dualActive=false;
-function dualSelectionListeners(on){on=!!on;if(on===dualActive)return;dualActive=on;for(const name of ['pointerdown','pointerover','focusin','click'])on?document.addEventListener(name,dualReadSelection,true):document.removeEventListener(name,dualReadSelection,true);if(!on)dualSelection=null}
+var dualActive=false; // var: runSnapshotButton reads it, and a header can draw before this line runs.
+function dualSelectionListeners(on){on=!!on;if(on===dualActive)return;dualActive=on;if(['draft','shop','routes'].includes(screen))queueMicrotask(render);for(const name of ['pointerdown','pointerover','focusin','click'])on?document.addEventListener(name,dualReadSelection,true):document.removeEventListener(name,dualReadSelection,true);if(!on)dualSelection=null}
 function dualRunData(r,ch){
  const stamp=JSON.stringify([r.pool,r.selected,deckStatsKey(r),r.deck_rules,r.variant]);
  if(dualRunCache?.owner===r&&dualRunCache.stamp===stamp)return dualRunCache.data;
