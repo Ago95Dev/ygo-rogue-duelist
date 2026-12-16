@@ -17,7 +17,9 @@ for(const [title,,type] of menu){
 }
 assert.ok(html.includes('assets/Meerkat.png')&&html.includes('assets/menu/30834988.jpg'));
 assert.doesNotMatch(html,/<p>|Old description/);
-assert.match(css,/\.menu-card\.menu-frame::before\s*\{[^}]*box-shadow:/);
+assert.ok(html.includes('<span class="menu-frame-skin" aria-hidden="true"></span>'));
+assert.match(css,/\.menu-frame-skin\s*\{[^}]*filter:drop-shadow\(/);
+assert.match(css,/\.menu-frame-skin::before\s*\{[^}]*background:var\(--menu-frame\)[^}]*clip-path:inset\(/);
 for(const frame of ['monster','spell','trap']){
  const image=fs.readFileSync(new URL(`../assets/menu/frame-${frame}.webp`,import.meta.url));
  assert.equal(image.toString('ascii',8,12),'WEBP');
