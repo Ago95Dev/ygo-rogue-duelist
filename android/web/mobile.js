@@ -2361,6 +2361,12 @@ function optionInfo(m){
   const code=Number(engine.resolvingChain||engine.forcedSource||engine.effect?.code)||0;optionMemo={m,code,info:optionChoices(m.options,chooserContext(code))}}
  return optionMemo.info;
 }
+// Each way by name (prompt-sources.js rule 3 names an extra Normal Summon and a procedure's card), with the relic
+// that gave it.
+function summonWayLabel(v){const set=!!engine.summonAsk?.set;if(Number(v)===1)return set?'Set':'Normal Summon';
+ const said=String(engine.description(v)||'').trim().replace(/\?$/,''),relics=chooserContext(engine.summonAsk?.code||0).granted?.(v)||[];
+ const head=/^Use your additional Normal Summon$/i.test(said)?(set?'Additional Set':'Additional Normal Summon'):said||(set?'Set (another way)':'Normal Summon (another way)');
+ return head+(relics.length?` (${relics.map(r=>r.name).join(', ')})`:'')}
 const optionLabel=(x,i)=>`<b>${esc(x.head||`Effect ${i+1}`)}</b>${x.source?`<small>${esc(`From ${x.source}`)}</small>`:''}${x.text?`<span>${esc(x.text)}</span>`:''}`;
 const procedureLabel=x=>`<b>Special Summon</b><small>${x.own?'Its own condition':x.source?esc(`From ${x.source}`):'Granted by another card or relic'}</small>${x.text?`<span>${esc(x.text)}</span>`:''}`;
 function openEffectChooser(acts,code,where){
@@ -3011,7 +3017,10 @@ function promptKey(){return tagUI?snapshot?.tag?.responseNumber:engine?.pending}
 const yesNoOption=m=>m?.type===M.SELECT_OPTION&&(m.options||[]).length>0&&m.options.every(v=>[1213,1214].includes(Number(v)));
 // Ways to Normal/Tribute Summon a monster (Legion, Swift Gaia, Behemoth, Gilford ...). Mausoleum of the Emperor's
 // "Normal Summon/Set a monster that requires 1 Tribute" options are its own effects and show their texts.
-const summonWayChoice=m=>m?.type===M.SELECT_OPTION&&(m.options||[]).length>1&&m.options.every(v=>/^(Normal|Tribute) Summon\b(?!.*\ba monster\b)/i.test(String(engine.description(v)||'')));
+// Any option question between a Summon or Set from the menu and the Summon is the core's "which way" question
+// (duel.js summonAsk), whatever its options are called (Discord 2026-12-16: "Normal Summon" / "Effect 2", an extra
+// Normal Summon with no name, waited for a Confirm the player never found, and the duel looked stuck).
+const summonWayChoice=m=>m?.type===M.SELECT_OPTION&&(m.options||[]).length>1&&(!!engine.summonAsk||m.options.every(v=>/^(?:(Normal|Tribute) Summon\b(?!.*\ba monster\b)|Use your additional Normal Summon\b)/i.test(String(engine.description(v)||''))));
 function stageChoice(response,label,code=0,source=null){
 
  if(code)setPreview(code,source?{dataset:{zone:[source.controller,source.location,source.sequence].join(',')}}:null);
@@ -3199,7 +3208,7 @@ function promptMarkup(m){if(promptHidden&&hiddenPrompt!==m){promptHidden=false;h
  else if([M.ANNOUNCE_RACE,M.ANNOUNCE_ATTRIB,M.SELECT_COUNTER].includes(m.type)){body=`<p>${m.type===M.SELECT_COUNTER?'Select a legal response.':`Choose ${m.count} ${m.type===M.ANNOUNCE_RACE?'Type':'Attribute'}${m.count>1?'s':''}.`}</p>${advancedMarkup(m)}`;controls=m.type===M.SELECT_COUNTER?duelConfirm('Confirm counters','counters'):duelConfirm('Confirm announcement','announce');}
 
  // Summoning procedures name their source and conditions (procedureOptions, 2026-11-29).
- else{const procs=procedureOptions(m),opts=procs?null:optionInfo(m);body=`${m.type===M.ANNOUNCE_CARD?'<input id="announce-search" placeholder="Search card name">':''}${opts?.context?`<p class="option-context">${esc(opts.context)}</p>`:''}<div class="choices${coinCall?' coin-call':''}${wizardCall?' tw-calls':''}${procs?' effect-chooser procedure-choices':''}${opts?' effect-chooser option-choices':''}">${engine.choices(m).map((a,i)=>confirmation&&typeof a.response.yes==='boolean'?duelDecision(a.label,'response',`data-response="${i}"`,!a.response.yes):btn(wizardCall?coinCallLabel(engine.description(m.options[i])):(a.code&&!confirmation?`<img class="choice-art" src="${image(a.code)}" alt="" loading="lazy" decoding="async">`:'')+(procs?.[i]?procedureLabel(procs[i]):opts?.items[i]?optionLabel(opts.items[i],i):esc(a.label)),'response',`data-response="${i}" aria-pressed="${!!(stagedChoice&&a.response.index===stagedChoice.response.index)}"`,(stagedChoice&&a.response.index===stagedChoice.response.index?'selected':'')+(procs||opts?' effect-choice':''))).join('')}</div>`}
+ else{const procs=procedureOptions(m),opts=procs?null:optionInfo(m);body=`${m.type===M.ANNOUNCE_CARD?'<input id="announce-search" placeholder="Search card name">':''}${opts?.context?`<p class="option-context">${esc(opts.context)}</p>`:''}<div class="choices${coinCall?' coin-call':''}${wizardCall?' tw-calls':''}${procs?' effect-chooser procedure-choices':''}${opts?' effect-chooser option-choices':''}">${engine.choices(m).map((a,i)=>confirmation&&typeof a.response.yes==='boolean'?duelDecision(a.label,'response',`data-response="${i}"`,!a.response.yes):btn(wizardCall?coinCallLabel(engine.description(m.options[i])):(a.code&&!confirmation?`<img class="choice-art" src="${image(a.code)}" alt="" loading="lazy" decoding="async">`:'')+(procs?.[i]?procedureLabel(procs[i]):opts?.items[i]?optionLabel(opts.items[i],i):esc(summonWayChoice(m)?summonWayLabel(m.options[i]):a.label)),'response',`data-response="${i}" aria-pressed="${!!(stagedChoice&&a.response.index===stagedChoice.response.index)}"`,(stagedChoice&&a.response.index===stagedChoice.response.index?'selected':'')+(procs||opts?' effect-choice':''))).join('')}</div>`}
 
  if([M.SELECT_CARD,M.SELECT_TRIBUTE,M.SELECT_SUM,M.SELECT_UNSELECT_CARD].includes(m.type))controls=selectionControls(m);
 
@@ -3207,7 +3216,7 @@ function promptMarkup(m){if(promptHidden&&hiddenPrompt!==m){promptHidden=false;h
 
  const material=[M.SELECT_SUM,M.SELECT_UNSELECT_CARD,M.SELECT_TRIBUTE].includes(m.type);const subject=m.code||m.card?.code||(material?engine.materialSubject:0)||(yesNoOption(m)?Number(engine.resolvingChain)||0:0)||(optionInfo(m)?optionMemo.code:0);
 
- const panel=`<section class="prompt">${btn('View field','view-field','','view-field-button')}${relicTag(m)}<h3>${wizardCall?'Call heads or tails':names[m.type]||'Resolve effect'}</h3>${[M.SELECT_CHAIN,M.SELECT_EFFECTYN].includes(m.type)?`<p class="prompt-context">${esc(promptContext(engine,m))}</p>`:''}${subject&&!confirmation?`<img class="prompt-card" data-preview="${subject}" src="${image(subject)}" alt="${esc(card(subject)?.name||'Card')}">`:''}<p class="notice">${esc(promptNotice(m))}</p>${body}</section>`;
+ const panel=`<section class="prompt">${btn('View field','view-field','','view-field-button')}${relicTag(m)}<h3>${wizardCall?'Call heads or tails':summonWayChoice(m)?`Choose how to ${engine.summonAsk?.set?'Set':'Summon'}`:names[m.type]||'Resolve effect'}</h3>${[M.SELECT_CHAIN,M.SELECT_EFFECTYN].includes(m.type)?`<p class="prompt-context">${esc(promptContext(engine,m))}</p>`:''}${subject&&!confirmation?`<img class="prompt-card" data-preview="${subject}" src="${image(subject)}" alt="${esc(card(subject)?.name||'Card')}">`:''}<p class="notice">${esc(promptNotice(m))}</p>${body}</section>`;
 
  return controls?`<div class="selection-dialog">${panel}<div class="selection-actions">${controls}</div></div>`:panel;
 
