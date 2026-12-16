@@ -13,6 +13,7 @@ tools/build_android.py runs it. The first version with notes is 0.2.36; every re
   python tools/patch_notes.py import temp/patchnotes-0236-de.html --version 0.2.36 --lang de
   python tools/patch_notes.py build
 """
+from contextlib import contextmanager
 import argparse
 import html as htmllib
 import json
@@ -246,6 +247,11 @@ addEventListener('load', async () => {
 
 
 def _edge():
+    # A Chromium executable can run the same layout measurements when Edge's headless mode is unavailable.
+    override = os.environ.get('YGO_PATCH_NOTES_BROWSER')
+    if override:
+        path = Path(override)
+        return path if path.is_file() else None
     for base in (os.environ.get('ProgramFiles(x86)'), os.environ.get('ProgramFiles'), os.environ.get('LOCALAPPDATA')):
         exe = Path(base or '') / 'Microsoft/Edge/Application/msedge.exe'
         if base and exe.exists():
@@ -271,8 +277,43 @@ def _measure(edge, page, folder):
                          capture_output=True, text=True, encoding='utf8', timeout=120).stdout
     found = re.search(r'<pre id="measure">(.*?)</pre>', dom, flags=re.S)
     if not found:
-        raise RuntimeError('the sheet was not measured (Edge did not finish the page)')
+        raise RuntimeError('the sheet was not measured (the browser did not finish the page)')
     return json.loads(htmllib.unescape(found.group(1)))
+
+
+@contextmanager
+def browser_measurement(executable):
+    """Keep the explicitly selected Playwright browser open across the full archive."""
+    if os.environ.get('YGO_PATCH_NOTES_PLAYWRIGHT') != '1':
+        yield lambda page, folder: _measure(executable, page, folder)
+        return
+
+    bundled_node = ROOT / 'runtime/ai/node.exe'
+    node = str(bundled_node) if bundled_node.is_file() else shutil.which('node')
+    if not node:
+        raise RuntimeError('Node.js is required when YGO_PATCH_NOTES_PLAYWRIGHT=1')
+    with subprocess.Popen(
+        [node, str(ROOT / 'tools/patch_notes_browser.cjs'), str(executable)],
+        cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding='utf8',
+    ) as browser:
+        def measure(page, folder):
+            path = folder / 'page.html'
+            path.write_text(page, encoding='utf8')
+            browser.stdin.write(json.dumps(path.as_uri()) + '\n')
+            browser.stdin.flush()
+            result = browser.stdout.readline()
+            if not result:
+                raise RuntimeError('The Playwright browser stopped before measuring the sheet')
+            return json.loads(result)
+
+        try:
+            yield measure
+        finally:
+            browser.stdin.close()
+            try:
+                browser.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                browser.terminate()
 
 
 def _compare(a, b):
@@ -291,7 +332,7 @@ def _compare(a, b):
     return problems
 
 
-def render_check(stack, edge, alone_cache):
+def render_check(stack, measure, alone_cache):
     """Draw the window's stack of sheets [(name, fragment)] inside the game's CSS, and each sheet alone; list the differences."""
     base = (ROOT / 'android/web').as_uri() + '/'
     head = f'<!doctype html><html><head><meta charset="utf-8"><base href="{base}">'
@@ -302,12 +343,12 @@ def render_check(stack, edge, alone_cache):
     # Own folder (removed on success, failure and Ctrl+C): TemporaryDirectory raises when Edge still holds a file.
     tmp = Path(tempfile.mkdtemp(prefix='patch-notes-check-'))
     try:
-        drawn = _measure(edge, game, tmp)
+        drawn = measure(game, tmp)
         if len(drawn) != len(stack):
             return [f'{len(stack)} sheets in the window, {len(drawn)} drawn']
         for (name, fragment), b in zip(stack, drawn):
             if name not in alone_cache:
-                alone_cache[name] = _measure(edge, f'{head}</head><body style="margin:0">{fragment}{MEASURE}</body></html>', tmp)[0]
+                alone_cache[name] = measure(f'{head}</head><body style="margin:0">{fragment}{MEASURE}</body></html>', tmp)[0]
             problems += [f'{name}: {p}' for p in _compare(alone_cache[name], b)]
     finally:
         _remove_temp(tmp)
@@ -343,19 +384,20 @@ def check(render=True, version=None):
         return problems
     edge = _edge()
     if not edge:
-        return problems + ['Microsoft Edge was not found, so the sheets could not be drawn (pass --no-render to skip)']
+        return problems + ['No headless browser found for the sheets. Set YGO_PATCH_NOTES_BROWSER to a Chromium executable.']
     # The window stacks every version newest first, each in the player's language or English: draw that stack per language.
     alone = {}
-    for lang in LANGS:
-        stack = []
-        for folder in versions:
-            name = f'{folder.name}/{lang}.html' if f'{folder.name}/{lang}.html' in shipped else f'{folder.name}/en.html'
-            if name in shipped:
-                stack.append((name, shipped[name]))
-        try:
-            problems += [p for p in render_check(stack, edge, alone) if p not in problems]
-        except Exception as error:
-            problems.append(f'{lang}: could not draw the sheets ({error})')
+    with browser_measurement(edge) as measure:
+        for lang in LANGS:
+            stack = []
+            for folder in versions:
+                name = f'{folder.name}/{lang}.html' if f'{folder.name}/{lang}.html' in shipped else f'{folder.name}/en.html'
+                if name in shipped:
+                    stack.append((name, shipped[name]))
+            try:
+                problems += [p for p in render_check(stack, measure, alone) if p not in problems]
+            except Exception as error:
+                problems.append(f'{lang}: could not draw the sheets ({error})')
     return problems
 
 
