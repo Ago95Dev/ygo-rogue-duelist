@@ -821,11 +821,13 @@ dialog:has(.inspect) .inspect{min-height:0;overflow:auto;flex:1}
 
 /* Portrait title cards travel vertically, leaving room for the logo and footer. */
 .menu-arrow-vertical{display:none}
+.title{--menu-vh:1vh;--menu-card-ratio:.685}
+@supports(height:1dvh){.title{--menu-vh:1dvh}}
 @media(orientation:portrait){
  .title{padding-top:max(8px,var(--safe-top));padding-bottom:calc(22px + var(--safe-bottom))}
  .title>.game-logo{height:clamp(76px,15dvh,140px);max-width:82vw;margin:4px auto 12px}
  .title .carousel{overflow:hidden;touch-action:pan-x;width:100%;margin:6px 0 12px}
- .title .menu-card{left:50%!important;top:calc(50% + var(--menu-offset)*32%);width:clamp(130px,23dvh,205px);height:auto;max-height:none;animation:none;transform:translate(-50%,-50%);transform-origin:0 0;transition:top .3s,scale .3s,filter .3s}
+ .title .menu-card{left:50%!important;top:calc(50% + var(--menu-offset)*32%);--portrait-card-width:clamp(130px,calc(23 * var(--menu-vh)),205px);width:var(--portrait-card-width);height:auto;max-height:none;animation:none;transform:translate(-50%,-50%);transform-origin:0 0;transition:top .3s,scale .3s,filter .3s}
  .title .menu-card[data-distance="2"]{visibility:hidden;pointer-events:none}
  .title .menu-card h3{font-size:clamp(15px,2.2dvh,20px)}
  .title .menu-card .art{margin:7px 2px}
@@ -1045,7 +1047,7 @@ dialog:has(.coin-bonuses)::backdrop{background:#020910d9;backdrop-filter:blur(3p
 :root{--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--safe-left:env(safe-area-inset-left,0px);--safe-right:env(safe-area-inset-right,0px)}
 :root.no-notch-space{--safe-top:0px;--safe-bottom:0px;--safe-left:0px;--safe-right:0px}
 :root{--screen-top:max(6px,var(--safe-top));--screen-bottom:max(6px,var(--safe-bottom));--screen-left:max(4px,var(--safe-left));--screen-right:max(4px,var(--safe-right))}
-html{width:100%;height:100%;overflow:hidden}body{width:100%;height:100dvh;max-width:100%;padding:var(--screen-top) var(--screen-right) var(--screen-bottom) var(--screen-left)}
+html{width:100%;height:100%;overflow:hidden}body{width:100%;height:100vh;height:100dvh;max-width:100%;padding:var(--screen-top) var(--screen-right) var(--screen-bottom) var(--screen-left)}
 #app{width:100%;height:100%;min-width:0;min-height:0;overflow:hidden}
 #app>.page,#app>.duel,#app>.title,#app>.loading,#app>.cursed-reward{width:100%;height:100%;max-width:100%;max-height:100%}
 .duel-main,.field-wrap,.inspection,.lpbar{min-width:0}
@@ -1101,10 +1103,13 @@ body:has(.tag-room-code){--screen-top:max(18px,calc(var(--safe-top) + 18px))}
 
 .title .smooth-menu .menu-card{transform-origin:50% 50%;touch-action:none}
 
-/* The enlarged landscape card fits beneath the logo without moving its neighbors. */
-@media(orientation:landscape){.title .smooth-menu .menu-card{height:min(60dvh,400px);max-height:calc(100% - 32px);width:auto;aspect-ratio:.685}}
-
-@media(orientation:landscape) and (min-width:1000px) and (min-height:650px){.title .smooth-menu .menu-card{height:min(68dvh,760px)}}
+/* Give the carousel explicit card dimensions. An auto width can collapse with inline-size containment. */
+@media(orientation:landscape){
+ .title .menu-card{--landscape-card-height:min(calc(60 * var(--menu-vh)),400px);height:var(--landscape-card-height);max-height:calc(100% - 32px);width:calc(var(--landscape-card-height) * var(--menu-card-ratio))}
+}
+@media(orientation:landscape) and (min-width:1000px) and (min-height:650px){
+ .title .menu-card{--landscape-card-height:min(calc(68 * var(--menu-vh)),760px)}
+}
 
 /* Keep the complete character roster in consistent six-column rows. */
 .character-select-page .roster{grid-template-columns:repeat(6,minmax(0,1fr));width:100%;max-width:1080px;justify-self:center;margin-inline:auto}
@@ -5593,11 +5598,12 @@ button.deck-bar-box.on{border-color:var(--ui-accent);box-shadow:inset 0 0 0 1px 
 /* The supplied frames sit behind the existing artwork and the translated menu title. */
 .title .menu-card.menu-frame{
  --menu-frame:url('assets/menu/frame-monster.webp');
- aspect-ratio:887/1104!important;
+ --menu-card-ratio:.803442; /* 887 × 1104 frame artwork */
  border:0;padding:0;overflow:visible;
  background:var(--menu-frame) center/100% 100% no-repeat;
  box-shadow:none;
 }
+@media(orientation:portrait){.title .menu-card.menu-frame{height:calc(var(--portrait-card-width) / var(--menu-card-ratio))}}
 .title .menu-card.menu-frame.spell{--menu-frame:url('assets/menu/frame-spell.webp')}
 .title .menu-card.menu-frame.trap{--menu-frame:url('assets/menu/frame-trap.webp')}
 .title .menu-card.menu-frame::before{
@@ -5613,7 +5619,7 @@ button.deck-bar-box.on{border-color:var(--ui-accent);box-shadow:inset 0 0 0 1px 
  position:absolute;inset:77% 11.6% 9.3%;margin:0;padding:0 2%;
  display:grid;place-items:center;align-content:center;min-height:0;
  border:0;border-radius:0;background:transparent;box-shadow:none;text-shadow:none;
- color:#1e191a;text-align:center;line-height:1;font-size:clamp(12px,12cqw,38px);
+ color:#1e191a;text-align:center;line-height:1;font-size:clamp(14px,2.1vw,38px);font-size:clamp(12px,12cqw,38px);
 }
 /* === Paper Duel Look (user, 2026-12-15) =====================================================================
    The deck builder mockup's own look: white paper boxes with thick black lines and bold black text on a scratched
