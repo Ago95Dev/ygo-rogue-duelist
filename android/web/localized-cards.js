@@ -74,7 +74,8 @@ async function step(){
 }
 
 // What goes on the card: translated name and text, and the type line in the same language.
-function infoFor(c,local=localCardText(c)){
+function infoFor(c){
+ const local=localCardText(c);
  if(!local)return null;
  const type=Number(c.data?.type)||0;
  if(c.type==='Spell Card'||c.type==='Trap Card')
@@ -86,8 +87,6 @@ function infoFor(c,local=localCardText(c)){
  const cjk=['ja','zh','zh-tw'].includes(lang);
  return {kind:'monster',name:local.name,desc:local.desc,line:parts.join(cjk?'／':'/'),flavor:!(type&0x20)&&parts.length===2&&!(type&0xc0)};
 }
-// The same card with other words on it (the main menu cards, menu-card-pictures.js): {name, desc} replace its own.
-export function cardPictureInfo(id,text){const c=cardOf(Number(id));return c?infoFor(c,text):null}
 // FNV-1a: a changed translation gets a new cache entry instead of the old picture.
 function hash(text){let h=0x811c9dc5;for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,0x01000193)}return (h>>>0).toString(36)}
 
