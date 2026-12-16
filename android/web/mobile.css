@@ -5463,8 +5463,10 @@ button.deck-bar-box.on{border-color:var(--ui-accent);box-shadow:inset 0 0 0 1px 
 .deck-split-pane>h3>.deck-extra-toggle{margin-left:auto}
 /* Tag, Draft Duels and Ultimate Collector: the same boxes and search box on one row over their Deck status / Sort row */
 .deck-quick-types{display:flex;flex:none;flex-wrap:wrap;gap:4px;margin:0 0 6px}
-.deck-quick-types .deck-quick-type{min-height:28px;padding:3px 8px;font-size:12px;line-height:1.2}
+.deck-quick-types>button{min-height:28px;padding:3px 8px;font-size:12px;line-height:1.2}
 .deck-rework .deck-quick-types{padding-inline-end:92px}
+.deck-rework .deck-sort-row>.deck-quick-types{flex-wrap:nowrap;margin:0;padding:0}
+.deck-sort-row>.deck-quick-types>button{height:var(--deck-row);min-height:var(--deck-row)}
 .deck-bar-row{display:flex;flex:none;align-items:center;gap:8px;margin:4px 0 6px;min-width:0}
 .deck-bar-row>.deck-bar-search{flex:1 1 120px;width:auto;height:30px}
 :where(.deck-bar-row)+.deck-filter-row>.deck-filter-break{display:none}

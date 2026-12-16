@@ -82,7 +82,7 @@ export function deckBarBoxes(key){
 export function deckQuickTypes(key){
  const tab=hosts.get(key)?.tab?.()||'All';
  const frame=stateOf(key).frame||TAB_FRAMES[tab]||(tab==='All'?'':tab);
- return `<div class="deck-quick-types" role="group" aria-label="Card type">${[['','All'],['monster','Monster'],['spell','Spell'],['trap','Trap']].map(([value,label])=>`<button type="button" class="deck-quick-type${frame===value?' active':''}" data-deck-bar="quick-frame" data-deck-bar-key="${esc(key)}" data-frame="${value}" aria-pressed="${frame===value}">${label}</button>`).join('')}</div>`;
+ return `<div class="deck-quick-types" role="group" aria-label="Card type">${[['','All'],['monster','Monster'],['spell','Spell'],['trap','Trap']].map(([value,label])=>`<button type="button" class="${frame===value?'active':''}" data-deck-bar="quick-frame" data-deck-bar-key="${esc(key)}" data-frame="${value}" aria-pressed="${frame===value}">${label}</button>`).join('')}</div>`;
 }
 // X clears the search box; CA resets every filter through the editors' own [data-effect-search-clear] handlers.
 export function deckBarClear(key,filtered=deckBarFiltered(key)){
