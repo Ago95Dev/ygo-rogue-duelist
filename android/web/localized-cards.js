@@ -8,7 +8,7 @@ import {cardFacesReady} from './randomized-card-art.js';
 import {currentLanguage,currentLocale,localCardText,t} from './i18n.js';
 import {artCacheRules} from './card-assets.js';
 
-const RENDER=3;                    // raise when the drawing changes, so cached pictures are drawn again  (3: card typefaces, 2026-12-10)
+const RENDER=4;                    // raise when the drawing changes, so cached pictures are drawn again  (3: card typefaces, 2026-12-10)
 const SCALE=1.5;                   // 432x630 from the 288x420 scans: sharper text than the scan's, half the bytes of 2x
 const QUALITY=.85;
 const CACHE_PREFIX='ygo-card-text-';

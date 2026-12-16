@@ -28,7 +28,12 @@ from urllib.parse import quote, unquote
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'data/patch-notes'
 OUT = ROOT / 'android/web/patch-notes'
-LANGS = ('en', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'pt', 'zh', 'ar')
+LANGS = ('en', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'pt', 'zh', 'ar', 'tr')
+
+
+def required_languages(version):
+    # Turkish is built in from 0.2.64. Older releases can use the translated archive or English fallback.
+    return LANGS if tuple(map(int, version.split('.'))) >= (0, 2, 64) else LANGS[:-1]
 SCOPE = '.patch-notes-sheet'
 
 
@@ -208,7 +213,7 @@ def build():
             langs = [l for l in LANGS if (folder / f'{l}.html').exists()]
             if 'en' in langs:
                 versions.append((tuple(map(int, folder.name.split('.'))), folder.name, langs))
-                missing = [l for l in LANGS if l not in langs]
+                missing = [l for l in required_languages(folder.name) if l not in langs]
                 if missing:
                     print(f'patch notes {folder.name}: no {", ".join(missing)} (English is shown instead)')
     versions.sort(reverse=True)
@@ -320,7 +325,7 @@ def check(render=True, version=None):
     if versions[0].name != version:
         problems.append(f'no patch notes for {version} (data/patch-notes/{version}/), or an older version is newest')
     else:
-        missing = [lang for lang in LANGS if not (versions[0] / f'{lang}.html').exists()]
+        missing = [lang for lang in required_languages(version) if not (versions[0] / f'{lang}.html').exists()]
         if missing:
             problems.append(f'{version}: no sheet for {", ".join(missing)}')
     shipped = {}
